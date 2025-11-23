@@ -87,8 +87,8 @@ package struct NTPv5Packet: Sendable, Hashable {
         version: UInt8,
         mode: NTPv5Mode,
         stratum: UInt8,
-        poll: UInt8,
-        precision: UInt8,
+        poll: Int8,
+        precision: Int8,
         rootDelay: UInt32,  // TODO: time32 support
         rootDispersion: UInt32,
         timescale: NTPv5Timescale,
@@ -121,8 +121,8 @@ package struct NTPv5Packet: Sendable, Hashable {
     package var version: UInt8
     package var mode: NTPv5Mode
     package var stratum: UInt8
-    package var poll: UInt8
-    package var precision: UInt8
+    package var poll: Int8
+    package var precision: Int8
     package var rootDelay: UInt32
     package var rootDispersion: UInt32
     package var timescale: NTPv5Timescale
