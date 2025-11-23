@@ -16,10 +16,13 @@ let package = Package(
         .executable(
             name: "arnold",
             targets: ["arnold"]
-        )
+        ),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.2.0"),
+        .package(
+            url: "https://github.com/apple/swift-argument-parser.git",
+            from: "1.2.0"
+        ),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.81.0"),
     ],
     targets: [
@@ -31,11 +34,23 @@ let package = Package(
         ),
         .executableTarget(
             name: "belville",
-            dependencies: ["NTP", .product(name: "ArgumentParser", package: "swift-argument-parser")]
+            dependencies: [
+                "NTP",
+                .product(
+                    name: "ArgumentParser",
+                    package: "swift-argument-parser"
+                ),
+            ]
         ),
         .executableTarget(
             name: "arnold",
-            dependencies: ["NTP", .product(name: "ArgumentParser", package: "swift-argument-parser")]
+            dependencies: [
+                "NTP",
+                .product(
+                    name: "ArgumentParser",
+                    package: "swift-argument-parser"
+                ),
+            ]
         ),
         .testTarget(
             name: "NTPTests",

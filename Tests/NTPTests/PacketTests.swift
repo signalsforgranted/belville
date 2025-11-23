@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 import NIOCore
+import Testing
 
 @testable import NTP
 
@@ -9,7 +9,13 @@ import NIOCore
 // which we then declare in Package.swift for inclusion, and then here can access
 // to perform various tests.
 func loadFixture(fileName: String, type: String = "bin") throws -> ByteBuffer {
-    let url = URL(fileURLWithPath: Bundle.module.path(forResource: fileName, ofType: type, inDirectory: "Fixtures")!)
+    let url = URL(
+        fileURLWithPath: Bundle.module.path(
+            forResource: fileName,
+            ofType: type,
+            inDirectory: "Fixtures"
+        )!
+    )
     let data = try Data(contentsOf: url)
     var buffer = ByteBufferAllocator().buffer(capacity: data.count)
     buffer.writeBytes(data)

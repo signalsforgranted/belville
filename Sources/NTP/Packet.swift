@@ -1,5 +1,3 @@
-
-
 /// These values are similar to NTPv4, however second addition and subtraction
 /// are not explicitly on the calendar day of transmission but may occur at the
 /// end of the current calendar month, being transmitted days or weeks before.
@@ -55,12 +53,12 @@ package struct NTPv5Flags: RawRepresentable, Sendable, Hashable {
 /// See also: https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml
 package struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
     package var rawValue: UInt16
-    
+
     package static let uniqueIdentifier = Self(rawValue: 0x104)
     package static let ntsCookie = Self(rawValue: 0x204)
     package static let ntsCookiePlaceholder = Self(rawValue: 0x304)
     package static let ntxEncryptedField = Self(rawValue: 0x404)
-    
+
     // Experiment block, these will eventually be removed/renamed
     package static let padding = Self(rawValue: 0xF501)
     package static let mac = Self(rawValue: 0xf02)
@@ -83,14 +81,14 @@ package struct NTPv5Packet: Sendable, Hashable {
         stratum: UInt8,
         poll: UInt8,
         precision: UInt8,
-        rootDelay: UInt32, // TODO: time32 support
+        rootDelay: UInt32,  // TODO: time32 support
         rootDispersion: UInt32,
         timescale: NTPv5Timescale,
         era: UInt8,
         flags: NTPv5Flags,
         serverCookie: UInt64,
         clientCookie: UInt64,
-        receiveTimestamp: UInt64, // TODO: Timestamp 64 support
+        receiveTimestamp: UInt64,  // TODO: Timestamp 64 support
         transmitTimestamp: UInt64,
         //extensions: [NTPv5Extension]?
     ) {
@@ -146,6 +144,6 @@ extension NTPv5Packet {
         clientCookie: 0,
         receiveTimestamp: 0,
         transmitTimestamp: 0
-        //extensions: []
+            //extensions: []
     )
 }
