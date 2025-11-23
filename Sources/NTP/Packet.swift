@@ -36,14 +36,21 @@ package struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     }
 }
 
-package struct NTPv5Flags: RawRepresentable, Sendable, Hashable {
-    package var rawValue: UInt8
-    package static let synchronized = Self(rawValue: 0x1)
-    package static let interleaved = Self(rawValue: 0x2)
-    package static let authenticationNAK = Self(rawValue: 0x4)
-    package init(rawValue: UInt8) {
-        self.rawValue = rawValue
+/// Flags used by both clients and servers
+package struct NTPv5Flags: Sendable, Hashable {
+    package init(
+        synchronized: Bool,
+        interleaved: Bool,
+        authenticationNak: Bool
+    ) {
+        self.synchronized = synchronized
+        self.interleaved = interleaved
+        self.authenticationNak = authenticationNak
     }
+
+    package var synchronized: Bool
+    package var interleaved: Bool
+    package var authenticationNak: Bool
 }
 
 /// Extension field type mapping
@@ -75,6 +82,7 @@ package struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
 
 package struct NTPv5Packet: Sendable, Hashable {
     package init(
+
         li: NTPv5LeapIndicator,
         version: UInt8,
         mode: NTPv5Mode,
@@ -139,7 +147,11 @@ extension NTPv5Packet {
         rootDispersion: 0,
         timescale: .UTC,
         era: 0,
-        flags: .synchronized,
+        flags: NTPv5Flags(
+            synchronized: false,
+            interleaved: false,
+            authenticationNak: false
+        ),
         serverCookie: 0,
         clientCookie: 0,
         receiveTimestamp: 0,
