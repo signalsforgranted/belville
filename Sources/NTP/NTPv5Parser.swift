@@ -41,7 +41,35 @@ public struct NTPv5Parser {
             serverCookie: bytesRead.9,
             clientCookie: bytesRead.10,
             receiveTimestamp: bytesRead.11,
-            transmitTimestamp: bytesRead.12
+            transmitTimestamp: bytesRead.12,
+            extensions: parseExtensionFields(buffer: buffer)
         )
+    }
+    
+    /// Parse out extensions which exist at the end of packet
+    private static func parseExtensionFields(buffer: ByteBuffer) -> [NTPExtension] {
+        var buffer = buffer
+        // mutable array
+        var extensions:[NTPExtension] = []
+        
+        while buffer.readableBytes >= 4 {
+            guard let extInt = buffer.readInteger(as: UInt16.self) else { break }
+            // TODO: Handle unsupported extensions
+            let extType = NTPExtensionType(rawValue: extInt)
+            
+            guard let extLen = buffer.readInteger(as: UInt16.self) else { break }
+            guard buffer.readableBytes >= extLen else {
+                // Not enough bytes in the buffer, bail
+                break
+            }
+            
+            if extLen > 0 {
+                guard let data = buffer.readBytes(length: Int(extLen - 4)) else { break }
+                let ext = NTPExtension(type:extType, data: data)
+                extensions.append(ext)
+            }
+            
+        }
+        return extensions
     }
 }

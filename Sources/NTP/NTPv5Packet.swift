@@ -60,7 +60,7 @@ public struct NTPv5Flags: Sendable, Hashable {
 /// this is also used by current NTPv5 draft documents as well!
 ///
 /// See also: https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml
-public struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
+public struct NTPExtensionType: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt16
 
     // NTS (RFC 8915)
@@ -70,17 +70,29 @@ public struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
     public static let ntxEncryptedField = Self(rawValue: 0x404)
 
     // Experiment block, these will eventually be removed/renamed
-    public static let padding = Self(rawValue: 0xF501)
-    public static let mac = Self(rawValue: 0xf02)
-    public static let referenceIdRequest = Self(rawValue: 0xF503)
-    public static let referenceIdResponse = Self(rawValue: 0xF04)
-    public static let serverInfo = Self(rawValue: 0xF05)
-    public static let referenceTimestamp = Self(rawValue: 0xF07)
-    public static let monotonicReceiveTimestamp = Self(rawValue: 0xf08)
-    public static let draftIdentification = Self(rawValue: 0xF5FF)
+    public static let padding = Self(rawValue: 0xf501)
+    public static let mac = Self(rawValue: 0xf502)
+    public static let referenceIdRequest = Self(rawValue: 0xf503)
+    public static let referenceIdResponse = Self(rawValue: 0xf504)
+    public static let serverInfo = Self(rawValue: 0xf505)
+    public static let referenceTimestamp = Self(rawValue: 0xf507)
+    public static let monotonicReceiveTimestamp = Self(rawValue: 0xf508)
+    public static let secondaryReceiveTimestamp = Self(rawValue: 0xf509)
+    public static let draftIdentification = Self(rawValue: 0xf5ff)
     public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
+}
+
+/// An NTP packet may comprise of one or more extensions.
+// TODO: Support each of the different extension types, instead of using [UInt8]
+public struct NTPExtension: Sendable, Hashable {
+    public init(type: NTPExtensionType, data: [UInt8]) {
+        self.type = type
+        self.data = data
+    }
+    public var type: NTPExtensionType
+    public var data: [UInt8]
 }
 
 public struct NTPv5Packet: Sendable, Hashable {
@@ -101,7 +113,7 @@ public struct NTPv5Packet: Sendable, Hashable {
         clientCookie: UInt64,
         receiveTimestamp: UInt64,  // TODO: Timestamp 64 support
         transmitTimestamp: UInt64,
-        //extensions: [NTPv5Extension]?
+        extensions: [NTPExtension]?
     ) {
         self.li = li
         self.version = version
@@ -118,7 +130,7 @@ public struct NTPv5Packet: Sendable, Hashable {
         self.clientCookie = clientCookie
         self.receiveTimestamp = receiveTimestamp
         self.transmitTimestamp = transmitTimestamp
-        //self.extensions = extensions
+        self.extensions = extensions
     }
     public var li: NTPv5LeapIndicator
     public var version: UInt8
@@ -135,7 +147,7 @@ public struct NTPv5Packet: Sendable, Hashable {
     public var clientCookie: UInt64
     public var receiveTimestamp: UInt64
     public var transmitTimestamp: UInt64
-    //public var extensions: [NTPv5Extension]?
+    public var extensions: [NTPExtension]?
 }
 
 extension NTPv5Packet {
@@ -160,7 +172,7 @@ extension NTPv5Packet {
         serverCookie: 0,
         clientCookie: 0,
         receiveTimestamp: 0,
-        transmitTimestamp: 0
-            //extensions: []
+        transmitTimestamp: 0,
+        extensions: []
     )
 }
