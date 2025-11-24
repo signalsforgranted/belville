@@ -12,7 +12,9 @@ public struct NTPv5LeapIndicator: RawRepresentable, Sendable, Hashable {
     }
 }
 
-/// Modes in reduced down to just unicast request and response.
+/// Modes in version 5 are reduced down to just unicast request and response,
+/// as others present in version 4 (in particular mode 6) are associated with
+/// various vulnerabilities.
 public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let request = Self(rawValue: 3)
@@ -61,6 +63,7 @@ public struct NTPv5Flags: Sendable, Hashable {
 public struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt16
 
+    // NTS (RFC 8915)
     public static let uniqueIdentifier = Self(rawValue: 0x104)
     public static let ntsCookie = Self(rawValue: 0x204)
     public static let ntsCookiePlaceholder = Self(rawValue: 0x304)
