@@ -1,10 +1,12 @@
-internal import NIOCore
+import NIOCore
 
-extension ByteBuffer {
-
-    package mutating func readNTPv5Packet() -> NTPv5Packet? {
+public struct NTPv5Parser {
+    
+    /// Parse an NTPv5 packet in line with draft-ietf-ntp-ntpv5-07
+    public static func parsePacket(buffer: ByteBuffer) -> NTPv5Packet? {
+        var buffer = buffer
         guard
-            let bytesRead = self.readMultipleIntegers(
+            let bytesRead = buffer.readMultipleIntegers(
                 endianness: .big,
                 as: (
                     UInt8,  // 0: li, version, mode
@@ -20,7 +22,7 @@ extension ByteBuffer {
                 ).self
             )
         else { return nil }
-        return .init(
+        return NTPv5Packet(
             li: NTPv5LeapIndicator(rawValue: bytesRead.0 >> 6),
             version: ((bytesRead.0 >> 3) & 0b111),
             mode: NTPv5Mode(rawValue: (bytesRead.0 & 0b111)),
@@ -42,5 +44,4 @@ extension ByteBuffer {
             transmitTimestamp: bytesRead.12
         )
     }
-
 }

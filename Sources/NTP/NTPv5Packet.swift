@@ -1,23 +1,23 @@
 /// These values are similar to NTPv4, however second addition and subtraction
 /// are not explicitly on the calendar day of transmission but may occur at the
 /// end of the current calendar month, being transmitted days or weeks before.
-package struct NTPv5LeapIndicator: RawRepresentable, Sendable, Hashable {
-    package var rawValue: UInt8
-    package static let normal = Self(rawValue: 0)
-    package static let addSecond = Self(rawValue: 1)
-    package static let subtractSecond = Self(rawValue: 2)
-    package static let unknown = Self(rawValue: 3)
-    package init(rawValue: UInt8) {
+public struct NTPv5LeapIndicator: RawRepresentable, Sendable, Hashable {
+    public var rawValue: UInt8
+    public static let normal = Self(rawValue: 0)
+    public static let addSecond = Self(rawValue: 1)
+    public static let subtractSecond = Self(rawValue: 2)
+    public static let unknown = Self(rawValue: 3)
+    public init(rawValue: UInt8) {
         self.rawValue = rawValue
     }
 }
 
 /// Modes in reduced down to just unicast request and response.
-package struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
-    package var rawValue: UInt8
-    package static let request = Self(rawValue: 3)
-    package static let response = Self(rawValue: 4)
-    package init(rawValue: UInt8) {
+public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
+    public var rawValue: UInt8
+    public static let request = Self(rawValue: 3)
+    public static let response = Self(rawValue: 4)
+    public init(rawValue: UInt8) {
         self.rawValue = rawValue
     }
 }
@@ -25,20 +25,20 @@ package struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
 /// NTPv5 introduces support for timescales other than UTC
 /// As well as the explicit signalling of leap-smeared UTC, however it does not
 /// signal the type of leap smaering (i.e. the smearing window).
-package struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
-    package var rawValue: UInt8
-    package static let UTC = Self(rawValue: 0)
-    package static let TAI = Self(rawValue: 1)
-    package static let UT1 = Self(rawValue: 2)
-    package static let leapSmearedUTC = Self(rawValue: 3)
-    package init(rawValue: UInt8) {
+public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
+    public var rawValue: UInt8
+    public static let UTC = Self(rawValue: 0)
+    public static let TAI = Self(rawValue: 1)
+    public static let UT1 = Self(rawValue: 2)
+    public static let leapSmearedUTC = Self(rawValue: 3)
+    public init(rawValue: UInt8) {
         self.rawValue = rawValue
     }
 }
 
 /// Flags used by both clients and servers
-package struct NTPv5Flags: Sendable, Hashable {
-    package init(
+public struct NTPv5Flags: Sendable, Hashable {
+    public init(
         synchronized: Bool,
         interleaved: Bool,
         authenticationNak: Bool
@@ -48,9 +48,9 @@ package struct NTPv5Flags: Sendable, Hashable {
         self.authenticationNak = authenticationNak
     }
 
-    package var synchronized: Bool
-    package var interleaved: Bool
-    package var authenticationNak: Bool
+    public var synchronized: Bool
+    public var interleaved: Bool
+    public var authenticationNak: Bool
 }
 
 /// Extension field type mapping
@@ -58,30 +58,30 @@ package struct NTPv5Flags: Sendable, Hashable {
 /// this is also used by current NTPv5 draft documents as well!
 ///
 /// See also: https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml
-package struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
-    package var rawValue: UInt16
+public struct NTPv5ExtensionType: RawRepresentable, Sendable, Hashable {
+    public var rawValue: UInt16
 
-    package static let uniqueIdentifier = Self(rawValue: 0x104)
-    package static let ntsCookie = Self(rawValue: 0x204)
-    package static let ntsCookiePlaceholder = Self(rawValue: 0x304)
-    package static let ntxEncryptedField = Self(rawValue: 0x404)
+    public static let uniqueIdentifier = Self(rawValue: 0x104)
+    public static let ntsCookie = Self(rawValue: 0x204)
+    public static let ntsCookiePlaceholder = Self(rawValue: 0x304)
+    public static let ntxEncryptedField = Self(rawValue: 0x404)
 
     // Experiment block, these will eventually be removed/renamed
-    package static let padding = Self(rawValue: 0xF501)
-    package static let mac = Self(rawValue: 0xf02)
-    package static let referenceIdRequest = Self(rawValue: 0xF503)
-    package static let referenceIdResponse = Self(rawValue: 0xF04)
-    package static let serverInfo = Self(rawValue: 0xF05)
-    package static let referenceTimestamp = Self(rawValue: 0xF07)
-    package static let monotonicReceiveTimestamp = Self(rawValue: 0xf08)
-    package static let draftIdentification = Self(rawValue: 0xF5FF)
-    package init(rawValue: UInt16) {
+    public static let padding = Self(rawValue: 0xF501)
+    public static let mac = Self(rawValue: 0xf02)
+    public static let referenceIdRequest = Self(rawValue: 0xF503)
+    public static let referenceIdResponse = Self(rawValue: 0xF04)
+    public static let serverInfo = Self(rawValue: 0xF05)
+    public static let referenceTimestamp = Self(rawValue: 0xF07)
+    public static let monotonicReceiveTimestamp = Self(rawValue: 0xf08)
+    public static let draftIdentification = Self(rawValue: 0xF5FF)
+    public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
 }
 
-package struct NTPv5Packet: Sendable, Hashable {
-    package init(
+public struct NTPv5Packet: Sendable, Hashable {
+    public init(
 
         li: NTPv5LeapIndicator,
         version: UInt8,
@@ -117,26 +117,28 @@ package struct NTPv5Packet: Sendable, Hashable {
         self.transmitTimestamp = transmitTimestamp
         //self.extensions = extensions
     }
-    package var li: NTPv5LeapIndicator
-    package var version: UInt8
-    package var mode: NTPv5Mode
-    package var stratum: UInt8
-    package var poll: Int8
-    package var precision: Int8
-    package var rootDelay: UInt32
-    package var rootDispersion: UInt32
-    package var timescale: NTPv5Timescale
-    package var era: UInt8
-    package var flags: NTPv5Flags
-    package var serverCookie: UInt64
-    package var clientCookie: UInt64
-    package var receiveTimestamp: UInt64
-    package var transmitTimestamp: UInt64
-    //package var extensions: [NTPv5Extension]?
+    public var li: NTPv5LeapIndicator
+    public var version: UInt8
+    public var mode: NTPv5Mode
+    public var stratum: UInt8
+    public var poll: Int8
+    public var precision: Int8
+    public var rootDelay: UInt32
+    public var rootDispersion: UInt32
+    public var timescale: NTPv5Timescale
+    public var era: UInt8
+    public var flags: NTPv5Flags
+    public var serverCookie: UInt64
+    public var clientCookie: UInt64
+    public var receiveTimestamp: UInt64
+    public var transmitTimestamp: UInt64
+    //public var extensions: [NTPv5Extension]?
 }
 
 extension NTPv5Packet {
-    package static let `default` = NTPv5Packet(
+    // Most of these values are required for a request packet, assuming that
+    // UTC timescale and no interleaved mode and requested.
+    public static let `default` = NTPv5Packet(
         li: .normal,
         version: 5,
         mode: .request,
