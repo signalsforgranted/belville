@@ -17,9 +17,6 @@ let package = Package(
             dependencies: [
                 .product(name: "NTP", package: "belville"),
                 .product(name: "NIOCore", package: "swift-nio"),
-            ],
-            swiftSettings: [
-                .unsafeFlags(["-parse-as-library", "-sanitize=fuzzer,address"])
             ]
         )
     ]

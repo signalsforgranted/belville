@@ -6,7 +6,7 @@ private func fuzzInput(_ bytes: UnsafeRawBufferPointer) throws {
     let data = Data(bytes)
     var buffer = ByteBufferAllocator().buffer(capacity: data.count)
     buffer.writeBytes(data)
-    let _ = buffer.readNTPv5Packet()
+    let _ = NTPv5Parser.parsePacket(buffer:buffer)
 }
 
 @_cdecl("LLVMFuzzerTestOneInput")
@@ -26,7 +26,6 @@ public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
     enum NTPFuzzer {
         static func main() {
             print("This should be not executed outside of fuzzing context.")
-            abort()
         }
     }
 #endif
