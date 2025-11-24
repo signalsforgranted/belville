@@ -8,7 +8,7 @@ import Testing
 // packet captures from other implementations live in a "Fixtures" subdirectory,
 // which we then declare in Package.swift for inclusion, and then here can access
 // to perform various tests.
-func loadFixture(fileName: String, type: String = "bin") throws -> ByteBuffer {
+func loadFixture(fileName: String, type: String = "bin") throws -> Data {
     let url = URL(
         fileURLWithPath: Bundle.module.path(
             forResource: fileName,
@@ -17,12 +17,20 @@ func loadFixture(fileName: String, type: String = "bin") throws -> ByteBuffer {
         )!
     )
     let data = try Data(contentsOf: url)
-    var buffer = ByteBufferAllocator().buffer(capacity: data.count)
-    buffer.writeBytes(data)
-    return buffer
+    return data
 }
 
 @Test func testRequestPacket() async throws {
     let req = try loadFixture(fileName: "ntp5-exp_req")
-    #expect(req.readableBytes == 244)
+    #expect(req.count == 244)
+    var buffer = ByteBufferAllocator().buffer(capacity: req.count)
+    buffer.writeBytes(req)
+
+    guard let packet = buffer.readNTPv5Packet() else {
+        Issue.record("Failed to parse packet")
+        return
+    }
+    #expect(packet.version == 5)
+    #expect(packet.mode == .request)
+    #expect(packet.receiveTimestamp == 0)
 }

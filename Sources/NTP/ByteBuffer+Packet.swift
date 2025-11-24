@@ -2,4 +2,45 @@ internal import NIOCore
 
 extension ByteBuffer {
 
+    package mutating func readNTPv5Packet() -> NTPv5Packet? {
+        guard
+            let bytesRead = self.readMultipleIntegers(
+                endianness: .big,
+                as: (
+                    UInt8,  // 0: li, version, mode
+                    UInt8,  // 1: stratum
+                    Int8,  // 2: poll
+                    Int8,  // 3: precision
+                    UInt32,  // 4: rootDelay
+                    UInt32,  // 5: rootDispersion
+                    UInt8,  // 6: timescale
+                    UInt8,  // 7: era
+                    UInt16,  // 8: flags
+                    UInt64, UInt64, UInt64, UInt64  // 9-12: cookies and timestamps
+                ).self
+            )
+        else { return nil }
+        return .init(
+            li: NTPv5LeapIndicator(rawValue: bytesRead.0 >> 6),
+            version: ((bytesRead.0 >> 3) & 0b111),
+            mode: NTPv5Mode(rawValue: (bytesRead.0 & 0b111)),
+            stratum: bytesRead.1,
+            poll: bytesRead.2,
+            precision: bytesRead.3,
+            rootDelay: bytesRead.4,
+            rootDispersion: bytesRead.5,
+            timescale: NTPv5Timescale(rawValue: bytesRead.6),
+            era: bytesRead.7,
+            flags: NTPv5Flags(
+                synchronized: (bytesRead.8 & 0b01 != 0),
+                interleaved: (bytesRead.8 & 0b10 != 0),
+                authenticationNak: (bytesRead.8 & 0b100 != 0)
+            ),
+            serverCookie: bytesRead.9,
+            clientCookie: bytesRead.10,
+            receiveTimestamp: bytesRead.11,
+            transmitTimestamp: bytesRead.12
+        )
+    }
+
 }
