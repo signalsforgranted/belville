@@ -27,3 +27,5 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+Where indicated portions of the code are extracted from the [swift-ntp](https://github.com/apple/swift-ntp) project and are Copyright Apple Inc. and the SwiftNIO project authors, also licensed under the Apache License, Version 2.0.
