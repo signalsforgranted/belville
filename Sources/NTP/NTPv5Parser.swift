@@ -1,7 +1,7 @@
 import NIOCore
 
 public struct NTPv5Parser {
-    
+
     /// Parse an NTPv5 packet in line with draft-ietf-ntp-ntpv5-07
     public static func parsePacket(buffer: ByteBuffer) -> NTPv5Packet? {
         var buffer = buffer
@@ -23,7 +23,7 @@ public struct NTPv5Parser {
             )
         else { return nil }
         return NTPv5Packet(
-            li: NTPv5LeapIndicator(rawValue: bytesRead.0 >> 6),
+            li: LeapIndicator(rawValue: bytesRead.0 >> 6),
             version: ((bytesRead.0 >> 3) & 0b111),
             mode: NTPv5Mode(rawValue: (bytesRead.0 & 0b111)),
             stratum: bytesRead.1,
@@ -45,30 +45,37 @@ public struct NTPv5Parser {
             extensions: parseExtensionFields(buffer: buffer)
         )
     }
-    
+
     /// Parse out extensions which exist at the end of packet
-    private static func parseExtensionFields(buffer: ByteBuffer) -> [NTPExtension] {
+    private static func parseExtensionFields(buffer: ByteBuffer)
+        -> [NTPExtension]
+    {
         var buffer = buffer
-        // mutable array
-        var extensions:[NTPExtension] = []
-        
+        var extensions: [NTPExtension] = []
+
+        // FIXME: This should be done better than `guard let ... else { break }`
         while buffer.readableBytes >= 4 {
-            guard let extInt = buffer.readInteger(as: UInt16.self) else { break }
+            guard let extInt = buffer.readInteger(as: UInt16.self) else {
+                break
+            }
             // TODO: Handle unsupported extensions
             let extType = NTPExtensionType(rawValue: extInt)
-            
-            guard let extLen = buffer.readInteger(as: UInt16.self) else { break }
+
+            guard let extLen = buffer.readInteger(as: UInt16.self) else {
+                break
+            }
             guard buffer.readableBytes >= extLen else {
                 // Not enough bytes in the buffer, bail
                 break
             }
-            
+
             if extLen > 0 {
-                guard let data = buffer.readBytes(length: Int(extLen - 4)) else { break }
-                let ext = NTPExtension(type:extType, data: data)
+                guard let data = buffer.readBytes(length: Int(extLen - 4))
+                else { break }
+                let ext = NTPExtension(type: extType, data: data)
                 extensions.append(ext)
             }
-            
+
         }
         return extensions
     }
