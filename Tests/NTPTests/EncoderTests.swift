@@ -1,0 +1,30 @@
+import Foundation
+import NIOCore
+import Testing
+
+@testable import NTP
+
+@Test func testEncoding() async throws {
+    let packet = NTPv5Packet(
+        li: .unknown,
+        version: 5,
+        mode: .request,
+        stratum: 0,
+        poll: 0,
+        precision: 0,
+        rootDelay: 0,
+        rootDispersion: 0,
+        timescale: .UTC,
+        era: 0,
+        flags: NTPv5Flags([.interleaved]),
+        serverCookie: 0,
+        clientCookie: 0,
+        receiveTimestamp: 0,
+        transmitTimestamp: 0,
+        extensions: []
+    )
+    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+    Encoder.writePacket(packet, to: &buffer)
+    #expect(buffer.readableBytes == 48)
+    
+}
