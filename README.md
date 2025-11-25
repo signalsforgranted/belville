@@ -1,6 +1,8 @@
 # Belville
 
-This Swift codebase aims to support NTP version 5 (currently in active development), but also support other capabilities such as NTS or other areas.
+This project aims to support NTP version 5 (currently in active development), but also support other capabilities such as NTS or other future time protocols. Full support for older versions of NTP may also happen if required but is not a priority.
+
+This project aims to be aligned with Apple's SwiftNIO projects, using much of the same structure and approaches.
 
 ## License
 
