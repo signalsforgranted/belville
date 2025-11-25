@@ -4,6 +4,14 @@ This project aims to support NTP version 5 (currently in active development), bu
 
 This project aims to be aligned with Apple's SwiftNIO projects, using much of the same structure and approaches.
 
+## Benchmarking
+
+A basic set of benchmarks are provided to observe performance and measure any changes, it can be run simply with the following command from in the Benchmarks folder:
+
+```bash
+swift package benchmark
+```
+
 ## License
 
 Copyright 2025-, the Belville authors.
