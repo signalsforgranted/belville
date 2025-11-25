@@ -2,7 +2,13 @@ import NIOCore
 
 public struct NTPv5Parser {
 
-    /// Parse an NTPv5 packet in line with draft-ietf-ntp-ntpv5-07
+    /// Attempt to parse an NTPv5 packet
+    /// We aim to be in-line with draft-ietf-ntp-ntpv5-07, however this might
+    /// not always be the case.
+    ///
+    /// - Parameters:
+    ///     - buffer: A ByteBuffer with the packet(s)
+    /// - Returns: A NTPv5Packet, if parsing was successful
     public static func parsePacket(buffer: ByteBuffer) -> NTPv5Packet? {
         var buffer = buffer
         guard
@@ -33,11 +39,7 @@ public struct NTPv5Parser {
             rootDispersion: bytesRead.5,
             timescale: NTPv5Timescale(rawValue: bytesRead.6),
             era: bytesRead.7,
-            flags: NTPv5Flags(
-                synchronized: (bytesRead.8 & 0b01 != 0),
-                interleaved: (bytesRead.8 & 0b10 != 0),
-                authenticationNak: (bytesRead.8 & 0b100 != 0)
-            ),
+            flags: NTPv5Flags(rawValue: bytesRead.8),
             serverCookie: bytesRead.9,
             clientCookie: bytesRead.10,
             receiveTimestamp: bytesRead.11,

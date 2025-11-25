@@ -26,7 +26,7 @@ public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
 
 /// NTPv5 introduces support for timescales other than UTC
 /// As well as the explicit signalling of leap-smeared UTC, however it does not
-/// signal the type of leap smaering (i.e. the smearing window).
+/// signal the duration of smearing during the leap second day.
 public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let UTC = Self(rawValue: 0)
@@ -38,21 +38,22 @@ public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     }
 }
 
-/// Flags used by both clients and servers
-public struct NTPv5Flags: Sendable, Hashable {
-    public init(
-        synchronized: Bool,
-        interleaved: Bool,
-        authenticationNak: Bool
-    ) {
-        self.synchronized = synchronized
-        self.interleaved = interleaved
-        self.authenticationNak = authenticationNak
+/// Flags used by both clients and servers, currently:
+/// * Synchronized - Set by server when the server's clock is synchronized
+/// * Interleaved - Used by clients to negotiate and servers to confirm that
+///                 interleaved mode is in use.
+/// * Authentication NAK - Used by servers to signify that authentication of the
+///                 request has failed.
+public struct NTPv5Flags: OptionSet, Sendable, Hashable {
+
+    public var rawValue: UInt16
+    public init(rawValue: UInt16) {
+        self.rawValue = rawValue
     }
 
-    public var synchronized: Bool
-    public var interleaved: Bool
-    public var authenticationNak: Bool
+    static let synchronized = NTPv5Flags(rawValue: 1 >> 0)
+    static let interleaved = NTPv5Flags(rawValue: 1 >> 2)
+    static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
 /// Extension field type mapping
@@ -164,11 +165,7 @@ extension NTPv5Packet {
         rootDispersion: 0,
         timescale: .UTC,
         era: 0,
-        flags: NTPv5Flags(
-            synchronized: false,
-            interleaved: false,
-            authenticationNak: false
-        ),
+        flags: NTPv5Flags([]),
         serverCookie: 0,
         clientCookie: 0,
         receiveTimestamp: 0,
