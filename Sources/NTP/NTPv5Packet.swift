@@ -1,7 +1,7 @@
 /// These values are similar to NTPv4, however second addition and subtraction
 /// are not explicitly on the calendar day of transmission but may occur at the
 /// end of the current calendar month, being transmitted days or weeks before.
-public struct NTPv5LeapIndicator: RawRepresentable, Sendable, Hashable {
+public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
     public static let addSecond = Self(rawValue: 1)
@@ -98,7 +98,7 @@ public struct NTPExtension: Sendable, Hashable {
 public struct NTPv5Packet: Sendable, Hashable {
     public init(
 
-        li: NTPv5LeapIndicator,
+        li: LeapIndicator,
         version: UInt8,
         mode: NTPv5Mode,
         stratum: UInt8,
@@ -132,7 +132,7 @@ public struct NTPv5Packet: Sendable, Hashable {
         self.transmitTimestamp = transmitTimestamp
         self.extensions = extensions
     }
-    public var li: NTPv5LeapIndicator
+    public var li: LeapIndicator
     public var version: UInt8
     public var mode: NTPv5Mode
     public var stratum: UInt8
