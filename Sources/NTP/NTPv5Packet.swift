@@ -1,6 +1,7 @@
-/// These values are similar to NTPv4, however second addition and subtraction
-/// are not explicitly on the calendar day of transmission but may occur at the
-/// end of the current calendar month, being transmitted days or weeks before.
+/// Leap second indicator
+///
+/// These labels are aligned to NTPv5 (instead of the "unsynchronized" for the
+/// last member, for example).
 public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
@@ -24,8 +25,10 @@ public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
     }
 }
 
-/// NTPv5 introduces support for timescales other than UTC
-/// As well as the explicit signalling of leap-smeared UTC, however it does not
+/// Timescales
+///
+/// NTPv5 introduces support for timescales other than UTC, as well
+/// as the explicit signalling of leap-smeared UTC, however it does not
 /// signal the duration of smearing during the leap second day.
 public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
@@ -38,7 +41,8 @@ public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     }
 }
 
-/// Flags used by both clients and servers, currently:
+/// Flags used by both clients and servers
+///
 /// * Synchronized - Set by server when the server's clock is synchronized
 /// * Interleaved - Used by clients to negotiate and servers to confirm that
 ///                 interleaved mode is in use.
@@ -61,6 +65,7 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
 /// this is also used by current NTPv5 draft documents as well!
 ///
 /// See also: https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml
+// TODO: Remove me, NTPExtension won't use this
 public struct NTPExtensionType: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt16
 
@@ -86,7 +91,7 @@ public struct NTPExtensionType: RawRepresentable, Sendable, Hashable {
 }
 
 /// An NTP packet may comprise of one or more extensions.
-// TODO: Support each of the different extension types, instead of using [UInt8]
+// TODO: Remove this as NTPExtension will replace it
 public struct NTPv5Extension: Sendable, Hashable {
     public init(type: NTPExtensionType, data: [UInt8]) {
         self.type = type

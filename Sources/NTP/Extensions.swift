@@ -52,7 +52,7 @@ extension NTPExtension {
             let payload = buffer.readBytes(length: length) ?? []
             return .unknownExtension(type, payload)
         }
-        return .unknownExtension([])  // FIXME: This doesn't look right?
+        return .unknownExtension(0, [])  // FIXME: This doesn't look right?
     }
 
     /// Convert a field into its wire formar.

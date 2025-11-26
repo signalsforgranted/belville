@@ -1,5 +1,6 @@
 import NIOCore
 
+/// NTP packet parser
 public struct NTPv5Parser {
 
     /// Attempt to parse an NTPv5 packet
