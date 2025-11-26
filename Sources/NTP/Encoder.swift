@@ -3,9 +3,10 @@ import NIOCore
 public struct Encoder {
 
     /// Encode and write an NTPv5 packet to the given buffer
+    ///
     /// - Parameters:
     ///     - packet: NTP packet to encode
-    ///     - buf: Destination buffer to write data into
+    ///     - buffer: Destination buffer to write data into
     public static func writePacket(
         _ packet: NTPv5Packet,
         to buffer: inout ByteBuffer
@@ -43,7 +44,7 @@ public struct Encoder {
         }
     }
 
-    ///
+    // TODO get working
     private static func encodeExtensions(
         _ extensions: [NTPExtension],
         to buffer: inout ByteBuffer
@@ -53,11 +54,7 @@ public struct Encoder {
 
     /// Convert the leap second indicator, version, and mode into an integer
     // Taken from https://github.com/apple/swift-ntp
-    private static func encodeLeapVersionMode(
-        _ li: LeapIndicator,
-        _ version: UInt8,
-        _ mode: NTPv5Mode
-    ) -> UInt8 {
+    private static func encodeLeapVersionMode( _ li: LeapIndicator, _ version: UInt8, _ mode: NTPv5Mode) -> UInt8 {
         var mutableLIVM: UInt8 = 0
         mutableLIVM = (mutableLIVM & 0xc7) | UInt8(version) << 3
         mutableLIVM = (mutableLIVM & 0xf8) | UInt8(mode.rawValue)

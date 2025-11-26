@@ -1,0 +1,98 @@
+import NIOCore
+
+/// NTP Extension Fields
+///
+/// NTP version 4 introduced the concept of extension fields, which allow for
+/// additional data to be sent as part of NTP messages in either direction. Like
+/// most other values, for clients wanting to implicitly say they support a
+/// given extension field, most of the time these are set to 0 or some other
+/// default value. The payloads vary as does their length. Not all are being
+/// supported, as many are historical (such as autokey types).
+public enum NTPExtension: Sendable, Hashable {
+    
+    /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
+    case draftIdentification(String)
+    
+    /// Server information contains information for clients about which NTP
+    /// versions are supported by the server.
+    case serverInformation(NTPv5ServerInformation)
+    
+    /// Placeholder case for those we don't support
+    case unknownExtension(UInt16, [UInt8])
+}
+
+extension NTPExtension {
+
+    /// Parse a given payload into one of the supported extension types.
+    ///
+    /// We don't preserve the length field of extensions as it can always be
+    /// calculated. If an extension cannot be matched because it's unsupported,
+    /// the `.unknownExtension` is used and the data left untransformed.
+    /// - Parameters:
+    ///     - type: The 2 byte type value
+    ///     - length: Length of payload set in the extension field
+    ///     - buffer: The ByteBuffer to read from
+    /// - Returns: A match from NTPExtension
+    public static func from( _ type: UInt16, _ length: Int, to buffer: inout ByteBuffer) -> NTPExtension {
+        switch type {
+
+        case 0xf5ff: // Draft Identification
+            if let version = buffer.readString(length: length) {
+                return .draftIdentification(version)
+            }
+        
+        case 0xf505: // Server Information
+            if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                return .serverInformation(
+                    NTPv5ServerInformation(rawValue: serverInfo)
+                )
+            }
+        default:
+            // TODO: Maybe don't default to empty
+            let payload = buffer.readBytes(length: length) ?? []
+            return .unknownExtension(type, payload)
+        }
+        return .unknownExtension([])  // FIXME: This doesn't look right?
+    }
+
+    /// Convert a field into its wire formar.
+    /// - Parameters:
+    ///     - ext: The NTP extension (shortened to avoid keyword collision)
+    ///     - buffer: The ByteBuffer to write to
+    public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
+        // TODO: Is endianness needed?
+        try buffer.writeInteger(match(ext), endianness: .big)
+        switch ext {
+        case .draftIdentification(let draft):
+            buffer.writeInteger(draft.count, endianness: .big)
+            buffer.writeString(draft)
+        case .serverInformation(let serverinfo):
+            // 2 bytes for value, 2 bytes "reserved"
+            buffer.writeMultipleIntegers(4, serverinfo.rawValue, endianness: .big)
+        default:
+            throw NTPExtensionError.invalidExtension("")
+        }
+    }
+
+    private static func match(_ ext: NTPExtension) throws -> UInt16 {
+        switch ext {
+        case .draftIdentification: return 0xf5ff
+        case .serverInformation: return 0x505
+        default: throw NTPExtensionError.invalidExtension("")
+        }
+    }
+}
+
+/// The Server Information
+public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
+    public var rawValue: UInt16
+    public init(rawValue: UInt16) {
+        self.rawValue = rawValue
+    }
+    static let ntpV4 = NTPv5ServerInformation(rawValue: 1 >> 4)
+    static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
+}
+
+enum NTPExtensionError: Error {
+    case invalidExtension(String)
+}

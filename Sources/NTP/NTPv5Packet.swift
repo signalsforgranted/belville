@@ -87,7 +87,7 @@ public struct NTPExtensionType: RawRepresentable, Sendable, Hashable {
 
 /// An NTP packet may comprise of one or more extensions.
 // TODO: Support each of the different extension types, instead of using [UInt8]
-public struct NTPExtension: Sendable, Hashable {
+public struct NTPv5Extension: Sendable, Hashable {
     public init(type: NTPExtensionType, data: [UInt8]) {
         self.type = type
         self.data = data

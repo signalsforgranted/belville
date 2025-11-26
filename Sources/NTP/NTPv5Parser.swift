@@ -57,11 +57,9 @@ public struct NTPv5Parser {
 
         // FIXME: This should be done better than `guard let ... else { break }`
         while buffer.readableBytes >= 4 {
-            guard let extInt = buffer.readInteger(as: UInt16.self) else {
+            guard let extType = buffer.readInteger(as: UInt16.self) else {
                 break
             }
-            // TODO: Handle unsupported extensions
-            let extType = NTPExtensionType(rawValue: extInt)
 
             guard let extLen = buffer.readInteger(as: UInt16.self) else {
                 break
@@ -71,13 +69,16 @@ public struct NTPv5Parser {
                 break
             }
 
-            if extLen > 0 {
-                guard let data = buffer.readBytes(length: Int(extLen - 4))
-                else { break }
-                let ext = NTPExtension(type: extType, data: data)
-                extensions.append(ext)
+            // Bail if length is zero
+            if extLen == 0 {
+                extensions.append(NTPExtension.from(extType, 0, to: &buffer))
+                continue
             }
 
+            guard let data = buffer.readBytes(length: Int(extLen - 4))
+            else { break }
+            let ext = NTPExtension.from(extType, Int(extLen), to: &buffer)
+            extensions.append(ext)
         }
         return extensions
     }
