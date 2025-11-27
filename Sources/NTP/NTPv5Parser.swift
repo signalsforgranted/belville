@@ -50,7 +50,9 @@ public struct NTPv5Parser {
     }
 
     /// Parse out extensions which exist at the end of packet
-    private static func parseExtensionFields(buffer: ByteBuffer)
+    private static func parseExtensionFields(
+        buffer: ByteBuffer
+    )
         -> [NTPExtension]
     {
         var buffer = buffer

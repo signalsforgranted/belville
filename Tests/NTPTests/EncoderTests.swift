@@ -26,5 +26,5 @@ import Testing
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     Encoder.writePacket(packet, to: &buffer)
     #expect(buffer.readableBytes == 48)
-    
+
 }
