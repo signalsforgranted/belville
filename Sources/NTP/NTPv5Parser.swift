@@ -4,12 +4,14 @@ import NIOCore
 public struct NTPv5Parser {
 
     /// Attempt to parse an NTPv5 packet
+    ///
     /// We aim to be in-line with the latest draft, however this might
-    /// not always be the case.
+    /// not always be the case. Fields that don't parse correctly may end up
+    /// either being missing, or "truncated".
     ///
     /// - Parameters:
-    ///     - buffer: A ByteBuffer with the packet(s)
-    /// - Returns: A NTPv5Packet, if parsing was successful
+    ///     - buffer: A `ByteBuffer` with the packet(s)
+    /// - Returns: A ``NTPv5Packet``, if parsing was successful
     public static func parsePacket(buffer: ByteBuffer) -> NTPv5Packet? {
         var buffer = buffer
         guard
@@ -50,11 +52,7 @@ public struct NTPv5Parser {
     }
 
     /// Parse out extensions which exist at the end of packet
-    private static func parseExtensionFields(
-        buffer: ByteBuffer
-    )
-        -> [NTPExtension]
-    {
+    private static func parseExtensionFields(buffer: ByteBuffer) -> [NTPExtension] {
         var buffer = buffer
         var extensions: [NTPExtension] = []
 

@@ -31,7 +31,7 @@ extension NTPExtension {
     /// - Parameters:
     ///     - type: The 2 byte type value
     ///     - length: Length of payload set in the extension field
-    ///     - buffer: The ByteBuffer to read from
+    ///     - buffer: The `ByteBuffer` to read from
     /// - Returns: A match from NTPExtension
     public static func from(_ type: UInt16, _ length: Int, to buffer: inout ByteBuffer) -> NTPExtension {
         switch type {
@@ -58,7 +58,7 @@ extension NTPExtension {
     /// Convert a field into its wire formar.
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
-    ///     - buffer: The ByteBuffer to write to
+    ///     - buffer: The `ByteBuffer` to write to
     public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
         // TODO: Is endianness needed?
         try buffer.writeInteger(match(ext), endianness: .big)
@@ -73,6 +73,12 @@ extension NTPExtension {
             throw NTPExtensionError.invalidExtension("")
         }
     }
+
+    // Swift for reasons limits case enum types to either have the `rawValue`
+    // accessible, or you can have attribute values - you can't have both. One
+    // way around it is this - create a mapping of types to a value, in this
+    // case, the extension ID. It's not good code because if one of the three
+    // separate `switch()` blocks is incomplete/inconsistent, things can break.
 
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
