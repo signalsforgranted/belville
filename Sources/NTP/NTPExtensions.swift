@@ -3,21 +3,21 @@ import NIOCore
 /// NTP Extension Fields
 ///
 /// NTP version 4 introduced the concept of extension fields, which allow for
-/// additional data to be sent as part of NTP messages in either direction. Like
-/// most other values, for clients wanting to implicitly say they support a
-/// given extension field, most of the time these are set to 0 or some other
-/// default value. The payloads vary as does their length. Not all are being
-/// supported, as many are historical (such as autokey types).
+/// additional data to be sent as part of NTP messages in either direction. For
+/// clients wanting to implicitly say they support a given extension field, in
+/// most circumstances values are set to zero.
+///
+/// > Note: that payload structure and legnth varies between extension, and
+///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Hashable {
 
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
     case draftIdentification(String)
 
-    /// Server information contains information for clients about which NTP
-    /// versions are supported by the server.
+    /// Iinformation for clients about which NTP versions are supported by the server.
     case serverInformation(NTPv5ServerInformation)
 
-    /// Placeholder case for those we don't support
+    /// Placeholder case for those extensions we don't support
     case unknownExtension(UInt16, [UInt8])
 }
 
@@ -83,13 +83,20 @@ extension NTPExtension {
     }
 }
 
-/// The Server Information
+/// Server Information NTP Extension
+///
+/// This extension sets flags as to which versions of the NTP protocol are
+/// supported by the server. Clients do not set any values, but its presence
+/// tells the server implicitly that it supports this extension.
 public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
     public var rawValue: UInt16
     public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
+    // Version 4
     static let ntpV4 = NTPv5ServerInformation(rawValue: 1 >> 4)
+
+    // Version 5
     static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
 }
 

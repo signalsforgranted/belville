@@ -4,7 +4,7 @@ import NIOCore
 public struct NTPv5Parser {
 
     /// Attempt to parse an NTPv5 packet
-    /// We aim to be in-line with draft-ietf-ntp-ntpv5-07, however this might
+    /// We aim to be in-line with the latest draft, however this might
     /// not always be the case.
     ///
     /// - Parameters:

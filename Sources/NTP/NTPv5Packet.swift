@@ -1,7 +1,12 @@
 /// Leap second indicator
 ///
-/// These labels are aligned to NTPv5 (instead of the "unsynchronized" for the
-/// last member, for example).
+/// Indicate if there is a known leap second being introduced in the immediate
+/// future, or not. These may be inserted at 23:59:59 at the end of any calendar
+/// month, but historically have only occurred in June and December.
+///
+/// > Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
+///         with the new limit being introduced before 2035. This may lead to
+///         the need for this functionality in the future.
 public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
@@ -13,6 +18,8 @@ public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
     }
 }
 
+/// Modes
+///
 /// Modes in version 5 are reduced down to just unicast request and response,
 /// as others present in version 4 (in particular mode 6) are associated with
 /// various vulnerabilities.
@@ -27,9 +34,10 @@ public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
 
 /// Timescales
 ///
-/// NTPv5 introduces support for timescales other than UTC, as well
-/// as the explicit signalling of leap-smeared UTC, however it does not
-/// signal the duration of smearing during the leap second day.
+/// Version 5 introduces support for timescales (sometimes also known as time
+/// standards) other than UTC, as well as the explicit signalling of
+/// leap-smeared UTC. However the scale, start and end time of a smeared leap
+/// second is not defined.
 public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let UTC = Self(rawValue: 0)

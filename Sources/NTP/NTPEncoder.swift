@@ -1,6 +1,6 @@
 import NIOCore
 
-public struct Encoder {
+public struct NTPEncoder {
 
     /// Encode and write an NTPv5 packet to the given buffer
     ///
@@ -44,7 +44,7 @@ public struct Encoder {
         }
     }
 
-    // TODO get working
+    // TODO: get working
     private static func encodeExtensions(
         _ extensions: [NTPExtension],
         to buffer: inout ByteBuffer
