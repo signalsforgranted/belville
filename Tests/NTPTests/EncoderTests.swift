@@ -27,4 +27,6 @@ import Testing
     NTPEncoder.writePacket(packet, to: &buffer)
     #expect(buffer.readableBytes == 48)
 
+    let parsed = NTPv5Parser.parsePacket(buffer: buffer)
+    #expect(parsed! == packet)
 }
