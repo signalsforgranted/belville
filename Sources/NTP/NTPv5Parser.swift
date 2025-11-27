@@ -55,29 +55,29 @@ public struct NTPv5Parser {
     private static func parseExtensionFields(buffer: ByteBuffer) -> [NTPExtension] {
         var buffer = buffer
         var extensions: [NTPExtension] = []
-
-        // FIXME: This should be done better than `guard let ... else { break }`
         while buffer.readableBytes >= 4 {
-            guard let extType = buffer.readInteger(as: UInt16.self) else {
-                break
+            // Because we have to do the subtraction of the header from length,
+            // `ByteBuffer.readLengthPrefixed()` doesn't appear to be an option.
+            guard
+                let header = buffer.readMultipleIntegers(
+                    endianness: .big,
+                    as: (
+                        UInt16,  // 0: extension type
+                        UInt16  // 1: length, including header itself
+                    ).self
+                )
+            else {
+                return extensions
             }
 
-            guard let extLen = buffer.readInteger(as: UInt16.self) else {
-                break
-            }
-            guard buffer.readableBytes >= extLen else {
-                // Not enough bytes in the buffer, bail
-                break
-            }
+            // Remove the length of the header as we've already read it
+            let extType = header.0
+            let extLen = header.1 - 4
 
-            // Bail if length is zero
-            if extLen == 0 {
+            if extLen == 0 {  // Stop if the length is 0, which is possible
                 extensions.append(NTPExtension.from(extType, 0, to: &buffer))
-                continue
+                break
             }
-
-            guard let data = buffer.readBytes(length: Int(extLen - 4))
-            else { break }
             let ext = NTPExtension.from(extType, Int(extLen), to: &buffer)
             extensions.append(ext)
         }

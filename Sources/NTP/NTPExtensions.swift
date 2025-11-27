@@ -30,23 +30,30 @@ extension NTPExtension {
     /// the `.unknownExtension` is used and the data left untransformed.
     /// - Parameters:
     ///     - type: The 2 byte type value
-    ///     - length: Length of payload set in the extension field
+    ///     - length: Length of payload, minus the header length (4 bytes)
     ///     - buffer: The `ByteBuffer` to read from
     /// - Returns: A match from NTPExtension
     public static func from(_ type: UInt16, _ length: Int, to buffer: inout ByteBuffer) -> NTPExtension {
+
+        // Note when adding new types:
+        // Extension payloads are padded to the nearest 4 octets, so if you don't read all
+        // bytes in the length, please call `buffer.moveReaderIndex()` and move it along.
+
         switch type {
+
+        case 0xf505:  // Server Information
+            if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                buffer.moveReaderIndex(forwardBy: (length - 2))
+                return .serverInformation(
+                    NTPv5ServerInformation(rawValue: serverInfo)
+                )
+            }
 
         case 0xf5ff:  // Draft Identification
             if let version = buffer.readString(length: length) {
                 return .draftIdentification(version)
             }
 
-        case 0xf505:  // Server Information
-            if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                return .serverInformation(
-                    NTPv5ServerInformation(rawValue: serverInfo)
-                )
-            }
         default:
             // TODO: Maybe don't default to empty
             let payload = buffer.readBytes(length: length) ?? []
