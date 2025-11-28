@@ -24,7 +24,7 @@ import Testing
         extensions: []
     )
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    NTPEncoder.writePacket(packet, to: &buffer)
+    try NTPEncoder.writePacket(packet, to: &buffer)
     #expect(buffer.readableBytes == 48)
 
     let parsed = NTPv5Parser.parsePacket(buffer: buffer)

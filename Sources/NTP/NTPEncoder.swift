@@ -10,7 +10,7 @@ public struct NTPEncoder {
     public static func writePacket(
         _ packet: NTPv5Packet,
         to buffer: inout ByteBuffer
-    ) {
+    ) throws {
         buffer.writeMultipleIntegers(
             encodeLeapVersionMode(packet.li, packet.version, packet.mode),
             packet.stratum,
@@ -40,16 +40,10 @@ public struct NTPEncoder {
             ).self
         )
         if packet.extensions != nil {
-            encodeExtensions(packet.extensions!, to: &buffer)
+            for ext in packet.extensions! {
+                try NTPExtension.to(ext, to: &buffer)
+            }
         }
-    }
-
-    // TODO: get working
-    private static func encodeExtensions(
-        _ extensions: [NTPExtension],
-        to buffer: inout ByteBuffer
-    ) {
-
     }
 
     /// Convert the leap second indicator, version, and mode into an integer

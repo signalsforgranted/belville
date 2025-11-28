@@ -11,11 +11,16 @@ import NIOCore
 ///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Hashable {
 
+    /// Padding
+    /// Internally we do not preserve the value of the padding from the wire, however
+    /// the length of the padding is used.
+    case padding(Int)
+
+    /// Information for clients about which NTP versions are supported by the server.
+    case serverInformation(NTPv5ServerInformation)
+
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
     case draftIdentification(String)
-
-    /// Iinformation for clients about which NTP versions are supported by the server.
-    case serverInformation(NTPv5ServerInformation)
 
     /// Placeholder case for those extensions we don't support
     case unknownExtension(UInt16, [UInt8])
@@ -41,6 +46,10 @@ extension NTPExtension {
 
         switch type {
 
+        case 0xf501:  // Padding
+            buffer.moveReaderIndex(forwardBy: length)
+            return .padding(length)
+
         case 0xf505:  // Server Information
             if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
                 buffer.moveReaderIndex(forwardBy: (length - 2))
@@ -58,6 +67,7 @@ extension NTPExtension {
             // TODO: Maybe don't default to empty
             let payload = buffer.readBytes(length: length) ?? []
             return .unknownExtension(type, payload)
+
         }
         return .unknownExtension(0, [])  // FIXME: This doesn't look right?
     }
@@ -66,19 +76,30 @@ extension NTPExtension {
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
     ///     - buffer: The `ByteBuffer` to write to
+    /// - Throws: whenever the buffer cannot be written to
     public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
-        // TODO: Is endianness needed?
-        try buffer.writeInteger(match(ext), endianness: .big)
+        guard (buffer.writeInteger(try match(ext), endianness: .big)) != 0 else {
+            return
+        }
         switch ext {
+
+        case .padding(let length):
+            buffer.writeRepeatingByte(0, count: length)
+
         case .draftIdentification(let draft):
             buffer.writeInteger(draft.count, endianness: .big)
             buffer.writeString(draft)
+
         case .serverInformation(let serverinfo):
             // 2 bytes for value, 2 bytes "reserved"
             buffer.writeMultipleIntegers(4, serverinfo.rawValue, endianness: .big)
+
         default:
-            throw NTPExtensionError.invalidExtension("")
+            break
         }
+
+        // TODO: handle padding of each type as they should be rounded to nearest 4 octets
+
     }
 
     // Swift for reasons limits case enum types to either have the `rawValue`
@@ -89,6 +110,7 @@ extension NTPExtension {
 
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
+        case .padding: return 0xf501
         case .draftIdentification: return 0xf5ff
         case .serverInformation: return 0x505
         default: throw NTPExtensionError.invalidExtension("")

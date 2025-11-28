@@ -76,7 +76,7 @@ public struct NTPv5Parser {
 
             if extLen == 0 {  // Stop if the length is 0, which is possible
                 extensions.append(NTPExtension.from(extType, 0, to: &buffer))
-                break
+                continue
             }
             let ext = NTPExtension.from(extType, Int(extLen), to: &buffer)
             extensions.append(ext)
