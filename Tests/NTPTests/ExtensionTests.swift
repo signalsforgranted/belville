@@ -43,6 +43,9 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     let extensionTests: [NTPExtension] = [
         NTPExtension.padding(20),
         NTPExtension.referenceIdRequest(42),
+        NTPExtension.referenceIdResponse([0,1,2,3]),
+        NTPExtension.serverInformation(NTPv5ServerInformation.ntpV4),
+        NTPExtension.secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234)
     ]
 
     for ext in extensionTests {
@@ -51,10 +54,7 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
         try NTPEncoder.writePacket(packet, to: &buffer)
         #expect(buffer.readableBytes > 48)
 
-        print(buffer.hexDump(format: .detailed))
-
         let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
         #expect(parsed!.extensions![0] == ext)
-
     }
 }
