@@ -1,4 +1,3 @@
-
 /// NTS record structures are used in the NTS-KE (Key Establishment) protocol.
 ///
 /// These are used by both the client wishing to synchronise time in a secure
@@ -39,7 +38,7 @@ public enum NTSRecord: Sendable, Hashable {
 
     /// The port for the associated server
     case portNegotiation(UInt16)
-    
+
     /// The NTPv5 draft version supported by clients and servers. Unlike other fields its
     /// record value is not in line with the enum's `rawValue` but must be set to 0x4001.
     case ntpv5DraftVersion(String)
@@ -54,7 +53,8 @@ public enum NTSNPN: UInt16, Sendable, Hashable {
 
 /// Error codes`
 public enum NTSError: UInt16, Sendable, Hashable {
-    case unrecognizedCriticalRecord = 0, badRequest, internalServerError
+    case unrecognizedCriticalRecord = 0
+    case badRequest, internalServerError
 }
 
 /// AEAD Negotiation

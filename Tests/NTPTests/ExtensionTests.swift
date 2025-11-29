@@ -4,8 +4,11 @@ import Testing
 
 @testable import NTP
 
-@Test func testPaddingExtension() async throws {
-    let packet = NTPv5Packet(
+// Except for the MAC extension field, extensions are not dependent on the rest of the packet,
+// and with `parseExtensionFields` being deliberately private, let's just boilerplate the rest
+// of the NTP packet.
+func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
+    NTPv5Packet(
         li: .unknown,
         version: 5,
         mode: .request,
@@ -21,9 +24,37 @@ import Testing
         clientCookie: 0,
         receiveTimestamp: 0,
         transmitTimestamp: 0,
-        extensions: [NTPExtension.padding(20)]
+        extensions: extensions
     )
+}
+
+@Test func testPaddingExtension() async throws {
+    let packet = boilerplatePacket([NTPExtension.padding(20)])
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTPEncoder.writePacket(packet, to: &buffer)
-    #expect(buffer.readableBytes == 70)
+    #expect(buffer.readableBytes == 72)
+
+    let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+    #expect(parsed!.extensions![0] == NTPExtension.padding(20))
+}
+
+@Test func testExtensions() async throws {
+
+    let extensionTests: [NTPExtension] = [
+        NTPExtension.padding(20),
+        NTPExtension.referenceIdRequest(42),
+    ]
+
+    for ext in extensionTests {
+        let packet = boilerplatePacket([ext])
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTPEncoder.writePacket(packet, to: &buffer)
+        #expect(buffer.readableBytes > 48)
+
+        print(buffer.hexDump(format: .detailed))
+
+        let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+        #expect(parsed!.extensions![0] == ext)
+
+    }
 }

@@ -12,14 +12,39 @@ import NIOCore
 public enum NTPExtension: Sendable, Hashable {
 
     /// Padding - internally we do not preserve the value of the padding from the wire,
-    /// however the length of the padding is used.
+    /// only the length of the padding.
     case padding(Int)
 
     /// Message Authentication Code
-    case mac(NTPMac)
+    ///
+    /// This comprises of a key identifier and a message authentication code,
+    /// using AES-CMAC and is calculated over the rest of the packet from header
+    /// until the extension. The length of the mac is determined by the key length.
+    case mac(keyId: UInt32, mac: [UInt8])
 
-    /// Information for clients about which NTP versions are supported by the server.
+    /// Reference ID request allows for clients to request part of the bloom filter held
+    /// by the server, to get incremental update. We don't store the padding, it holds
+    /// no explict value and may be calculated when being encoded.
+    case referenceIdRequest(UInt16)
+
+    /// Reference ID responses are partial or full bloom filters from a server's given state
+    /// of observed reference identifiers.
+    case referenceIdResponse([UInt8])  // TODO: This should be its own type
+
+    /// Information for clients about which NTP versions are supported by the server.
     case serverInformation(NTPv5ServerInformation)
+
+    // TODO: Correction Extension Field (0xf506)
+    // This is unsupported presently as it's used in managed networks, not on public internet
+
+    // TODO: Reference Timestamp Extension Field (0xf507)
+    // As of NTPv5 draft -07 there is a comment questioning if this field is needed
+
+    // TODO: Monotonic Receive Timestamp Extension Field (0xf508)
+    // Supporting this may be an improvement, but likely not needed
+
+    /// Secondary receive timestamp
+    case secondaryReceiveTimestamp(timescale: NTPv5Timescale, era: UInt8, timestamp: UInt64)
 
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
     case draftIdentification(String)
@@ -57,7 +82,18 @@ extension NTPExtension {
                 guard let mac = buffer.readBytes(length: length - 4) else {
                     throw NTPErrors.MacReadFailure()
                 }
-                return .mac(NTPMac(keyId: keyId, mac: mac))
+                return .mac(keyId: keyId, mac: mac)
+            }
+
+        case 0xf503:  // Reference ID Request
+            if let offset = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                buffer.moveReaderIndex(forwardBy: (length - 2))
+                return .referenceIdRequest(offset)
+            }
+
+        case 0xf504:  // Reference ID Response
+            if let bloomFilterChunk = buffer.readBytes(length: length) {
+                return .referenceIdResponse(bloomFilterChunk)
             }
 
         case 0xf505:  // Server Information
@@ -65,6 +101,23 @@ extension NTPExtension {
                 buffer.moveReaderIndex(forwardBy: (length - 2))
                 return .serverInformation(
                     NTPv5ServerInformation(rawValue: serverInfo)
+                )
+            }
+
+        case 0xf509:  // Secondary Timestamp
+            if let timestamp = buffer.readMultipleIntegers(
+                endianness: .big,
+                as: (
+                    UInt8,  // 0: Timescale
+                    UInt8,  // 1: Era
+                    UInt16,  // 2: Reserved (Unused)
+                    UInt64  // 3: Timestamp
+                ).self
+            ) {
+                return .secondaryReceiveTimestamp(
+                    timescale: NTPv5Timescale(rawValue: timestamp.0),
+                    era: timestamp.1,
+                    timestamp: timestamp.3
                 )
             }
 
@@ -82,38 +135,51 @@ extension NTPExtension {
         return .unknownExtension(0, [])  // FIXME: This doesn't look right?
     }
 
-    /// Convert a field into its wire formar.
+    /// Convert a field into its wire format
+    ///
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
     ///     - buffer: The `ByteBuffer` to write to
     /// - Throws: whenever the buffer cannot be written to
     public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
-        guard (buffer.writeInteger(try match(ext), endianness: .big)) != 0 else {
-            return
-        }
+        var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
+
+        // TODO: handle padding of each type as they should be rounded to nearest 4 octets
         switch ext {
 
         case .padding(let length):
-            buffer.writeRepeatingByte(0, count: length)
+            payloadBuffer.writeRepeatingByte(0, count: length)
 
-        case .mac(let mac):
-            buffer.writeInteger(mac.keyId, endianness: .big)
+        case .mac(let keyId, _):
+            payloadBuffer.writeInteger(keyId, endianness: .big)
         // TODO: handle logic to stop, calculate MAC, insert into buffer
 
-        case .draftIdentification(let draft):
-            buffer.writeInteger(draft.count, endianness: .big)
-            buffer.writeString(draft)
+        case .referenceIdRequest(let offset):
+            payloadBuffer.writeInteger(offset, endianness: .big)
+        // TODO: Write padding
+
+        case .referenceIdResponse(let bloomFilterSegment):
+            payloadBuffer.writeBytes(bloomFilterSegment)
 
         case .serverInformation(let serverinfo):
             // 2 bytes for value, 2 bytes "reserved"
-            buffer.writeMultipleIntegers(4, serverinfo.rawValue, endianness: .big)
+            payloadBuffer.writeMultipleIntegers(4, serverinfo.rawValue, endianness: .big)
+
+        case .secondaryReceiveTimestamp(let timescale, let era, let timestamp):
+            payloadBuffer.writeMultipleIntegers(timescale.rawValue, era, UInt16(0), timestamp, endianness: .big)
+
+        case .draftIdentification(let draft):
+            payloadBuffer.writeInteger(draft.count, endianness: .big)
+            payloadBuffer.writeString(draft)
 
         default:
             break
         }
 
-        // TODO: handle padding of each type as they should be rounded to nearest 4 octets
-
+        let extType = try match(ext)
+        let finalLength = UInt16((payloadBuffer.readableBytes + 4))
+        buffer.writeMultipleIntegers(extType, finalLength, endianness: .big)
+        buffer.writeBuffer(&payloadBuffer)
     }
 
     // Swift for reasons limits case enum types to either have the `rawValue`
@@ -124,10 +190,16 @@ extension NTPExtension {
 
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
+
         case .padding: return 0xf501
         case .mac: return 0xf502
+        case .referenceIdRequest: return 0xf503
+        case .referenceIdResponse: return 0xf504
+        case .serverInformation: return 0xf505
+        case .secondaryReceiveTimestamp: return 0xf509
+
         case .draftIdentification: return 0xf5ff
-        case .serverInformation: return 0x505
+
         default: throw NTPErrors.UnsupportedExtension()
         }
     }
@@ -148,20 +220,6 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
 
     // Version 5
     static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
-}
-
-/// Message Authentication Code
-///
-/// This comprises of a key identifier and a message authentication code,
-/// using AES-CMAC and is calculated over the rest of the packet from header
-/// until the extension. The length of the mac is determined by the key length.
-public struct NTPMac: Sendable, Hashable {
-    public var keyId: UInt32
-    public var mac: [UInt8]
-    public init(keyId: UInt32, mac: [UInt8]) {
-        self.keyId = keyId
-        self.mac = mac
-    }
 }
 
 public protocol NTPError: Error, Equatable {}
