@@ -4,7 +4,7 @@ import Testing
 
 @testable import NTP
 
-@Test func testExtensions() async throws {
+@Test func testPaddingExtension() async throws {
     let packet = NTPv5Packet(
         li: .unknown,
         version: 5,
@@ -25,5 +25,5 @@ import Testing
     )
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTPEncoder.writePacket(packet, to: &buffer)
-    #expect(buffer.readableBytes > 48)
+    #expect(buffer.readableBytes == 70)
 }

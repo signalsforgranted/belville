@@ -12,7 +12,7 @@ public struct NTPv5Parser {
     /// - Parameters:
     ///     - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv5Packet``, if parsing was successful
-    public static func parsePacket(buffer: ByteBuffer) -> NTPv5Packet? {
+    public static func parsePacket(buffer: ByteBuffer) throws -> NTPv5Packet? {
         var buffer = buffer
         guard
             let bytesRead = buffer.readMultipleIntegers(
@@ -47,12 +47,12 @@ public struct NTPv5Parser {
             clientCookie: bytesRead.10,
             receiveTimestamp: bytesRead.11,
             transmitTimestamp: bytesRead.12,
-            extensions: parseExtensionFields(buffer: buffer)
+            extensions: try parseExtensionFields(buffer: buffer)
         )
     }
 
     /// Parse out extensions which exist at the end of packet
-    private static func parseExtensionFields(buffer: ByteBuffer) -> [NTPExtension] {
+    private static func parseExtensionFields(buffer: ByteBuffer) throws -> [NTPExtension] {
         var buffer = buffer
         var extensions: [NTPExtension] = []
         while buffer.readableBytes >= 4 {
@@ -75,10 +75,10 @@ public struct NTPv5Parser {
             let extLen = header.1 - 4
 
             if extLen == 0 {  // Stop if the length is 0, which is possible
-                extensions.append(NTPExtension.from(extType, 0, to: &buffer))
+                extensions.append(try NTPExtension.from(extType, 0, to: &buffer))
                 continue
             }
-            let ext = NTPExtension.from(extType, Int(extLen), to: &buffer)
+            let ext = try NTPExtension.from(extType, Int(extLen), to: &buffer)
             extensions.append(ext)
         }
         return extensions
