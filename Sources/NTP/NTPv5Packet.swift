@@ -68,47 +68,6 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
     static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
-/// Extension field type mapping
-/// Any values in the experimental range (0xF000-0xFFFF) are up for negotiation,
-/// this is also used by current NTPv5 draft documents as well!
-///
-/// See also: https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml
-// TODO: Remove me, NTPExtension won't use this
-public struct NTPExtensionType: RawRepresentable, Sendable, Hashable {
-    public var rawValue: UInt16
-
-    // NTS (RFC 8915)
-    public static let uniqueIdentifier = Self(rawValue: 0x104)
-    public static let ntsCookie = Self(rawValue: 0x204)
-    public static let ntsCookiePlaceholder = Self(rawValue: 0x304)
-    public static let ntxEncryptedField = Self(rawValue: 0x404)
-
-    // Experiment block, these will eventually be removed/renamed
-    public static let padding = Self(rawValue: 0xf501)
-    public static let mac = Self(rawValue: 0xf502)
-    public static let referenceIdRequest = Self(rawValue: 0xf503)
-    public static let referenceIdResponse = Self(rawValue: 0xf504)
-    public static let serverInfo = Self(rawValue: 0xf505)
-    public static let referenceTimestamp = Self(rawValue: 0xf507)
-    public static let monotonicReceiveTimestamp = Self(rawValue: 0xf508)
-    public static let secondaryReceiveTimestamp = Self(rawValue: 0xf509)
-    public static let draftIdentification = Self(rawValue: 0xf5ff)
-    public init(rawValue: UInt16) {
-        self.rawValue = rawValue
-    }
-}
-
-/// An NTP packet may comprise of one or more extensions.
-// TODO: Remove this as NTPExtension will replace it
-public struct NTPv5Extension: Sendable, Hashable {
-    public init(type: NTPExtensionType, data: [UInt8]) {
-        self.type = type
-        self.data = data
-    }
-    public var type: NTPExtensionType
-    public var data: [UInt8]
-}
-
 public struct NTPv5Packet: Sendable, Hashable {
     public init(
 
