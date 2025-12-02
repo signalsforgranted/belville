@@ -18,14 +18,14 @@ public struct NTPv5Parser {
             let bytesRead = buffer.readMultipleIntegers(
                 endianness: .big,
                 as: (
-                    UInt8,  // 0: li, version, mode
-                    UInt8,  // 1: stratum
-                    Int8,  // 2: poll
-                    Int8,  // 3: precision
+                    UInt8,  //  0: li, version, mode
+                    UInt8,  //  1: stratum
+                    Int8,  //   2: poll
+                    Int8,  //   3: precision
                     UInt32,  // 4: rootDelay
                     UInt32,  // 5: rootDispersion
-                    UInt8,  // 6: timescale
-                    UInt8,  // 7: era
+                    UInt8,  //  6: timescale
+                    UInt8,  //  7: era
                     UInt16,  // 8: flags
                     UInt64, UInt64, UInt64, UInt64  // 9-12: cookies and timestamps
                 ).self
@@ -63,7 +63,7 @@ public struct NTPv5Parser {
                     endianness: .big,
                     as: (
                         UInt16,  // 0: extension type
-                        UInt16  // 1: length, including header itself
+                        UInt16  //  1: length, including header itself
                     ).self
                 )
             else {

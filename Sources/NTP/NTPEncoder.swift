@@ -27,14 +27,14 @@ public struct NTPEncoder {
             packet.transmitTimestamp,
             endianness: .big,
             as: (
-                UInt8,  // li, version, mode
-                UInt8,  // stratum
-                Int8,  // poll
-                Int8,  // precision
+                UInt8,  //  li, version, mode
+                UInt8,  //  stratum
+                Int8,  //   poll
+                Int8,  //   precision
                 UInt32,  // rootDelay
                 UInt32,  // rootDispersion
-                UInt8,  // timescale
-                UInt8,  // era
+                UInt8,  //  timescale
+                UInt8,  //  era
                 UInt16,  // flags
                 UInt64, UInt64, UInt64, UInt64  // cookies and timestamps
             ).self
