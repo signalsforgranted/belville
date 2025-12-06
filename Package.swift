@@ -9,15 +9,15 @@ let package = Package(
             name: "NTP",
             targets: ["NTP"]
         ),
-        .executable(
-            name: "belville",
-            targets: ["belville"]
+        .library(
+            name: "NTPServer",
+            targets: ["NTPServer"]
         ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.90.1"),
-        .package(url: "https://github.com/apple/swift-crypto.git", "1.0.0"..<"5.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.2.0"),
+
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.1.0"),
     ],
     targets: [
@@ -27,11 +27,10 @@ let package = Package(
                 .product(name: "NIOCore", package: "swift-nio")
             ]
         ),
-        .executableTarget(
-            name: "belville",
+        .target(
+            name: "NTPServer",
             dependencies: [
-                "NTP",
-                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "NIOCore", package: "swift-nio")
             ]
         ),
         .testTarget(
