@@ -224,12 +224,12 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
 
 public protocol NTPError: Error, Equatable {}
 
-// All errors in parsing or encoding of data
+/// All errors in parsing or encoding of data
 public enum NTPErrors: Sendable {
 
-    // Reading the MAC extension field failed
+    /// Reading the MAC extension field failed
     public struct MacReadFailure: NTPError {}
 
-    // When encoding a packet and stumble upon an Extension that is unsupported
+    /// When encoding a packet and stumble upon an Extension that is unsupported
     public struct UnsupportedExtension: NTPError {}
 }
