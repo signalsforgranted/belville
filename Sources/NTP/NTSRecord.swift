@@ -12,6 +12,7 @@ public enum NTSRecord: Sendable, Hashable {
     /// Signal there is no further records
     case endOfMessage
 
+    /// Next Protocol Negotiation
     case ntsNPN([UInt16])
 
     /// A given ``NTSError`` sent by servers in response to a request

@@ -15,7 +15,7 @@ func loadFixture(fileName: String, type: String = "bin") throws -> Data {
     return data
 }
 
-let benchmarks : @Sendable () -> Void = {
+let benchmarks: @Sendable () -> Void = {
     Benchmark("Parsing") { benchmark, payload in
         try NTPv5Parser.parsePacket(buffer: payload)
     } setup: {

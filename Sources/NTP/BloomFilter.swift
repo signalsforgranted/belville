@@ -21,7 +21,7 @@ public struct BloomFilter {
     let size: Int = 512
     // let var refId = [] TODO: Store refid so we can check any other filters
 
-    public init() {  // TODO: Remove this argument, fix it
+    public init() {
         filter = [UInt8](repeating: 0, count: self.size)
     }
 }
@@ -32,6 +32,7 @@ extension BloomFilter {
     ///
     /// - Parameters:
     ///     - refId: [UInt16] with the computed reference identifier
+    /// - Throws when values in the reference ID are invalid
     public mutating func add(_ refId: [UInt16]) throws {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {
@@ -46,6 +47,7 @@ extension BloomFilter {
     /// - Parameters:
     ///     - refId: [UInt16] with the computed reference identifier
     /// - Returns false is there is no exact match, or true if there is a potential match
+    /// - Throws  when values in the reference ID are invalid
     public func contains(_ refId: [UInt16]) throws -> Bool {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {

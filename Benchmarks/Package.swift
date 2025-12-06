@@ -7,14 +7,14 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         .package(path: ".."),
-        .package(url: "https://github.com/ordo-one/package-benchmark", .upToNextMajor(from: "1.4.0"))
+        .package(url: "https://github.com/ordo-one/package-benchmark", .upToNextMajor(from: "1.4.0")),
     ],
     targets: [
         .executableTarget(
             name: "NTPBenchmarks",
             dependencies: [
                 .product(name: "NTP", package: "belville"),
-                .product(name: "Benchmark", package: "package-benchmark")
+                .product(name: "Benchmark", package: "package-benchmark"),
             ],
             path: "Benchmarks/NTPBenchmark",
             resources: [

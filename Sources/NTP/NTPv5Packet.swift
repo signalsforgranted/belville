@@ -4,7 +4,7 @@
 /// future, or not. These may be inserted at 23:59:59 at the end of any calendar
 /// month, but historically have only occurred in June and December.
 ///
-/// > Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
+/// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
 ///         with the new limit being introduced before 2035. This may lead to
 ///         the need for this functionality in the future.
 public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
