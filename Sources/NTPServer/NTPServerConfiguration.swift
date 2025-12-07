@@ -6,7 +6,7 @@
 public struct NTPServerConfiguration {
 
     /// Network interface to listen to queries
-    public var interface: String
+    public var host: String
 
     /// UDP port to listen to queries
     public var port: Int
@@ -17,11 +17,15 @@ public struct NTPServerConfiguration {
     // * Supported Timescales
     // * MAC Extension
 
+    ///
+    /// - Parameters:
+    ///     - interface: String to listen to queries, default to IPv6 loopback ([::1]
+    ///     - port: UDP port number, default to 123
     public init(
-        interface: String = "[::1]",
+        host: String = "[::1]",
         port: Int = 123
     ) {
-        self.interface = interface
+        self.host = host
         self.port = port
     }
 }
