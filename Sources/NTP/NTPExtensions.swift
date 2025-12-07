@@ -69,7 +69,7 @@ extension NTPExtension {
 
         // Note when adding new types:
         // Extension payloads are padded to the nearest 4 octets, so if you don't read all
-        // bytes in the length, please call `buffer.moveReaderIndex()` and move it along.
+        // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
 
         switch type {
 
@@ -132,7 +132,7 @@ extension NTPExtension {
             return .unknownExtension(type, payload)
 
         }
-        return .unknownExtension(0, [])  // FIXME: This doesn't look right?
+        return .unknownExtension(0, [])
     }
 
     /// Convert a field into its wire format
