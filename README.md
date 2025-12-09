@@ -2,7 +2,9 @@
 
 This project aims to support NTP version 5 (currently in active development), but also support other capabilities such as NTS or other future time protocols. Full support for older versions of NTP may also happen if required but is not a priority.
 
-This project aims to be aligned with Apple's SwiftNIO projects, using much of the same structure and approaches.
+This project aims to be aligned with other SwiftNIO and Swift Server projects, using much of the same approaches and practices.
+
+The project is named after Ruth Belville, otherwise known as the Greenwich Time Lady, who synchronised her pocket watch from the Greenwich Observatory and synchronized other people's clocks as a service.
 
 ## Benchmarking
 
