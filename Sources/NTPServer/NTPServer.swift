@@ -1,24 +1,6 @@
 import NIOCore
 import NIOPosix
-
-private final class NTPClientHandler: ChannelInboundHandler, Sendable {
-    typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias OutboundOut = AddressedEnvelope<ByteBuffer>
-
-    func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-        var buffer = unwrapInboundIn(data)
-    }
-
-    public func channelReadComplete(context: ChannelHandlerContext) {
-        context.flush()
-    }
-
-    public func errorCaught(context: ChannelHandlerContext, error: any Error) {
-        // TODO: Log
-        context.close(promise: nil)
-    }
-
-}
+import NTP
 
 /// NTP Server
 ///
@@ -39,13 +21,15 @@ extension NTPServer {
     /// Start the NTP service
     public mutating func startServer() {
         self.bootstrap = DatagramBootstrap(group: self.group)
-            .channelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_REUSEADDR), value: 1)
+            // We don't actually support multicast, so keeping this here is questionable
+            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
             .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPClientHandler())
+                channel.pipeline.addHandler(NTPServerHandler())
             }
 
         // TODO: Logging
         self.channel = self.bootstrap?.bind(host: self.config.host, port: self.config.port)
+        
     }
 
     /// Stop the service
@@ -55,7 +39,7 @@ extension NTPServer {
     public func stop() {
         do {
             try self.group.syncShutdownGracefully()
-        } catch let error {
+        } catch _ {
             // TODO: Handle error, log it
         }
     }
