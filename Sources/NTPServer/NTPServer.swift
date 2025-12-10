@@ -4,7 +4,8 @@ import NTP
 
 /// NTP Server
 ///
-/// Handle the setup, teardown and running of networking for the server.
+/// Handle the setup, teardown and running of networking for the server. For most use cases, this is
+/// the user-friendly side of running a server with a given set of configuration.
 public struct NTPServer {
     public let config: NTPServerConfiguration
     private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
@@ -29,7 +30,7 @@ extension NTPServer {
 
         // TODO: Logging
         self.channel = self.bootstrap?.bind(host: self.config.host, port: self.config.port)
-        
+
     }
 
     /// Stop the service

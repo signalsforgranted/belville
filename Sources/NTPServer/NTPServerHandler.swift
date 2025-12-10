@@ -1,10 +1,13 @@
 import NIOCore
 import NIOPosix
 
+/// Channel Handler
+///
+/// Handle packets and convert them to/from NTPPacket types.
 final class NTPServerHandler: ChannelDuplexHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias InboundOut = AddressedEnvelope<ByteBuffer> // TODO: NTPPacket
-    typealias OutboundIn = AddressedEnvelope<ByteBuffer> // TODO: NTPPacket
+    typealias InboundOut = AddressedEnvelope<ByteBuffer>  // TODO: NTPPacket
+    typealias OutboundIn = AddressedEnvelope<ByteBuffer>  // TODO: NTPPacket
     typealias OutboundOut = AddressedEnvelope<ByteBuffer>
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
@@ -23,4 +26,3 @@ final class NTPServerHandler: ChannelDuplexHandler, Sendable {
         context.close(promise: nil)
     }
 }
-

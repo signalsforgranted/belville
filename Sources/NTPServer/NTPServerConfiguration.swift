@@ -3,7 +3,7 @@
 /// - Note: This does not yet use
 ///     [swift-configuration](https://github.com/apple/swift-configuration), because as of
 ///     1.0.0-alpha.1 appears only available for specific versions of macOS.
-public struct NTPServerConfiguration {
+public struct NTPServerConfiguration: Sendable {
 
     /// Network interface to listen to queries
     public var host: String
