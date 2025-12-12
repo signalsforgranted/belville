@@ -7,7 +7,7 @@ import NIOCore
 /// clients wanting to implicitly say they support a given extension field, in
 /// most circumstances values are set to zero.
 ///
-/// > Note: that payload structure and legnth varies between extension, and
+/// - Note: that payload structure and legnth varies between extension, and
 ///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Hashable {
 

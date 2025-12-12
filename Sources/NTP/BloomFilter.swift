@@ -13,6 +13,8 @@
 /// of the reference ID value - this can come from one defined in the IANA
 /// registry (e.g "GPS"), or the IP address or hostname of the server if it's
 /// an older version of NTP.
+/// - SeeAlso:
+///     - [Wikipedia: Bloom filter](https://en.wikipedia.org/wiki/Bloom_filter)
 public struct BloomFilter {
     // Internally we store the filter as [UInt8] as this is how Swift NIO handles
     // bytes on the wire. However this gets a bit tricky when each "piece" of a
@@ -32,7 +34,7 @@ extension BloomFilter {
     ///
     /// - Parameters:
     ///     - refId: [UInt16] with the computed reference identifier
-    /// - Throws when values in the reference ID are invalid
+    /// - Throws: when values in the reference ID are invalid
     public mutating func add(_ refId: [UInt16]) throws {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {
@@ -46,8 +48,8 @@ extension BloomFilter {
     ///
     /// - Parameters:
     ///     - refId: [UInt16] with the computed reference identifier
-    /// - Returns false is there is no exact match, or true if there is a potential match
-    /// - Throws  when values in the reference ID are invalid
+    /// - Returns: false is there is no exact match, or true if there is a potential match
+    /// - Throws: when values in the reference ID are invalid
     public func contains(_ refId: [UInt16]) throws -> Bool {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {
