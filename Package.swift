@@ -30,7 +30,7 @@ let package = Package(
         .target(
             name: "NTPServer",
             dependencies: [
-                .product(name: "NIOCore", package: "swift-nio"),
+                .target(name: "NTP"),
                 .product(name: "NIOPosix", package: "swift-nio"),
             ]
         ),
@@ -41,5 +41,11 @@ let package = Package(
                 .copy("Fixtures")
             ]
         ),
+        .testTarget(
+            name: "NTPServerTests",
+            dependencies: [
+                .target(name: "NTPServer")
+            ]
+        )
     ]
 )
