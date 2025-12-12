@@ -1,10 +1,8 @@
+import Configuration
 import NTP
 
 /// NTP Server Configuration
 ///
-/// - Note: This does not yet use
-///     [swift-configuration](https://github.com/apple/swift-configuration), because as of
-///     1.0.0-alpha.1 appears only available for specific versions of macOS.
 public struct NTPServerConfiguration: Sendable {
 
     /// Network interface to listen to queries
@@ -19,9 +17,28 @@ public struct NTPServerConfiguration: Sendable {
     /// NTPv5: Supported timescales
     public var supportedTimescale: NTPv5Timescale
 
+    /// Reported polling interval for clients
+    public var pollingInterval: Int
+
     // TODO: Add more options:
     // * NTS Configuration?
     // * MAC Extension
+
+    ///
+    /// - Parameters:
+    ///    - config: A ``ConfigReader`` with a values set
+    @available(macOS 15.0, *)
+    public init(
+        config: ConfigReader
+    ) {
+        self.host = config.string(forKey: "host", default: "[::]")
+        self.port = config.int(forKey: "port", default: 123)
+        self.supportedVersion = config.int(forKey: "supported_version", default: 5)
+        self.supportedTimescale = NTPv5Timescale(
+            timescale: config.string(forKey: "supported_timescale", default: "UTC")
+        )
+        self.pollingInterval = config.int(forKey: "polling_interval", default: 10)
+    }
 
     ///
     /// - Parameters:
@@ -30,14 +47,16 @@ public struct NTPServerConfiguration: Sendable {
     ///    - supportedVersion: By default only NTPv5
     ///    - supportedTimescales: For NTPv5, default to UTC
     public init(
-        host: String = "[::1]",
+        host: String = "[::]",
         port: Int = 123,
         supportedVersion: Int = 5,
-        supportedTimescale: NTPv5Timescale = .UTC
+        supportedTimescale: NTPv5Timescale = .UTC,
+        pollingInterval: Int = 10
     ) {
         self.host = host
         self.port = port
         self.supportedVersion = supportedVersion
         self.supportedTimescale = supportedTimescale
+        self.pollingInterval = pollingInterval
     }
 }

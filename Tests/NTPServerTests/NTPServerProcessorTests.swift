@@ -5,10 +5,11 @@ import Testing
 
 func configBoilerplate() -> NTPServerConfiguration {
     NTPServerConfiguration(
-        host: "[::1]",
+        host: "[::]",
         port: 123,
         supportedVersion: 5,
-        supportedTimescale: .UTC
+        supportedTimescale: .UTC,
+        pollingInterval: 10
     )
 }
 

@@ -47,6 +47,20 @@ public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     public init(rawValue: UInt8) {
         self.rawValue = rawValue
     }
+
+    /// Initialise from a string value
+    ///
+    /// This is useful when a timescale is defined from configuration.
+    public init(timescale: String) {
+        switch timescale {
+        case "UTC": self.rawValue = 0
+        case "TAI": self.rawValue = 1
+        case "UT1": self.rawValue = 2
+        case "leapSmearedUTC": self.rawValue = 3
+        default:
+            self.rawValue = 0  // TODO: Throw here instead?
+        }
+    }
 }
 
 /// Flags used by both clients and servers
