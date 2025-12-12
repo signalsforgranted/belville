@@ -14,7 +14,7 @@ public struct NTPServerConfiguration: Sendable {
     public var port: Int
 
     /// Supported protocol versions
-    public var supportedVersions: [Int]
+    public var supportedVersion: Int
 
     /// NTPv5: Supported timescales
     public var supportedTimescales: [NTPv5Timescale]
@@ -27,17 +27,17 @@ public struct NTPServerConfiguration: Sendable {
     /// - Parameters:
     ///    - host: Host to listen to, default to IPv6 loopback (`[::1]`)
     ///    - port: UDP port number, default to 123
-    ///    - supportedVersions: By default only NTPv5
+    ///    - supportedVersion: By default only NTPv5
     ///    - supportedTimescales: For NTPv5, default to UTC
     public init(
         host: String = "[::1]",
         port: Int = 123,
-        supportedVersions: [Int] = [5],
+        supportedVersion: Int = 5,
         supportedTimescales: [NTPv5Timescale] = [.UTC]
     ) {
         self.host = host
         self.port = port
-        self.supportedVersions = supportedVersions
+        self.supportedVersion = supportedVersion
         self.supportedTimescales = supportedTimescales
     }
 }
