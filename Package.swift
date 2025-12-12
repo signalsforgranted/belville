@@ -46,6 +46,6 @@ let package = Package(
             dependencies: [
                 .target(name: "NTPServer")
             ]
-        )
+        ),
     ]
 )

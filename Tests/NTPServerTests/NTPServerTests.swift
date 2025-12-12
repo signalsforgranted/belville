@@ -1,7 +1,3 @@
 import Testing
 
-@testable import NTP
-
-@Test serverRuns() async {
-    
-}
+@testable import NTPServer

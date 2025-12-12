@@ -1,14 +1,33 @@
 import NTP
 
-struct NTPServerProcessor: Sendable {
+/// Do all the protocol logic in handling a request
+///
+/// This behaviour is set by a combination of protocol specification and of configuration.
+public struct NTPServerProcessor: Sendable {
     let config: NTPServerConfiguration
+
+    public init(config: NTPServerConfiguration) {
+        self.config = config
+    }
 }
 
 extension NTPServerProcessor {
-    ///
-    func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet {
-        // TODO: Check the version against supported
+
+    /// Process an incoming NTP packet based on the set configuration
+    /// - Parameters:
+    ///     - req: The incoming NTP packet
+    /// - Returns: An ``NTPv5Packet`` on success, or nil if a check failed
+    // TODO: Telemetry on failure types here?
+    public func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet? {
+        // First match the version
+        if req.version != self.config.supportedVersion { return nil }
+        // Drop anything that is not a request
+        if req.mode != .request { return nil }
+        // Then timescale
+        if req.timescale != self.config.supportedTimescale { return nil }
+
         // TODO: Do we sanity check values? In requests, most fields are zero.
-        // TODO: Check extensions - including NTS?!
+        var res = NTPv5Packet.default
+        return res
     }
 }

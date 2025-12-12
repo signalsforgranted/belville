@@ -17,7 +17,7 @@ public struct NTPServerConfiguration: Sendable {
     public var supportedVersion: Int
 
     /// NTPv5: Supported timescales
-    public var supportedTimescales: [NTPv5Timescale]
+    public var supportedTimescale: NTPv5Timescale
 
     // TODO: Add more options:
     // * NTS Configuration?
@@ -33,11 +33,11 @@ public struct NTPServerConfiguration: Sendable {
         host: String = "[::1]",
         port: Int = 123,
         supportedVersion: Int = 5,
-        supportedTimescales: [NTPv5Timescale] = [.UTC]
+        supportedTimescale: NTPv5Timescale = .UTC
     ) {
         self.host = host
         self.port = port
         self.supportedVersion = supportedVersion
-        self.supportedTimescales = supportedTimescales
+        self.supportedTimescale = supportedTimescale
     }
 }

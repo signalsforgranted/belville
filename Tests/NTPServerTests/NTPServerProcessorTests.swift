@@ -1,7 +1,38 @@
+import NTP
 import Testing
 
-@testable import NTP
+@testable import NTPServer
 
-@Test processValidRequests() async {
-    
+func configBoilerplate() -> NTPServerConfiguration {
+    NTPServerConfiguration(
+        host: "[::1]",
+        port: 123,
+        supportedVersion: 5,
+        supportedTimescale: .UTC
+    )
+}
+
+// This useful function allows us to duplicate a variable and set some things in one shot.
+// Kind of useful in testing, but maybe should be avoided in actual running code since we
+// can afford the performance cost here.
+// - SeeAlso: https://forums.swift.org/t/33134/7
+func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
+    var t = t
+    try body(&t)
+    return t
+}
+
+@Test func testRequestChecks() {
+    let req = NTPv5Packet.default
+    let processor = NTPServerProcessor(config: configBoilerplate())
+    let tests: [NTPv5Packet] = [
+        with(req) { $0.version = 4 },
+        with(req) { $0.mode = .response },
+        with(req) { $0.timescale = .TAI },
+    ]
+
+    for t in tests {
+        #expect(processor.handleRequest(t) == nil)
+    }
+
 }
