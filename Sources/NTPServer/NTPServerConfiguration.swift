@@ -1,3 +1,5 @@
+import NTP
+
 /// NTP Server Configuration
 ///
 /// - Note: This does not yet use
@@ -11,21 +13,31 @@ public struct NTPServerConfiguration: Sendable {
     /// UDP port to listen to queries
     public var port: Int
 
+    /// Supported protocol versions
+    public var supportedVersions: [Int]
+
+    /// NTPv5: Supported timescales
+    public var supportedTimescales: [NTPv5Timescale]
+
     // TODO: Add more options:
     // * NTS Configuration?
-    // * Supported NTP versions
-    // * Supported Timescales
     // * MAC Extension
 
     ///
     /// - Parameters:
-    ///     - interface: String to listen to queries, default to IPv6 loopback ([::1]
-    ///     - port: UDP port number, default to 123
+    ///    - host: Host to listen to, default to IPv6 loopback (`[::1]`)
+    ///    - port: UDP port number, default to 123
+    ///    - supportedVersions: By default only NTPv5
+    ///    - supportedTimescales: For NTPv5, default to UTC
     public init(
         host: String = "[::1]",
-        port: Int = 123
+        port: Int = 123,
+        supportedVersions: [Int] = [5],
+        supportedTimescales: [NTPv5Timescale] = [.UTC]
     ) {
         self.host = host
         self.port = port
+        self.supportedVersions = supportedVersions
+        self.supportedTimescales = supportedTimescales
     }
 }
