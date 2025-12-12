@@ -117,3 +117,71 @@ public enum NTPv4KissOfDeathCode: String, Sendable {
     /// A step change in system time has occurred, but the association has not yet resynchronized
     case STEP
 }
+
+public struct NTPv4Packet: Sendable, Hashable {
+    public init(
+        li: LeapIndicator,
+        version: UInt8,
+        mode: NTPv5Mode,
+        stratum: UInt8,
+        poll: Int8,
+        precision: Int8,
+        rootDelay: UInt32,  // TODO: time32 support
+        rootDispersion: UInt32,
+        referenceId: UInt32,  // TODO: Use the `ReferenceID` type, but also support IPv4 and 0 values
+        referenceTimestamp: UInt64,
+        originTimestamp: UInt64,
+        receiveTimestamp: UInt64,  // TODO: Timestamp 64 support
+        transmitTimestamp: UInt64,
+        // TODO: Autokey Ident and Digest?
+        extensions: [NTPExtension]?
+    ) {
+        self.li = li
+        self.version = version
+        self.mode = mode
+        self.stratum = stratum
+        self.poll = poll
+        self.precision = precision
+        self.rootDelay = rootDelay
+        self.rootDispersion = rootDispersion
+        self.referenceId = referenceId
+        self.referenceTimestamp = referenceTimestamp
+        self.originTimestamp = originTimestamp
+        self.receiveTimestamp = receiveTimestamp
+        self.transmitTimestamp = transmitTimestamp
+        self.extensions = extensions
+    }
+    public var li: LeapIndicator
+    public var version: UInt8
+    public var mode: NTPv5Mode
+    public var stratum: UInt8
+    public var poll: Int8
+    public var precision: Int8
+    public var rootDelay: UInt32
+    public var rootDispersion: UInt32
+    public var referenceId: UInt32
+    public var referenceTimestamp: UInt64
+    public var originTimestamp: UInt64
+    public var receiveTimestamp: UInt64
+    public var transmitTimestamp: UInt64
+    public var extensions: [NTPExtension]?
+}
+
+extension NTPv4Packet {
+    public static let `default` = NTPv4Packet(
+        li: .normal,
+        version: 4,
+        mode: .request,
+        stratum: 15,
+        poll: 0,
+        precision: 0,
+        rootDelay: 0,
+        rootDispersion: 0,
+        referenceId: 0,
+        referenceTimestamp: 0,
+        originTimestamp: 0,
+        receiveTimestamp: 0,
+        transmitTimestamp: 0,
+        extensions: []
+    )
+}
