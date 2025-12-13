@@ -3,6 +3,11 @@ import NTP
 
 /// NTP Server Configuration
 ///
+/// For certain types, the type which matches the use is preferred so that values
+/// can be used without later conversion or coercion.
+///
+/// When using ``Configuration`` to set values, all camel case keys should directly
+/// transpose to snake case, e.g. `someValue` is always `some_value`.
 public struct NTPServerConfiguration: Sendable {
 
     /// Network interface to listen to queries
@@ -17,6 +22,13 @@ public struct NTPServerConfiguration: Sendable {
     /// NTPv5: Supported timescales
     public var supportedTimescale: NTPv5Timescale
 
+    /// The stratum we report to clients
+    ///
+    /// For servers which are synchronised from a non-NTP source (like GPS), this
+    /// should be set to 1. When using another NTP source it should be one number
+    /// higher than the upstream.
+    public var stratum: UInt8
+
     /// Reported polling interval for clients
     public var pollingInterval: Int
 
@@ -30,33 +42,53 @@ public struct NTPServerConfiguration: Sendable {
     @available(macOS 15.0, *)
     public init(
         config: ConfigReader
-    ) {
+    ) throws {
         self.host = config.string(forKey: "host", default: "[::]")
         self.port = config.int(forKey: "port", default: 123)
         self.supportedVersion = config.int(forKey: "supported_version", default: 5)
         self.supportedTimescale = NTPv5Timescale(
             timescale: config.string(forKey: "supported_timescale", default: "UTC")
         )
+        let stratum = config.int(forKey: "stratum", default: 1)
+        if stratum > 255 || stratum < 0 {
+            throw NTPServerConfigurationErrors.InvalidStratum()
+        } // TODO: Warn when value is > 15 && < 255
+        self.stratum = UInt8(stratum)
+        
         self.pollingInterval = config.int(forKey: "polling_interval", default: 10)
     }
 
     ///
     /// - Parameters:
-    ///    - host: Host to listen to, default to IPv6 loopback (`[::1]`)
+    ///    - host: Host to listen to, default to all IPv6 addresses (`[::]`)
     ///    - port: UDP port number, default to 123
     ///    - supportedVersion: By default only NTPv5
     ///    - supportedTimescales: For NTPv5, default to UTC
+    ///    - stratum: The announced stratum of the server, default is 1
+    ///    - pollingInterval: The rate that clients should return, sent to them in responses
     public init(
         host: String = "[::]",
         port: Int = 123,
         supportedVersion: Int = 5,
         supportedTimescale: NTPv5Timescale = .UTC,
+        stratum: UInt8 = 1,
         pollingInterval: Int = 10
     ) {
         self.host = host
         self.port = port
         self.supportedVersion = supportedVersion
         self.supportedTimescale = supportedTimescale
+        self.stratum = stratum
         self.pollingInterval = pollingInterval
     }
+}
+
+public protocol NTPServerConfigurationError: Error, Equatable {}
+
+/// All errors when handling configuration
+public enum NTPServerConfigurationErrors: Sendable {
+
+    /// Stratum is out of range - i.e. a number less than 1 or higher than 255 was set.
+    public struct InvalidStratum: NTPServerConfigurationError {}
+
 }

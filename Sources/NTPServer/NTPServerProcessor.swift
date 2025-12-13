@@ -16,7 +16,7 @@ extension NTPServerProcessor {
     /// Process an incoming NTP packet based on the set configuration
     /// - Parameters:
     ///     - req: The incoming NTP packet
-    /// - Returns: An ``NTPv5Packet`` on success, or nil if a check failed
+    /// - Returns: An ``NTPv5Packet`` on success, or ``nil`` if a check failed
     // TODO: Telemetry on failure types here?
     public func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet? {
         // First match the version
@@ -27,7 +27,14 @@ extension NTPServerProcessor {
         if req.timescale != self.config.supportedTimescale { return nil }
 
         // TODO: Do we sanity check values? In requests, most fields are zero.
+        // Build up the basic components of the response
         var res = NTPv5Packet.default
+        res.clientCookie = req.clientCookie
+        res.stratum = config.stratum
+
+        // res.receiveTimestamp =
+
+        res.li = .unknown
         return res
     }
 }
