@@ -6,6 +6,10 @@ let package = Package(
     name: "belville",
     products: [
         .library(
+            name: "Clock",
+            targets: ["Clock"]
+        ),
+        .library(
             name: "NTP",
             targets: ["NTP"]
         ),
@@ -22,6 +26,9 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.1.0"),
     ],
     targets: [
+        .target(
+            name: "Clock"
+        ),
         .target(
             name: "NTP",
             dependencies: [
