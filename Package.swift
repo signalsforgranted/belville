@@ -44,6 +44,10 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "ClockTests",
+            dependencies: ["Clock"]
+        ),
+        .testTarget(
             name: "NTPTests",
             dependencies: ["NTP"],
             resources: [
@@ -52,9 +56,7 @@ let package = Package(
         ),
         .testTarget(
             name: "NTPServerTests",
-            dependencies: [
-                .target(name: "NTPServer")
-            ]
+            dependencies: ["NTPServer"]
         ),
     ]
 )
