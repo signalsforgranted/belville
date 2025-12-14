@@ -1,6 +1,6 @@
+import Configuration
 import NTP
 import Testing
-import Configuration
 
 @testable import NTPServer
 
@@ -11,7 +11,7 @@ func boilerPlateConfiguration() -> MutableInMemoryProvider {
         "port": 123,
         "stratum": 1,
         "supported_version": 5,
-        "supported_timescale": "UTC"
+        "supported_timescale": "UTC",
     ])
 }
 

@@ -11,26 +11,27 @@ import NTP
 public struct NTPServerConfiguration: Sendable {
 
     /// Network interface to listen to queries
-    public var host: String
+    public let host: String
 
     /// UDP port to listen to queries
-    public var port: Int
+    public let port: Int
 
     /// Supported protocol versions
-    public var supportedVersion: Int
+    public let supportedVersion: Int
 
     /// NTPv5: Supported timescales
-    public var supportedTimescale: NTPv5Timescale
+    public let supportedTimescale: NTPv5Timescale
 
     /// The stratum we report to clients
     ///
     /// For servers which are synchronised from a non-NTP source (like GPS), this
     /// should be set to 1. When using another NTP source it should be one number
-    /// higher than the upstream.
-    public var stratum: UInt8
+    /// higher than the upstream, up to 15. Servers reporting a stratum 15 - 255
+    /// can be configured, but clients should not synchronise with them.
+    public let stratum: UInt8
 
     /// Reported polling interval for clients
-    public var pollingInterval: Int
+    public let pollingInterval: Int
 
     // TODO: Add more options:
     // * NTS Configuration?
@@ -52,9 +53,9 @@ public struct NTPServerConfiguration: Sendable {
         let stratum = config.int(forKey: "stratum", default: 1)
         if stratum > 255 || stratum < 0 {
             throw NTPServerConfigurationErrors.InvalidStratum()
-        } // TODO: Warn when value is > 15 && < 255
+        }  // TODO: Warn when value is > 15 && < 255
         self.stratum = UInt8(stratum)
-        
+
         self.pollingInterval = config.int(forKey: "polling_interval", default: 10)
     }
 
