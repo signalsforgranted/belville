@@ -14,11 +14,15 @@
 /// registry (e.g "GPS"), or the IP address or hostname of the server if it's
 /// an older version of NTP.
 /// - SeeAlso:
+///     - ``ReferenceID``
 ///     - [Wikipedia: Bloom filter](https://en.wikipedia.org/wiki/Bloom_filter)
 public struct BloomFilter {
-    // Internally we store the filter as [UInt8] as this is how Swift NIO handles
-    // bytes on the wire. However this gets a bit tricky when each "piece" of a
-    // reference ID is 12 bits instead of 8.
+    /// The Bloom filter
+    ///
+    /// Internally we store the filter as [UInt8] as this is how Swift NIO handles
+    /// bytes on the wire. However this gets a bit tricky when each "piece" of a
+    /// reference ID is 12 bits instead of 8, so all methods use UInt16 and "cap"
+    /// the values to < 4096 and then transform.
     var filter: [UInt8]
     let size: Int = 512
     // let var refId = [] TODO: Store refid so we can check any other filters

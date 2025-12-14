@@ -45,6 +45,10 @@ public enum NTSRecord: Sendable, Hashable {
     case ntpv5DraftVersion(String)
 }
 
+/// Next Protocol Negotation
+///
+/// Not to be confused with TLS's former extension of the same name, this describes which
+/// NTP version should be used.
 /// - SeeAlso:
 /// [IANA NTS Parameters](https://www.iana.org/assignments/nts/nts.xhtml)
 public enum NTSNPN: UInt16, Sendable, Hashable {
@@ -53,6 +57,8 @@ public enum NTSNPN: UInt16, Sendable, Hashable {
 }
 
 /// Error codes`
+/// - SeeAlso:
+/// [IANA NTS Parameters](https://www.iana.org/assignments/nts/nts.xhtml)
 public enum NTSError: UInt16, Sendable, Hashable {
     case unrecognizedCriticalRecord = 0
     case badRequest, internalServerError

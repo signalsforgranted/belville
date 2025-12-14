@@ -22,7 +22,7 @@ public struct NTPServerConfiguration: Sendable {
     /// NTPv5: Supported timescales
     public let supportedTimescale: NTPv5Timescale
 
-    /// The stratum we report to clients
+    /// The stratum transmitted to clients
     ///
     /// For servers which are synchronised from a non-NTP source (like GPS), this
     /// should be set to 1. When using another NTP source it should be one number
@@ -39,7 +39,7 @@ public struct NTPServerConfiguration: Sendable {
 
     ///
     /// - Parameters:
-    ///    - config: A ``ConfigReader`` with a values set
+    ///    - config: A ``ConfigReader`` with all required values set
     @available(macOS 15.0, *)
     public init(
         config: ConfigReader
