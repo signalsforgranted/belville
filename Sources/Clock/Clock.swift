@@ -1,15 +1,15 @@
-#if os(Linux)
-import Glibc
-// TODO: Musl?
-#elseif os(macOS)
+#if os(macOS)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
 #else
 #error("Unsupported platform!")
 #endif
 
 /// Provide interfacing between lower level operating system clock and time types
 ///
-/// NTP specific logic is not defined or used here.
 public struct Clock: RawRepresentable {
 
     public var rawValue: ClockId

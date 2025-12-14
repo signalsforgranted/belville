@@ -108,10 +108,10 @@ extension NTPExtension {
             if let timestamp = buffer.readMultipleIntegers(
                 endianness: .big,
                 as: (
-                    UInt8,  // 0: Timescale
-                    UInt8,  // 1: Era
+                    UInt8,  //  0: Timescale
+                    UInt8,  //  1: Era
                     UInt16,  // 2: Reserved (Unused)
-                    UInt64  // 3: Timestamp
+                    UInt64  //  3: Timestamp
                 ).self
             ) {
                 return .secondaryReceiveTimestamp(
