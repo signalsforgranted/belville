@@ -1,11 +1,9 @@
-import Foundation
 import NIOCore
 import NTP
 
-private func fuzzInput(_ bytes: UnsafeRawBufferPointer) throws {
-    let data = Data(bytes)
-    var buffer = ByteBufferAllocator().buffer(capacity: data.count)
-    buffer.writeBytes(data)
+private func fuzzInput(_ bytes: UnsafeRawBufferPointer, _ count: Int) throws {
+    var buffer = ByteBufferAllocator().buffer(capacity: count)
+    buffer.writeBytes(bytes)
     let _ = try NTPv5Parser.parsePacket(buffer:buffer)
 }
 
@@ -14,7 +12,7 @@ private func fuzzInput(_ bytes: UnsafeRawBufferPointer) throws {
 public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
     do {
         let bytes = UnsafeRawBufferPointer(start: start, count: count)
-        let _ = try fuzzInput(bytes)
+        let _ = try fuzzInput(bytes, count)
     } catch {
         return -1
     }

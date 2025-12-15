@@ -8,5 +8,5 @@ swift build -c debug --sanitize=fuzzer
 
 To run:
 ```
-./.build/debug/NTPFuzz
+./.build/debug/NTPFuzz FailCases/
 ```
