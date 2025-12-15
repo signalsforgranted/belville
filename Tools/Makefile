@@ -1,4 +1,4 @@
-.PHONY: build
+.PHONY: shell
 
 # Name of the container runtime command line tool to use
 CONTAINER=docker
