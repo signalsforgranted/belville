@@ -62,24 +62,32 @@ extension NTPExtension {
     /// the `.unknownExtension` is used and the data left untransformed.
     /// - Parameters:
     ///     - type: The 2 byte type value
-    ///     - length: Length of payload, minus the header length (4 bytes)
+    ///     - length: Length of payload (including header)
     ///     - buffer: The `ByteBuffer` to read from
     /// - Returns: A match from NTPExtension
-    public static func from(_ type: UInt16, _ length: Int, to buffer: inout ByteBuffer) throws -> NTPExtension {
+    public static func from(_ type: UInt16, _ length: UInt16, to buffer: inout ByteBuffer) throws -> NTPExtension {
 
+        if length > UInt16.max - 4 {
+            throw NTPErrors.ExtensionFieldTooLong()
+        } else if length < 8 {
+            // Whilst it is technically possible for extension fields to have zero payload length,
+            // all supported types have some amount of payload of at least 4 bytes.
+            throw NTPErrors.ExtensionFieldTooShort()
+        }
+        let payloadLength: Int = Int(length - 4)
+        
         // Note when adding new types:
         // Extension payloads are padded to the nearest 4 octets, so if you don't read all
         // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
-
         switch type {
 
         case 0xf501:  // Padding
-            buffer.moveReaderIndex(forwardBy: length)
-            return .padding(length)
+            buffer.moveReaderIndex(forwardBy: payloadLength)
+            return .padding(payloadLength)
 
         case 0xf502:  // MAC
             if let keyId = buffer.readInteger(endianness: .big, as: UInt32.self) {
-                guard let mac = buffer.readBytes(length: length - 4) else {
+                guard let mac = buffer.readBytes(length: (payloadLength - 4)) else {
                     throw NTPErrors.MacReadFailure()
                 }
                 return .mac(keyId: keyId, mac: mac)
@@ -87,18 +95,18 @@ extension NTPExtension {
 
         case 0xf503:  // Reference ID Request
             if let offset = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                buffer.moveReaderIndex(forwardBy: (length - 2))
+                buffer.moveReaderIndex(forwardBy: (payloadLength - 2))
                 return .referenceIdRequest(offset)
             }
 
         case 0xf504:  // Reference ID Response
-            if let bloomFilterChunk = buffer.readBytes(length: length) {
+            if let bloomFilterChunk = buffer.readBytes(length: payloadLength) {
                 return .referenceIdResponse(bloomFilterChunk)
             }
 
         case 0xf505:  // Server Information
             if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                buffer.moveReaderIndex(forwardBy: (length - 2))
+                buffer.moveReaderIndex(forwardBy: (payloadLength - 2))
                 return .serverInformation(
                     NTPv5ServerInformation(rawValue: serverInfo)
                 )
@@ -122,13 +130,13 @@ extension NTPExtension {
             }
 
         case 0xf5ff:  // Draft Identification
-            if let version = buffer.readString(length: length) {
+            if let version = buffer.readString(length: payloadLength) {
                 return .draftIdentification(version)
             }
 
         default:
             // TODO: Maybe don't default to empty
-            let payload = buffer.readBytes(length: length) ?? []
+            let payload = buffer.readBytes(length: payloadLength) ?? []
             return .unknownExtension(type, payload)
 
         }
@@ -232,4 +240,10 @@ public enum NTPErrors: Sendable {
 
     /// When encoding a packet and stumble upon an Extension that is unsupported
     public struct UnsupportedExtension: NTPError {}
+    
+    /// When the reported length of an extension field is too long
+    public struct ExtensionFieldTooLong: NTPError {}
+    
+    /// When the length of an extension field is less than 4 bytes
+    public struct ExtensionFieldTooShort: NTPError {}
 }

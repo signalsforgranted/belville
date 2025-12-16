@@ -70,15 +70,11 @@ public struct NTPv5Parser {
                 return extensions
             }
 
-            // Remove the length of the header as we've already read it
-            let extType = header.0
-            let extLen = (header.1 < 4) ? 0 : header.1 - 4
-
-            if extLen == 0 {  // Stop if the length is 0, which is possible
-                extensions.append(try NTPExtension.from(extType, 0, to: &buffer))
+            if header.0 == 4 {  // Stop if the length is 0, which is possible
+                extensions.append(try NTPExtension.from(header.0, 0, to: &buffer))
                 continue
             }
-            let ext = try NTPExtension.from(extType, Int(extLen), to: &buffer)
+            let ext = try NTPExtension.from(header.0, header.1, to: &buffer)
             extensions.append(ext)
         }
         return extensions
