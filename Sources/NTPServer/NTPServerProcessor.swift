@@ -32,6 +32,8 @@ extension NTPServerProcessor {
         res.clientCookie = req.clientCookie
         res.stratum = config.stratum
 
+        // TODO: Check extensions
+
         // res.receiveTimestamp =
 
         res.li = .unknown

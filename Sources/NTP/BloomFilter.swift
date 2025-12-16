@@ -67,7 +67,6 @@ extension BloomFilter {
     }
 
     // Return two integers - UInt16 with position in the array, UInt8 for bitmask.
-    // TODO: Benchmark!
     private func position(_ pos: UInt16) -> (Int, UInt8) {
         let offset = Int(pos / 8)
         let position = UInt8(pos % 8)
