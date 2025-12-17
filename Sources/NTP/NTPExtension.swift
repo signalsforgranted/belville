@@ -152,7 +152,6 @@ extension NTPExtension {
     public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
         var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
 
-        // TODO: handle padding of each type as they should be rounded to nearest 4 octets
         switch ext {
 
         case .padding(let length):
@@ -184,6 +183,9 @@ extension NTPExtension {
             break
         }
 
+        // Extension fields must be padded to the nearest 4 bytes.
+        payloadBuffer.writeRepeatingByte(0, count: (payloadBuffer.readableBytes % 4))
+        
         let extType = try match(ext)
         let finalLength = UInt16((payloadBuffer.readableBytes + 4))
         buffer.writeMultipleIntegers(extType, finalLength, endianness: .big)
