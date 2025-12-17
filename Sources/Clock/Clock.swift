@@ -10,18 +10,22 @@ import Musl
 
 /// Provide interfacing between lower level operating system clock and time types
 ///
+///
 public struct Clock: RawRepresentable {
 
     public var rawValue: ClockId
 
     /// `clock_id` type
+    ///
+    /// This value can vary between operating systems, however POSIX specifies:
+    /// * `CLOCK_REALTIME` represents wall time, usually offset from UNIX Epoch
+    /// * `CLOCK_MONOTONIC` represents a guaranteed monotonic offset, usually counting from system start
     public typealias ClockId = clockid_t
 
     /// `timespec` data structure
     ///
     /// This comprises of two values:
-    /// * `tv_sec` which is whole seconds from a given epoch, for `CLOCK_REALTIME` this is based on UNIX epoch,
-    ///            for other values it may be arbitrary.
+    /// * `tv_sec` which is whole seconds from a given epoch based on the ``ClockId``
     /// * `nv_sec` subsequent nano seconds
     public typealias TimeSpec = timespec
 
