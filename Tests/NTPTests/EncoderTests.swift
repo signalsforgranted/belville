@@ -18,8 +18,8 @@ import Testing
         flags: NTPv5Flags([.interleaved]),
         serverCookie: 0,
         clientCookie: 0,
-        receiveTimestamp: 0,
-        transmitTimestamp: 0,
+        receiveTimestamp: Timestamp64(0),
+        transmitTimestamp: Timestamp64(0),
         extensions: []
     )
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)

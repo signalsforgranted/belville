@@ -21,8 +21,8 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
         flags: NTPv5Flags([]),
         serverCookie: 0,
         clientCookie: 0,
-        receiveTimestamp: 0,
-        transmitTimestamp: 0,
+        receiveTimestamp: Timestamp64(0),
+        transmitTimestamp: Timestamp64(0),
         extensions: extensions
     )
 }

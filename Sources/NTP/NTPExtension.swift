@@ -75,7 +75,7 @@ extension NTPExtension {
             throw NTPErrors.ExtensionFieldTooShort()
         }
         let payloadLength: Int = Int(length - 4)
-        
+
         // Note when adding new types:
         // Extension payloads are padded to the nearest 4 octets, so if you don't read all
         // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
@@ -185,7 +185,7 @@ extension NTPExtension {
 
         // Extension fields must be padded to the nearest 4 bytes.
         payloadBuffer.writeRepeatingByte(0, count: (payloadBuffer.readableBytes % 4))
-        
+
         let extType = try match(ext)
         let finalLength = UInt16((payloadBuffer.readableBytes + 4))
         buffer.writeMultipleIntegers(extType, finalLength, endianness: .big)
@@ -242,10 +242,10 @@ public enum NTPErrors: Sendable {
 
     /// When encoding a packet and stumble upon an Extension that is unsupported
     public struct UnsupportedExtension: NTPError {}
-    
+
     /// When the reported length of an extension field is too long
     public struct ExtensionFieldTooLong: NTPError {}
-    
+
     /// When the length of an extension field is less than 4 bytes
     public struct ExtensionFieldTooShort: NTPError {}
 }

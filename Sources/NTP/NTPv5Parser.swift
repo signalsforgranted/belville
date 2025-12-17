@@ -46,8 +46,8 @@ public struct NTPv5Parser {
             flags: NTPv5Flags(rawValue: bytesRead.8),
             serverCookie: bytesRead.9,
             clientCookie: bytesRead.10,
-            receiveTimestamp: bytesRead.11,
-            transmitTimestamp: bytesRead.12,
+            receiveTimestamp: Timestamp64(bytesRead.11),
+            transmitTimestamp: Timestamp64(bytesRead.12),
             extensions: try parseExtensionFields(buffer: buffer)
         )
     }

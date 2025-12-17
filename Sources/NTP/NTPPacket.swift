@@ -1,3 +1,5 @@
+import Clock
+
 /// Leap second indicator
 ///
 /// Indicate if there is a known leap second being introduced in the immediate
@@ -86,6 +88,63 @@ public enum ReferenceID: String, Sendable {
     case DFM
 }
 
+/// Timestamp64 is an NTP type used for timestamping packet transmission and receiving
+///
+/// NTP era information isn't carried within this data structure as it's always handled separately.
+///
+/// ## Epochs
+///
+/// Several epochs are important for us when performing calculations between various timescales:
+///
+/// |        Date       |    Offset     |   Epoch   |
+/// |-------------------|---------------|-----------|
+/// | January 1st, 1900 |             0 | NTP Era 0 |
+/// | January 1st, 1970 | 2,208,988,800 | UNIX      |
+/// | January 1st, 1972 | 2,272,060,800 | UTC       |
+///
+public struct Timestamp64: Sendable, Hashable, Equatable {
+    public let seconds: UInt32
+    public let fraction: UInt32
+
+    public init(seconds: UInt32, fraction: UInt32) {
+        self.seconds = seconds
+        self.fraction = fraction
+    }
+
+    public init(_ value: UInt64) {
+        self.seconds = UInt32(value >> 32)
+        self.fraction = UInt32(value & 0xffffff)
+    }
+}
+
+extension Timestamp64 {
+
+    /// The number of seconds between NTP epoch and UNIX epoch
+    ///
+    /// We calculate this by multiplying the number of seconds per day (86400)
+    /// with the number of days per year by the number of years, and adding the
+    /// number of years that are a leap year (17) as additional days, noting
+    /// the year 1900 was **not** a leap year.
+    public static let NTPUnixOffset: UInt32 = (70 * 365 + 17) * 86400
+
+    /// Convert an NTP timestamp representing UTC to POSIX.
+    ///
+    /// - Returns: A TimeSpec struct
+    public func fromNTPUTCtoUnix(from: NTPv5Timescale) -> Clock.TimeSpec {
+        Clock.TimeSpec(tv_sec: Int(self.seconds - Timestamp64.NTPUnixOffset), tv_nsec: Int(self.fraction))
+    }
+
+    /// Concatenate the timestamp into the 64 bits for the wire
+    public func toUInt64() -> UInt64 {
+        (UInt64(self.seconds) << 32) | UInt64(self.fraction)
+    }
+
+    public static func == (left: Timestamp64, right: Timestamp64) -> Bool {
+        left.seconds == right.seconds && left.fraction == right.fraction
+    }
+
+}
+
 // MARK: - NTP Version 4
 
 /// NTP version 4 Modes
@@ -151,10 +210,10 @@ public struct NTPv4Packet: Sendable, Hashable {
         rootDelay: UInt32,  // TODO: time32 support
         rootDispersion: UInt32,
         referenceId: UInt32,  // TODO: Use the `ReferenceID` type, but also support IPv4 and 0 values
-        referenceTimestamp: UInt64,
-        originTimestamp: UInt64,
-        receiveTimestamp: UInt64,  // TODO: Timestamp 64 support
-        transmitTimestamp: UInt64,
+        referenceTimestamp: Timestamp64,
+        originTimestamp: Timestamp64,
+        receiveTimestamp: Timestamp64,
+        transmitTimestamp: Timestamp64,
         // TODO: Autokey Ident and Digest?
         extensions: [NTPExtension]?
     ) {
@@ -182,10 +241,10 @@ public struct NTPv4Packet: Sendable, Hashable {
     public var rootDelay: UInt32
     public var rootDispersion: UInt32
     public var referenceId: UInt32
-    public var referenceTimestamp: UInt64
-    public var originTimestamp: UInt64
-    public var receiveTimestamp: UInt64
-    public var transmitTimestamp: UInt64
+    public var referenceTimestamp: Timestamp64
+    public var originTimestamp: Timestamp64
+    public var receiveTimestamp: Timestamp64
+    public var transmitTimestamp: Timestamp64
     public var extensions: [NTPExtension]?
 }
 
@@ -200,10 +259,10 @@ extension NTPv4Packet {
         rootDelay: 0,
         rootDispersion: 0,
         referenceId: 0,
-        referenceTimestamp: 0,
-        originTimestamp: 0,
-        receiveTimestamp: 0,
-        transmitTimestamp: 0,
+        referenceTimestamp: Timestamp64(0),
+        originTimestamp: Timestamp64(0),
+        receiveTimestamp: Timestamp64(0),
+        transmitTimestamp: Timestamp64(0),
         extensions: []
     )
 }
@@ -290,8 +349,8 @@ public struct NTPv5Packet: Sendable, Hashable {
         flags: NTPv5Flags,
         serverCookie: UInt64,
         clientCookie: UInt64,
-        receiveTimestamp: UInt64,  // TODO: Timestamp 64 support
-        transmitTimestamp: UInt64,
+        receiveTimestamp: Timestamp64,
+        transmitTimestamp: Timestamp64,
         extensions: [NTPExtension]?
     ) {
         self.li = li
@@ -324,8 +383,8 @@ public struct NTPv5Packet: Sendable, Hashable {
     public var flags: NTPv5Flags
     public var serverCookie: UInt64
     public var clientCookie: UInt64
-    public var receiveTimestamp: UInt64
-    public var transmitTimestamp: UInt64
+    public var receiveTimestamp: Timestamp64
+    public var transmitTimestamp: Timestamp64
     public var extensions: [NTPExtension]?
 }
 
@@ -346,9 +405,8 @@ extension NTPv5Packet {
         flags: NTPv5Flags([]),
         serverCookie: 0,
         clientCookie: 0,
-        receiveTimestamp: 0,
-        transmitTimestamp: 0,
+        receiveTimestamp: Timestamp64(0),
+        transmitTimestamp: Timestamp64(0),
         extensions: []
     )
 }
-

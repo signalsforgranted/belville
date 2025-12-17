@@ -34,6 +34,11 @@ extension NTPServerProcessor {
 
         // TODO: Check extensions
 
+        // TODO: Transmit timestamp
+        // However, this is not as simple as just as setting it here, rather in a more ideal setup
+        // the transmit timestamp would be set as late as possible, just before handing over to
+        // whichever
+
         // res.receiveTimestamp =
 
         res.li = .unknown
