@@ -7,6 +7,7 @@ public struct NTPEncoder {
     /// - Parameters:
     ///     - packet: NTP packet to encode
     ///     - buffer: Destination buffer to write data into
+    /// - Throws: When the buffer cannot be written to, or an extension cannot be encoded
     public static func writePacket(
         _ packet: NTPv5Packet,
         to buffer: inout ByteBuffer

@@ -3,7 +3,7 @@ import NIOCore
 /// NTP packet parser
 public struct NTPv5Parser {
 
-    /// Attempt to parse an NTPv5 packet
+    /// Parse an NTPv5 packet
     ///
     /// We aim to be in-line with the latest draft, however this might
     /// not always be the case. Fields that don't parse correctly may end up
@@ -11,7 +11,8 @@ public struct NTPv5Parser {
     ///
     /// - Parameters:
     ///     - buffer: A `ByteBuffer` with the packet(s)
-    /// - Returns: A ``NTPv5Packet``, if parsing was successful
+    /// - Returns: A ``NTPv5Packet`` if parsing was successful or nil if not
+    /// - Throws: When the buffer cannot be read, or reading of integers fails
     public static func parsePacket(buffer: ByteBuffer) throws -> NTPv5Packet? {
         var buffer = buffer
         guard
@@ -52,6 +53,11 @@ public struct NTPv5Parser {
     }
 
     /// Parse out extensions which exist at the end of packet
+    ///
+    /// - Parameters:
+    ///     - buffer: The given ByteBuffer to read from
+    /// - Returns: An array containing ``NTPExtension``
+    /// - Throws: Either when the buffer can't be read or parsing failed
     private static func parseExtensionFields(buffer: ByteBuffer) throws -> [NTPExtension] {
         var buffer = buffer
         var extensions: [NTPExtension] = []
