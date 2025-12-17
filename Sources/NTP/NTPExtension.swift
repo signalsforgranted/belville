@@ -171,7 +171,7 @@ extension NTPExtension {
 
         case .serverInformation(let serverinfo):
             // 2 bytes for value, 2 bytes "reserved"
-            payloadBuffer.writeMultipleIntegers(4, serverinfo.rawValue, endianness: .big)
+            payloadBuffer.writeMultipleIntegers(serverinfo.rawValue, UInt16(0), endianness: .big)
 
         case .secondaryReceiveTimestamp(let timescale, let era, let timestamp):
             payloadBuffer.writeMultipleIntegers(timescale.rawValue, era, UInt16(0), timestamp, endianness: .big)
