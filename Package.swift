@@ -32,7 +32,8 @@ let package = Package(
         .target(
             name: "NTP",
             dependencies: [
-                .product(name: "NIOCore", package: "swift-nio")
+                .target(name: "Clock"),
+                .product(name: "NIOCore", package: "swift-nio"),
             ]
         ),
         .target(
