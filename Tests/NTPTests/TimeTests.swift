@@ -1,0 +1,20 @@
+import Clock
+import Foundation
+import Testing
+
+@testable import NTP
+
+@Test func testNewTimestamp64() {
+    let wireFormat = UInt64(17_072_852_848_556_718_998)
+    let unixTime = Clock.TimeSpec(tv_sec: 1_766_094_517, tv_nsec: 737_262_462)
+
+    let got = Timestamp64(wireFormat)
+    #expect(got.fromNTPUTCtoTimeSpec().tv_sec == unixTime.tv_sec)
+    #expect(got.fromNTPUTCtoTimeSpec().tv_nsec == unixTime.tv_nsec)
+
+    let gotNtp = Timestamp64.fromTimeSpecToTimestamp64(unixTime)
+
+    // Due to the fraction loss, the number is slightly... out.
+    #expect(gotNtp == 17_072_852_848_556_718_994)
+
+}

@@ -24,8 +24,8 @@ public struct NTPEncoder {
             packet.flags.rawValue,
             packet.serverCookie,
             packet.clientCookie,
-            packet.receiveTimestamp.toUInt64(),
-            packet.transmitTimestamp.toUInt64(),
+            packet.receiveTimestamp,
+            packet.transmitTimestamp,
             endianness: .big,
             as: (
                 UInt8,  //  li, version, mode

@@ -1,5 +1,3 @@
-import Clock
-
 /// Leap second indicator
 ///
 /// Indicate if there is a known leap second being introduced in the immediate
@@ -8,7 +6,7 @@ import Clock
 ///
 /// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
 ///         with the new limit being introduced before 2035. This may lead to
-///         the need for this functionality in the future.
+///         the removal of this signal in the protocol in the future.
 public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
@@ -88,66 +86,9 @@ public enum ReferenceID: String, Sendable {
     case DFM
 }
 
-/// Timestamp64 is an NTP type used for timestamping packet transmission and receiving
-///
-/// NTP era information isn't carried within this data structure as it's always handled separately.
-///
-/// ## Epochs
-///
-/// Several epochs are important for us when performing calculations between various timescales:
-///
-/// |        Date       |    Offset     |   Epoch   |
-/// |-------------------|---------------|-----------|
-/// | January 1st, 1900 |             0 | NTP Era 0 |
-/// | January 1st, 1970 | 2,208,988,800 | UNIX      |
-/// | January 1st, 1972 | 2,272,060,800 | UTC       |
-///
-public struct Timestamp64: Sendable, Hashable, Equatable {
-    public let seconds: UInt32
-    public let fraction: UInt32
-
-    public init(seconds: UInt32, fraction: UInt32) {
-        self.seconds = seconds
-        self.fraction = fraction
-    }
-
-    public init(_ value: UInt64) {
-        self.seconds = UInt32(value >> 32)
-        self.fraction = UInt32(value & 0xffffff)
-    }
-}
-
-extension Timestamp64 {
-
-    /// The number of seconds between NTP epoch and UNIX epoch
-    ///
-    /// We calculate this by multiplying the number of seconds per day (86400)
-    /// with the number of days per year by the number of years, and adding the
-    /// number of years that are a leap year (17) as additional days, noting
-    /// the year 1900 was **not** a leap year.
-    public static let NTPUnixOffset: UInt32 = (70 * 365 + 17) * 86400
-
-    /// Convert an NTP timestamp representing UTC to POSIX.
-    ///
-    /// - Returns: A TimeSpec struct
-    public func fromNTPUTCtoUnix(from: NTPv5Timescale) -> Clock.TimeSpec {
-        Clock.TimeSpec(tv_sec: Int(self.seconds - Timestamp64.NTPUnixOffset), tv_nsec: Int(self.fraction))
-    }
-
-    /// Concatenate the timestamp into the 64 bits for the wire
-    public func toUInt64() -> UInt64 {
-        (UInt64(self.seconds) << 32) | UInt64(self.fraction)
-    }
-
-    public static func == (left: Timestamp64, right: Timestamp64) -> Bool {
-        left.seconds == right.seconds && left.fraction == right.fraction
-    }
-
-}
-
 // MARK: - NTP Version 4
 
-/// NTP version 4 Modes
+/// NTP version 4 modes
 ///
 public struct NTPv4Mode: RawRepresentable, Sendable, Hashable {
     public var rawValue: UInt8
