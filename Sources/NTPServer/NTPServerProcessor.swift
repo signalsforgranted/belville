@@ -1,3 +1,4 @@
+import Clock
 import NTP
 
 /// Do all the protocol logic in handling a request
@@ -19,6 +20,10 @@ extension NTPServerProcessor {
     /// - Returns: An ``NTPv5Packet`` on success, or ``nil`` if a check failed
     // TODO: Telemetry on failure types here?
     public func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet? {
+
+        var rxTimestamp = Clock.TimeSpec()
+        let _ = Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp)
+
         // First match the version
         if req.version != self.config.supportedVersion { return nil }
         // Drop anything that is not a request
@@ -26,7 +31,6 @@ extension NTPServerProcessor {
         // Then timescale
         if req.timescale != self.config.supportedTimescale { return nil }
 
-        // TODO: Do we sanity check values? In requests, most fields are zero.
         // Build up the basic components of the response
         var res = NTPv5Packet.default
         res.clientCookie = req.clientCookie
@@ -34,12 +38,14 @@ extension NTPServerProcessor {
 
         // TODO: Check extensions
 
-        // TODO: Transmit timestamp
-        // However, this is not as simple as just as setting it here, rather in a more ideal setup
-        // the transmit timestamp would be set as late as possible, just before handing over to
-        // whichever
+        // In an ideal world, we would not be setting the transmission timestamp at this point,
+        // but instead set the value as late as possible just before packet transmission. This
+        // may impact potential accuracy,
+        var txTimestamp = Clock.TimeSpec()
 
-        // res.receiveTimestamp =
+        let _ = Clock.sys_clock_gettime(Clock.realtime, &txTimestamp)  // TODO: Check return value
+        res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
+        res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
         res.li = .unknown
         return res

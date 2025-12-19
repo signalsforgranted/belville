@@ -37,3 +37,12 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     }
 
 }
+
+@Test func timestampsSet() {
+    let req = NTPv5Packet.default
+    let processor = NTPServerProcessor(config: configBoilerplate())
+    let res = processor.handleRequest(req)
+    #expect(res != nil)
+    #expect(res!.receiveTimestamp > 0)
+    #expect(res!.transmitTimestamp > 0)
+}

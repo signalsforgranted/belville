@@ -84,6 +84,8 @@ public enum ReferenceID: String, Sendable {
 
     /// UTC(DFM)
     case DFM
+
+    // TODO: Support arbitrary reference IDs, as these are out in the wild
 }
 
 // MARK: - NTP Version 4

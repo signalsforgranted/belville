@@ -40,6 +40,7 @@ let package = Package(
             name: "NTPServer",
             dependencies: [
                 .target(name: "NTP"),
+                .target(name: "Clock"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "Configuration", package: "swift-configuration"),
             ]
