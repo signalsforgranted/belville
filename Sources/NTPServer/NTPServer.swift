@@ -1,3 +1,4 @@
+import Logging
 import NIOCore
 import NIOPosix
 import NTP
@@ -8,12 +9,23 @@ import NTP
 /// the user-friendly side of running a server with a given set of configuration.
 public struct NTPServer {
     public let config: NTPServerConfiguration
+    private let logger: Logger
     private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
     private var bootstrap: DatagramBootstrap?
     private var channel: EventLoopFuture<Channel>?
 
+    public init(config: NTPServerConfiguration, logger: Logger) {
+        self.config = config
+        self.logger = logger
+    }
+
+    // TODO: Is this necessary?
     public init(config: NTPServerConfiguration) {
         self.config = config
+        // swift-log discourages the use of libraries creating their own logging instances,
+        // which we kind of agree. However, it's unclear if mandating loggers be set is also
+        // a good idea in this situation.
+        self.logger = Logger(label: "NTPServer")
     }
 }
 
@@ -28,7 +40,7 @@ extension NTPServer {
                 channel.pipeline.addHandler(NTPServerHandler())
             }
 
-        // TODO: Logging
+        self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
         self.channel = self.bootstrap?.bind(host: self.config.host, port: self.config.port)
 
     }
@@ -40,8 +52,8 @@ extension NTPServer {
     public func stop() {
         do {
             try self.group.syncShutdownGracefully()
-        } catch _ {
-            // TODO: Handle error, log it
+        } catch let e {
+            self.logger.error("Error attempting to shutdown - \(e)")
         }
     }
 
