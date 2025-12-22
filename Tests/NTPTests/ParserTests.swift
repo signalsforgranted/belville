@@ -25,7 +25,10 @@ func loadFixture(fileName: String, type: String = "bin") throws -> Data {
     #expect(req.count == 244)
     var buffer = ByteBufferAllocator().buffer(capacity: req.count)
     buffer.writeBytes(req)
-    guard let packet = try NTPv5Parser.parsePacket(buffer: buffer) else {
+    var packet: NTPv5Packet
+    do {
+        packet = try NTPv5Parser.parsePacket(buffer: buffer)
+    } catch {
         Issue.record("Failed to parse packet")
         return
     }

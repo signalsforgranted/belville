@@ -27,5 +27,5 @@ import Testing
     #expect(buffer.readableBytes == 48)
 
     let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
-    #expect(parsed! == packet)
+    #expect(parsed == packet)
 }

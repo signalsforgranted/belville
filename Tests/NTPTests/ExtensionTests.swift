@@ -34,7 +34,7 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     #expect(buffer.readableBytes == 72)
 
     let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
-    #expect(parsed!.extensions![0] == NTPExtension.padding(20))
+    #expect(parsed.extensions![0] == NTPExtension.padding(20))
 }
 
 @Test func testExtensions() async throws {
@@ -54,6 +54,6 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
         #expect(buffer.readableBytes > 48)
 
         let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
-        #expect(parsed!.extensions![0] == ext)
+        #expect(parsed.extensions![0] == ext)
     }
 }

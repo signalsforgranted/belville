@@ -13,7 +13,7 @@ public struct NTPv5Parser {
     ///     - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv5Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parsePacket(buffer: ByteBuffer) throws -> NTPv5Packet? {
+    public static func parsePacket(buffer: ByteBuffer) throws -> NTPv5Packet {
         var buffer = buffer
         guard
             let bytesRead = buffer.readMultipleIntegers(
