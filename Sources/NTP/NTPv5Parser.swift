@@ -11,8 +11,8 @@ public struct NTPv5Parser {
     ///
     /// - Parameters:
     ///     - buffer: A `ByteBuffer` with the packet(s)
-    /// - Returns: A ``NTPv5Packet`` if parsing was successful or nil if not
-    /// - Throws: When the buffer cannot be read, or reading of integers fails
+    /// - Returns: A ``NTPv5Packet`` if parsing was successful
+    /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parsePacket(buffer: ByteBuffer) throws -> NTPv5Packet? {
         var buffer = buffer
         guard
@@ -31,7 +31,7 @@ public struct NTPv5Parser {
                     UInt64, UInt64, UInt64, UInt64  // 9-12: cookies and timestamps
                 ).self
             )
-        else { return nil }
+        else { throw NTPParseErrors.ParseFailure() }
         return NTPv5Packet(
             li: LeapIndicator(rawValue: bytesRead.0 >> 6),
             version: ((bytesRead.0 >> 3) & 0b111),
@@ -85,4 +85,11 @@ public struct NTPv5Parser {
         }
         return extensions
     }
+}
+
+public protocol NTPParseError: Error, Equatable {}
+
+public enum NTPParseErrors: Sendable {
+    /// When reading the buffer string fails
+    public struct ParseFailure: NTPParseError {}
 }
