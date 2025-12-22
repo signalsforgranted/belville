@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "Clock", targets: ["Clock"]),
         .library(name: "NTP", targets: ["NTP"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
-        .library(name: "NTS", targets: ["NTS"])
+        .library(name: "NTS", targets: ["NTS"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.90.1"),
@@ -55,7 +55,11 @@ let package = Package(
         ),
         .testTarget(
             name: "NTPServerTests",
-            dependencies: ["NTPServer"]
+            dependencies: [
+                .target(name: "NTP"),
+                .target(name: "NTPServer"),
+                .product(name: "NIOEmbedded", package: "swift-nio"),
+            ]
         ),
     ]
 )
