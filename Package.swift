@@ -5,18 +5,10 @@ import PackageDescription
 let package = Package(
     name: "belville",
     products: [
-        .library(
-            name: "Clock",
-            targets: ["Clock"]
-        ),
-        .library(
-            name: "NTP",
-            targets: ["NTP"]
-        ),
-        .library(
-            name: "NTPServer",
-            targets: ["NTPServer"]
-        ),
+        .library(name: "Clock", targets: ["Clock"]),
+        .library(name: "NTP", targets: ["NTP"]),
+        .library(name: "NTPServer", targets: ["NTPServer"]),
+        .library(name: "NTS", targets: ["NTS"])
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.90.1"),
@@ -46,6 +38,9 @@ let package = Package(
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
             ]
+        ),
+        .target(
+            name: "NTS"
         ),
         .testTarget(
             name: "ClockTests",
