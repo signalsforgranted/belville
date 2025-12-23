@@ -47,9 +47,9 @@ let package = Package(
             name: "belville",
             dependencies: [
                 .target(name: "NTPServer"),
+                .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Configuration", package: "swift-configuration"),
-                .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .testTarget(

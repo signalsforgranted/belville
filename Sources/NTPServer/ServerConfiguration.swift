@@ -44,7 +44,7 @@ public struct NTPServerConfiguration: Sendable {
     public init(
         config: ConfigReader
     ) throws {
-        self.host = config.string(forKey: "host", default: "[::]")
+        self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 123)
         self.supportedVersion = config.int(forKey: "supported_version", default: 5)
         self.supportedTimescale = NTPv5Timescale(

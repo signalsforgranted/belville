@@ -5,7 +5,7 @@ import NTPServer
 import SystemPackage
 
 @available(macOS 15.0, *)
-struct BelvilleServer: ParsableCommand {
+struct BelvilleArguments: ParsableCommand {
     @Flag(help: ArgumentHelp("Increase logging verbosity"))
     var verbose: Bool = false
 
@@ -18,9 +18,9 @@ struct BelvilleServer: ParsableCommand {
 }
 
 if #available(macOS 15.0, *) {
-    let options = BelvilleServer.parseOrExit()
+    let options = BelvilleArguments.parseOrExit()
     var logger = Logger(label: "belville")
-    logger.logLevel = options.verbose ? .debug : .warning
+    logger.logLevel = options.verbose ? .trace : .warning
     let configReader = ConfigReader(
         providers: [
             EnvironmentVariablesProvider(),

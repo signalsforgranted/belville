@@ -6,7 +6,7 @@ import NTP
 /// Channel Handler
 ///
 /// Handle packets and convert them to/from NTPPacket types.
-internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
+internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
     typealias InboundOut = AddressedEnvelope<NTPv5Packet>
     typealias OutboundIn = AddressedEnvelope<NTPv5Packet>
@@ -25,8 +25,13 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
         self.logger = logger
     }
 
+    // TODO: Refactor
+    //       I'm unhappy with just shoving everything into channelRead(), which only
+    //       thanks to some convenience works. But getting my head and code wrapped
+    //       around ChannelHandler patterns has been difficult.
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
+        self.logger.trace("Received request from \(request.remoteAddress)")
         let parsedRequest: NTPv5Packet
         do {
             parsedRequest = try NTPv5Parser.parsePacket(buffer: request.data)
@@ -40,27 +45,20 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
             return
         }
 
-        let envelope = AddressedEnvelope(remoteAddress: request.remoteAddress, data: response)
-        context.fireChannelRead(wrapInboundOut(envelope))
-    }
-
-    func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
-        let response = unwrapOutboundIn(data)
         var responseBuffer = context.channel.allocator.buffer(capacity: 1024)
         do {
-            try NTPEncoder.writePacket(response.data, to: &responseBuffer)
+            try NTPEncoder.writePacket(response, to: &responseBuffer)
         } catch {
-            self.logger.warning("Unable to write packet to buffeer")
+            self.logger.warning("Unable to write packet to buffer")
             return
         }
 
+        self.logger.trace("Sending packet to \(request.remoteAddress)")
         context
-            .write(
-                wrapOutboundOut(AddressedEnvelope(remoteAddress: response.remoteAddress, data: responseBuffer)),
-                promise: promise
+            .writeAndFlush(
+                wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: responseBuffer)),
+                promise: nil
             )
-        // TODO: Set transmit time here?
-
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: any Error) {

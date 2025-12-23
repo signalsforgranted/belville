@@ -7,12 +7,10 @@ import NTP
 ///
 /// Handle the setup, teardown and running of networking for the server. For most use cases, this is
 /// the user-friendly side of running a server with a given set of configuration.
-public struct NTPServer {
+public struct NTPServer: Sendable {
     public let config: NTPServerConfiguration
     private let logger: Logger
-    private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
-    private let bootstrap: DatagramBootstrap
-    private let eventLoop: EventLoopFuture<Channel>
+    private let group: MultiThreadedEventLoopGroup
 
     // TODO: Is this necessary?
     public init(config: NTPServerConfiguration) {
@@ -21,14 +19,7 @@ public struct NTPServer {
         // which we kind of agree. However, it's unclear if mandating loggers be set is also
         // a good idea in this situation.
         self.logger = Logger(label: "NTPServer")
-        self.bootstrap = DatagramBootstrap(group: self.group)
-            // We don't actually support multicast, so keeping this here is questionable
-            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
-            .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPServerHandler(config: config))
-            }
-
-        self.eventLoop = self.bootstrap.bind(host: config.host, port: config.port)
+        self.group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
     }
 }
 
@@ -36,8 +27,16 @@ extension NTPServer {
 
     /// Start the NTP service
     public func start() throws {
+        let config = self.config
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
-        let channel = try self.eventLoop.wait()
+        let bootstrap = DatagramBootstrap(group: self.group)
+            // We don't actually support multicast, so keeping this here is questionable
+            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
+            .channelInitializer { channel in
+                channel.pipeline.addHandler(NTPServerHandler(config: config))
+            }
+
+        let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
         try channel.closeFuture.wait()
     }
 
