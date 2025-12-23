@@ -1,0 +1,33 @@
+import ArgumentParser
+import Configuration
+import Logging
+import NTPServer
+import SystemPackage
+
+@available(macOS 15.0, *)
+struct BelvilleServer: ParsableCommand {
+    @Flag(help: ArgumentHelp("Increase logging verbosity"))
+    var verbose: Bool = false
+
+    @Argument(
+        help: ArgumentHelp("Path to JSON configuration file"),
+        completion: .file(extensions: ["json"]),
+        transform: { str in FilePath(str) }
+    )
+    var configFile: FilePath
+}
+
+if #available(macOS 15.0, *) {
+    let options = BelvilleServer.parseOrExit()
+    var logger = Logger(label: "belville")
+    logger.logLevel = options.verbose ? .debug : .warning
+    let configReader = ConfigReader(
+        providers: [
+            EnvironmentVariablesProvider(),
+            try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
+        ]
+    )
+    let config = try NTPServerConfiguration(config: configReader)
+    let server = NTPServer(config: config)
+    try server.start()
+}

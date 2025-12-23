@@ -11,13 +11,8 @@ public struct NTPServer {
     public let config: NTPServerConfiguration
     private let logger: Logger
     private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
-    private var bootstrap: DatagramBootstrap?
-    private var channel: EventLoopFuture<Channel>?
-
-    public init(config: NTPServerConfiguration, logger: Logger) {
-        self.config = config
-        self.logger = logger
-    }
+    private let bootstrap: DatagramBootstrap
+    private let eventLoop: EventLoopFuture<Channel>
 
     // TODO: Is this necessary?
     public init(config: NTPServerConfiguration) {
@@ -26,23 +21,24 @@ public struct NTPServer {
         // which we kind of agree. However, it's unclear if mandating loggers be set is also
         // a good idea in this situation.
         self.logger = Logger(label: "NTPServer")
+        self.bootstrap = DatagramBootstrap(group: self.group)
+            // We don't actually support multicast, so keeping this here is questionable
+            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
+            .channelInitializer { channel in
+                channel.pipeline.addHandler(NTPServerHandler(config: config))
+            }
+
+        self.eventLoop = self.bootstrap.bind(host: config.host, port: config.port)
     }
 }
 
 extension NTPServer {
 
     /// Start the NTP service
-    public mutating func startServer() {
-        self.bootstrap = DatagramBootstrap(group: self.group)
-            // We don't actually support multicast, so keeping this here is questionable
-            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
-            .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPServerHandler())
-            }
-
+    public func start() throws {
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
-        self.channel = self.bootstrap?.bind(host: self.config.host, port: self.config.port)
-
+        let channel = try self.eventLoop.wait()
+        try channel.closeFuture.wait()
     }
 
     /// Stop the service

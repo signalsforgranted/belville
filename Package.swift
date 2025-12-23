@@ -9,10 +9,11 @@ let package = Package(
         .library(name: "NTP", targets: ["NTP"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
+        .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-nio.git", from: "2.90.1"),
-        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.2.0"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.92.0"),
+        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.7.0"),
         .package(url: "https://github.com/apple/swift-configuration", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-log", from: "1.6.0"),
 
@@ -41,6 +42,15 @@ let package = Package(
         ),
         .target(
             name: "NTS"
+        ),
+        .executableTarget(
+            name: "belville",
+            dependencies: [
+                .target(name: "NTPServer"),
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "Logging", package: "swift-log"),
+            ]
         ),
         .testTarget(
             name: "ClockTests",
