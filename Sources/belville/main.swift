@@ -28,6 +28,6 @@ if #available(macOS 15.0, *) {
         ]
     )
     let config = try NTPServerConfiguration(config: configReader)
-    let server = NTPServer(config: config)
+    let server = NTPServer(config: config, logger: logger)
     try server.start()
 }

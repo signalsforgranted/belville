@@ -13,12 +13,9 @@ public struct NTPServer: Sendable {
     private let group: MultiThreadedEventLoopGroup
 
     // TODO: Is this necessary?
-    public init(config: NTPServerConfiguration) {
+    public init(config: NTPServerConfiguration, logger: Logger) {
         self.config = config
-        // swift-log discourages the use of libraries creating their own logging instances,
-        // which we kind of agree. However, it's unclear if mandating loggers be set is also
-        // a good idea in this situation.
-        self.logger = Logger(label: "NTPServer")
+        self.logger = logger
         self.group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
     }
 }
