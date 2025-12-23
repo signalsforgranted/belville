@@ -1,9 +1,9 @@
 import Configuration
-import NIOEmbedded
 import NIOCore
+import NIOEmbedded
+import NTP
 import Testing
 
-import NTP
 @testable import NTPServer
 
 @available(macOS 15.0, *)
@@ -19,18 +19,26 @@ import NTP
     let serverConfig = try NTPServerConfiguration(config: config)
 
     let channel = EmbeddedChannel()
-    
+
     let handler = NTPServerHandler(config: serverConfig)
-    
+
     try channel.pipeline.addHandler(handler).wait()
     var buffer = channel.allocator.buffer(capacity: 1024)
-    
+
     try NTPEncoder.writePacket(NTPv5Packet.default, to: &buffer)
     let socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
     let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
     try channel.writeInbound(envelope)
-    
-    let decoded = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
+
+    let res = try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self)
+    #expect(res?.data.mode == .response)
+    #expect(res?.data.receiveTimestamp != 0)
+
+    try channel.writeOutbound(res)
+    let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
+
+    let parsedOutput = try NTPv5Parser.parsePacket(buffer: output!.data)
+    #expect(parsedOutput == res!.data)
 
     _ = try? channel.finish()
 }

@@ -34,6 +34,7 @@ extension NTPServerProcessor {
         // Build up the basic components of the response
         var res = NTPv5Packet.default
         res.clientCookie = req.clientCookie
+        res.mode = .response
         res.stratum = config.stratum
 
         // TODO: Check extensions
