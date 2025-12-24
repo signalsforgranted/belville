@@ -30,15 +30,11 @@ import Testing
     let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
     try channel.writeInbound(envelope)
 
-    let res = try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self)
-    #expect(res?.data.mode == .response)
-    #expect(res?.data.receiveTimestamp != 0)
-
-    try channel.writeOutbound(res)
     let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
-
     let parsedOutput = try NTPv5Parser.parsePacket(buffer: output!.data)
-    #expect(parsedOutput == res!.data)
+    #expect(parsedOutput.receiveTimestamp != 0)
+    #expect(parsedOutput.transmitTimestamp != 0)
+    #expect(parsedOutput.mode == .response)
 
     _ = try? channel.finish()
 }
