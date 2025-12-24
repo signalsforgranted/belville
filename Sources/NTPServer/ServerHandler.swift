@@ -16,12 +16,9 @@ internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
     private let processor: NTPServerProcessor
     private let logger: Logger
 
-    internal init(config: NTPServerConfiguration) {
+    internal init(config: NTPServerConfiguration, logger: Logger) {
         self.config = config
         self.processor = NTPServerProcessor(config: config)
-        // swift-log strongly discourages
-        var logger = Logger(label: "\(String(describing: Self.self))")
-        logger.logLevel = .trace
         self.logger = logger
     }
 
@@ -41,7 +38,7 @@ internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
             return
         }
         guard let response = self.processor.handleRequest(parsedRequest) else {
-            logger.warning("Invalid request, skipping...")
+            self.logger.warning("Invalid request, skipping...")
             return
         }
 

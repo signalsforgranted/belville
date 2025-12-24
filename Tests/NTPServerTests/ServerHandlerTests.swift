@@ -1,4 +1,5 @@
 import Configuration
+import Logging
 import NIOCore
 import NIOEmbedded
 import NTP
@@ -20,7 +21,9 @@ import Testing
 
     let channel = EmbeddedChannel()
 
-    let handler = NTPServerHandler(config: serverConfig)
+    var logger = Logger(label: "NTPServerHandlerTests")
+    logger.logLevel = .critical
+    let handler = NTPServerHandler(config: serverConfig, logger: logger)
 
     try channel.pipeline.addHandler(handler).wait()
     var buffer = channel.allocator.buffer(capacity: 1024)

@@ -30,7 +30,7 @@ extension NTPServer {
             // We don't actually support multicast, so keeping this here is questionable
             .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
             .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPServerHandler(config: config))
+                channel.pipeline.addHandler(NTPServerHandler(config: config, logger: logger))
             }
 
         let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
