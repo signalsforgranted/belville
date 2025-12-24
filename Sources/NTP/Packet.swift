@@ -86,6 +86,12 @@ public enum ReferenceID: String, Sendable {
     case DFM
 
     // TODO: Support arbitrary reference IDs, as these are out in the wild
+    //       Reference ID's can be strings, but also an IPv4 IP address, or
+    //       the MD5 of an IPv6 address. We can do some clever logic for the
+    //       first two, as IP ranges will be between 16777217 (1.0.0.1) and
+    //       4278124286 (254.254.254.254), so we can guess that range, and
+    //       assuming /[A-Z]{4}/ for named refids a range of 1094795585 to
+    //       1515870810.
 }
 
 // MARK: - NTP Version 4

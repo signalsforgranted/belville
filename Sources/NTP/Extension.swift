@@ -1,5 +1,22 @@
 import NIOCore
 
+/// Server Information
+///
+/// This extension sets flags as to which versions of the NTP protocol are
+/// supported by the server. Clients do not set any values, but its presence
+/// tells the server implicitly that it supports this extension.
+public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
+    public var rawValue: UInt16
+    public init(rawValue: UInt16) {
+        self.rawValue = rawValue
+    }
+    // Version 4
+    static let ntpV4 = NTPv5ServerInformation(rawValue: 1 >> 4)
+
+    // Version 5
+    static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
+}
+
 /// NTP Extension Fields
 ///
 /// NTP version 4 introduced the concept of extension fields, which allow for
@@ -11,8 +28,9 @@ import NIOCore
 ///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Hashable {
 
-    /// Padding - internally we do not preserve the value of the padding from the wire,
-    /// only the length of the padding.
+    /// Padding
+    ///
+    /// We do not preserve the value of the padding from the wire, only the length of the padding.
     case padding(Int)
 
     /// Message Authentication Code
@@ -22,13 +40,17 @@ public enum NTPExtension: Sendable, Hashable {
     /// until the extension. The length of the mac is determined by the key length.
     case mac(keyId: UInt32, mac: [UInt8])
 
-    /// Reference ID request allows for clients to request part of the bloom filter held
+    /// Reference ID request
+    ///
+    /// Allows for clients to request part of the bloom filter held
     /// by the server, to get incremental update. We don't store the padding, it holds
     /// no explict value and may be calculated when being encoded.
     case referenceIdRequest(UInt16)
 
-    /// Reference ID responses are partial or full bloom filters from a server's given state
-    /// of observed reference identifiers.
+    /// Reference ID response
+    ///
+    /// This is a partial or full bloom filters from a server's given state
+    /// of observed upstream reference identifiers.
     case referenceIdResponse([UInt8])  // TODO: This should be its own type
 
     /// Information for clients about which NTP versions are supported by the server.
@@ -44,6 +66,8 @@ public enum NTPExtension: Sendable, Hashable {
     // Supporting this may be an improvement, but likely not needed
 
     /// Secondary receive timestamp
+    ///
+    /// This allows for multiple timescales to be sent
     case secondaryReceiveTimestamp(timescale: NTPv5Timescale, era: UInt8, timestamp: UInt64)
 
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
@@ -163,7 +187,6 @@ extension NTPExtension {
 
         case .referenceIdRequest(let offset):
             payloadBuffer.writeInteger(offset, endianness: .big)
-        // TODO: Write padding
 
         case .referenceIdResponse(let bloomFilterSegment):
             payloadBuffer.writeBytes(bloomFilterSegment)
@@ -213,23 +236,6 @@ extension NTPExtension {
         default: throw NTPErrors.UnsupportedExtension()
         }
     }
-}
-
-/// Server Information
-///
-/// This extension sets flags as to which versions of the NTP protocol are
-/// supported by the server. Clients do not set any values, but its presence
-/// tells the server implicitly that it supports this extension.
-public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
-    public var rawValue: UInt16
-    public init(rawValue: UInt16) {
-        self.rawValue = rawValue
-    }
-    // Version 4
-    static let ntpV4 = NTPv5ServerInformation(rawValue: 1 >> 4)
-
-    // Version 5
-    static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
 }
 
 public protocol NTPError: Error, Equatable {}

@@ -1,6 +1,7 @@
 import Clock
 
-/// Timestamp64 is an NTP type used for timestamps
+/// Timestamp64 is an NTP type used for timestamps, specifically for the transmit and receive values,
+/// which are used for the base of all time aquisition and ongoing synchronisation.
 ///
 /// NTP era information isn't carried within this data structure as it's always handled separately.
 ///
