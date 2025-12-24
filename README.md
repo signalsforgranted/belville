@@ -6,13 +6,19 @@ This project aims to be aligned with other SwiftNIO and Swift Server projects, u
 
 The project is named after Ruth Belville, otherwise known as the Greenwich Time Lady, who synchronised her pocket watch from the Greenwich Observatory and synchronized other people's clocks as a service.
 
-## Benchmarking
+## Testing and Development
+
+### Benchmarking
 
 A basic set of benchmarks are provided to observe performance and measure any changes, it can be run simply with the following command from in the Benchmarks folder:
 
 ```bash
 swift package benchmark
 ```
+
+### Fuzzing
+
+A fuzzing harness is the `FuzzTesting` subdirectory, please read its [README](FuzzTesting/README.md) for more information.
 
 ## License
 

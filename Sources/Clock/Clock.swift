@@ -17,9 +17,6 @@ public struct Clock: RawRepresentable {
 
     /// `clock_id` type
     ///
-    /// This value can vary between operating systems, however POSIX specifies:
-    /// * `CLOCK_REALTIME` represents wall time, usually offset from UNIX Epoch
-    /// * `CLOCK_MONOTONIC` represents a guaranteed monotonic offset, usually counting from system start
     public typealias ClockId = clockid_t
 
     /// `timespec` data structure
