@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "Clock", targets: ["Clock"]),
         .library(name: "NTP", targets: ["NTP"]),
+        .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
         .executable(name: "belville", targets: ["belville"]),
@@ -31,10 +32,20 @@ let package = Package(
             ]
         ),
         .target(
+            name: "NTPClient",
+            dependencies: [
+                .target(name: "Clock"),
+                .target(name: "NTP"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "Logging", package: "swift-log"),
+            ]
+        ),
+        .target(
             name: "NTPServer",
             dependencies: [
-                .target(name: "NTP"),
                 .target(name: "Clock"),
+                .target(name: "NTP"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
