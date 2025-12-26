@@ -16,7 +16,7 @@ public struct NTPServer: Sendable {
     public init(config: NTPServerConfiguration, logger: Logger) {
         self.config = config
         self.logger = logger
-        self.group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
+        self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
     }
 }
 

@@ -32,6 +32,8 @@ public struct NTPServerConfiguration: Sendable {
 
     /// Reported polling interval for clients
     public let pollingInterval: Int
+    
+    public let maxThreads: Int
 
     // TODO: Add more options:
     // * NTS Configuration?
@@ -41,9 +43,7 @@ public struct NTPServerConfiguration: Sendable {
     /// - Parameters:
     ///    - config: A ``ConfigReader`` with all required values set
     @available(macOS 15.0, *)
-    public init(
-        config: ConfigReader
-    ) throws {
+    public init(config: ConfigReader) throws {
         self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 123)
         self.supportedVersion = config.int(forKey: "supported_version", default: 5)
@@ -55,7 +55,7 @@ public struct NTPServerConfiguration: Sendable {
             throw NTPServerConfigurationErrors.InvalidStratum()
         }  // TODO: Warn when value is > 15 && < 255
         self.stratum = UInt8(stratum)
-
+        self.maxThreads = (config.int(forKey: "max_threads", default: 1))
         self.pollingInterval = config.int(forKey: "polling_interval", default: 10)
     }
 
@@ -68,11 +68,12 @@ public struct NTPServerConfiguration: Sendable {
     ///    - stratum: The announced stratum of the server, default is 1
     ///    - pollingInterval: The rate that clients should return, sent to them in responses
     public init(
-        host: String = "[::]",
+        host: String = "::",
         port: Int = 123,
         supportedVersion: Int = 5,
         supportedTimescale: NTPv5Timescale = .UTC,
         stratum: UInt8 = 1,
+        maxThreads: Int = 1,
         pollingInterval: Int = 10
     ) {
         self.host = host
@@ -80,6 +81,7 @@ public struct NTPServerConfiguration: Sendable {
         self.supportedVersion = supportedVersion
         self.supportedTimescale = supportedTimescale
         self.stratum = stratum
+        self.maxThreads = maxThreads
         self.pollingInterval = pollingInterval
     }
 }
