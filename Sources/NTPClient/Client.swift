@@ -64,16 +64,14 @@ extension NTPClient {
             }
         return try await channel.executeThenClose { inbound, outbound in
             var txTimestamp = Clock.TimeSpec()
-            guard Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp) != 0 else {
-                self.logger.error("Unable to get time from system clock!")
-                throw NTPClientErrors.unableToAcquireLocalClock()
-            }
-            for try await packet in inbound {
-                // TODO: Extensions, defined by configuration
-                // TODO: NTPv4 support
-                let request = NTPv5Packet.default
-                try await outbound.write(AddressedEnvelope(remoteAddress: packet.remoteAddress, data: request))
-            }
+            let _ = Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp)
+            self.logger.debug("Sending request?")
+            // TODO: Extensions, defined by configuration
+            // TODO: NTPv4 support
+            self.logger.debug("Sending request to ...")
+            let request = NTPv5Packet.default
+            let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
+            try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
             return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp)
         }
     }

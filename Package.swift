@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
+        .executable(name: "arnold", targets: ["arnold"]),
         .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
@@ -53,6 +54,15 @@ let package = Package(
         ),
         .target(
             name: "NTS"
+        ),
+        .executableTarget(
+            name: "arnold",
+            dependencies: [
+                .target(name: "NTPClient"),
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "Configuration", package: "swift-configuration"),
+            ]
         ),
         .executableTarget(
             name: "belville",
