@@ -338,8 +338,8 @@ public struct NTPv5Packet: Sendable, Hashable {
 }
 
 extension NTPv5Packet {
-    // Most of these values are required for a request packet, assuming that
-    // UTC timescale and no interleaved mode and requested.
+    // Most of these values are required for a request packet, assuming
+    // UTC timescale and no interleaved mode..
     public static let `default` = NTPv5Packet(
         li: .normal,
         version: 5,

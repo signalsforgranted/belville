@@ -32,7 +32,7 @@ public struct NTPServerConfiguration: Sendable {
 
     /// Reported polling interval for clients
     public let pollingInterval: Int
-    
+
     public let maxThreads: Int
 
     // TODO: Add more options:
