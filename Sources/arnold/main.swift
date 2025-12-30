@@ -26,7 +26,7 @@ if #available(macOS 15.0, *) {
             EnvironmentVariablesProvider(),
             InMemoryProvider(values: [
                 "server": ConfigValue(stringLiteral: options.server),
-                "port": ConfigValue(integerLiteral: options.port)
+                "port": ConfigValue(integerLiteral: options.port),
             ]),
         ]
     )

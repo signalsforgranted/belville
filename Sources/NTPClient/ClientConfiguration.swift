@@ -2,11 +2,12 @@ import Configuration
 import NTP
 
 /// Each set of servers the client wishes to connect to
-///
-///
 public struct NTPServerEndpoint: Sendable {
+
+    /// Hostname - either DNS or IP address
     public let host: String
 
+    /// Port number of server
     public let port: Int
 
     // TODO: NTS
@@ -19,11 +20,15 @@ public struct NTPClientConfiguration: Sendable {
     // TODO: Support multiple servers
     public var server: NTPServerEndpoint
 
+    /// Supported NTP version
     public let supportedVersion: Int
 
+    /// Timescale to request
     public let supportedTimescale: NTPv5Timescale
 
+    /// Maximum threads for the client to use
     public let maxThreads: Int
+
     // TODO: NTS support
 
     /// - Parameters:

@@ -26,7 +26,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
             parsedRequest = try NTPv5Parser.parsePacket(buffer: request.data)
         } catch {
             // TODO: Log & Metrics when packets fail to parse
-            self.logger.warning("Parsing of packet failed")
+            self.logger.warning("Parsing of incoming packet failed")
             return
         }
 
@@ -41,7 +41,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         )
     }
 
-    // TODO: Create transmit timestamp, pass to the context.write promise
+    /// Write the request out
     func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
         let request = unwrapOutboundIn(data)
         var requestBuffer = context.channel.allocator.buffer(capacity: 1024)

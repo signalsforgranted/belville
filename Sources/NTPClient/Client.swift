@@ -25,7 +25,8 @@ public struct NTPClient: Sendable {
 extension NTPClient {
 
     func getResponseFromStream(
-        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>, txTimestamp: Clock.TimeSpec
+        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>,
+        txTimestamp: Clock.TimeSpec
     ) async throws -> NTPv5Packet {
         var response: AddressedEnvelope<NTPv5Packet>?
         for try await message in inbound {
@@ -44,6 +45,8 @@ extension NTPClient {
     }
 
     /// Perform a single query to the configured server(s)
+    /// - Returns:
+    /// - Throws:
     public func queryOnce() async throws -> NTPv5Packet {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
@@ -64,13 +67,14 @@ extension NTPClient {
             }
         return try await channel.executeThenClose { inbound, outbound in
             var txTimestamp = Clock.TimeSpec()
-            let _ = Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp)
-            self.logger.debug("Sending request?")
+            self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
             // TODO: Extensions, defined by configuration
-            // TODO: NTPv4 support
-            self.logger.debug("Sending request to ...")
             let request = NTPv5Packet.default
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
+            guard Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp) == 0 else {
+                self.logger.error("Unable to get local system time!")
+                throw NTPClientErrors.unableToAcquireLocalClock()
+            }
             try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
             return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp)
         }

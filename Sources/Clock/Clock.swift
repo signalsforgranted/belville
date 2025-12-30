@@ -39,9 +39,9 @@ extension Clock {
     /// ``CLOCK_REALTIME`` is the system wall time, the same value as `gettimeofday(2)`.
     public static var realtime: ClockId { Clock(rawValue: CLOCK_REALTIME).rawValue }
 
+    /// Get current system time
     ///
-    ///
-    /// This call matches ``clock_gettime`` in function.
+    /// This function wraps``clock_gettime``.
     /// - Parameters:
     ///     - id: The clock ID/type
     ///     - tp: The timespec struct to update.
