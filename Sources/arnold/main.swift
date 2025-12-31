@@ -32,6 +32,18 @@ if #available(macOS 15.0, *) {
     )
 
     let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
-    let res = try await client.queryOnce()
-    dump(res)
+    print("Sending request to \(options.server):\(options.port)")
+    do {
+        let res = try await client.queryOnce()
+        logger.info(
+            """
+            Response Received:
+            Received Timestamp: \(res.data.receiveTimestamp)
+            Transmitted Timestamp: \(res.data.transmitTimestamp)
+            Duration: \(res.duration)ns
+            """
+        )
+    } catch {
+        logger.error("Request failed")  // TODO: Print to STDERR
+    }
 }

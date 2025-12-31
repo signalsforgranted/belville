@@ -50,4 +50,18 @@ extension Clock {
         clock_gettime(id, tp)
     }
 
+    /// Calculate number of nanoseconds between two timestamps
+    ///
+    /// You should be using a timestamp generated with monotonic type, as others may be susceptible to
+    /// going backwards.
+    /// - Parameters:
+    ///     - start: The earliest time
+    ///     - end: The ending time
+    /// - Returns: UInt64 with delta in nanoseconds
+    public static func timeDelta(start: Clock.TimeSpec, end: Clock.TimeSpec) -> UInt64 {
+        // TODO: Check that from is indeed after to
+        let startTime: UInt64 = UInt64((start.tv_sec * 1_000_000_000) + start.tv_nsec)
+        let endTime: UInt64 = UInt64((end.tv_sec * 1_000_000_000) + end.tv_nsec)
+        return endTime - startTime
+    }
 }

@@ -4,6 +4,18 @@ import NIOCore
 import NIOPosix
 import NTP
 
+/// Responses from servers include the payload that came back, as well as information about the duration
+public struct NTPClientResponse {
+    public let duration: UInt64
+
+    public let data: NTPv5Packet
+
+    public init(duration: UInt64, data: NTPv5Packet) {
+        self.duration = duration
+        self.data = data
+    }
+}
+
 /// NTP Client
 ///
 ///
@@ -27,7 +39,12 @@ extension NTPClient {
     func getResponseFromStream(
         _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>,
         txTimestamp: Clock.TimeSpec
-    ) async throws -> NTPv5Packet {
+    ) async throws -> NTPClientResponse {
+        var rxTimestamp = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.monotonic, &rxTimestamp) == 0 else {
+            self.logger.error("Unable to get local system time!")
+            throw NTPClientErrors.unableToAcquireLocalClock()
+        }
         var response: AddressedEnvelope<NTPv5Packet>?
         for try await message in inbound {
             response = message
@@ -41,13 +58,15 @@ extension NTPClient {
 
         // TODO: return rx and tx timestamps as well
 
-        return response.data
+        let delta = Clock.timeDelta(start: txTimestamp, end: rxTimestamp)
+
+        return NTPClientResponse(duration: delta, data: response.data)
     }
 
     /// Perform a single query to the configured server(s)
     /// - Returns:
     /// - Throws:
-    public func queryOnce() async throws -> NTPv5Packet {
+    public func queryOnce() async throws -> NTPClientResponse {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
             .channelInitializer { channel in

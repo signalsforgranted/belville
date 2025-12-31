@@ -12,3 +12,9 @@ import Testing
     let _ = Clock.sys_clock_gettime(Clock.realtime, &timespec)
     #expect(timespec.tv_sec > 1_277_078_400)  // Date of NTPv4 (RFC 5905) publication.
 }
+
+@Test func timeDeltaIsCorrect() {
+    let start = Clock.TimeSpec(tv_sec: 500, tv_nsec: 20)
+    let end = Clock.TimeSpec(tv_sec: 1000, tv_nsec: 40)
+    #expect(Clock.timeDelta(start: start, end: end) == 500_000_000_020)
+}
