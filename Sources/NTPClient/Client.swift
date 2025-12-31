@@ -6,8 +6,13 @@ import NTP
 
 /// Responses from servers include the payload that came back, as well as information about the duration
 public struct NTPClientResponse {
+    /// Duration in nanoseconds that a request took to fulfill
+    ///
+    /// Based on current logic this is measured from executing the outbound channel, until the start of
+    /// the inbound callback.
     public let duration: UInt64
 
+    /// Returned NTP packet
     public let data: NTPv5Packet
 
     public init(duration: UInt64, data: NTPv5Packet) {
@@ -55,17 +60,14 @@ extension NTPClient {
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
-
-        // TODO: return rx and tx timestamps as well
-
         let delta = Clock.timeDelta(start: txTimestamp, end: rxTimestamp)
-
         return NTPClientResponse(duration: delta, data: response.data)
     }
 
     /// Perform a single query to the configured server(s)
-    /// - Returns:
-    /// - Throws:
+    ///
+    /// - Returns: An ``NTPClientResponse`` on receiving a successful response
+    /// - Throws: if local clock can't be acquired, or there is an error writing
     public func queryOnce() async throws -> NTPClientResponse {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
@@ -87,7 +89,6 @@ extension NTPClient {
         return try await channel.executeThenClose { inbound, outbound in
             var txTimestamp = Clock.TimeSpec()
             self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
-            // TODO: Extensions, defined by configuration
             let request = NTPv5Packet.default
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
             guard Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp) == 0 else {
