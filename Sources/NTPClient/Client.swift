@@ -31,10 +31,29 @@ public struct NTPClient: Sendable {
     private let group: MultiThreadedEventLoopGroup
     private let config: NTPClientConfiguration
 
+    private let presetExtensions: [NTPExtension]?
+    private let defaultPadding: Int = 160
+
+    /// The specific draft version we support
+    public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"
+
     public init(logger: Logger, config: NTPClientConfiguration) {
         self.logger = logger
         self.config = config
         self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
+        self.presetExtensions = nil
+    }
+
+    /// For clients most of values we declare in extensions are fixed values, usually 0.
+    /// So to save recomputation on every single request, pre-define them.
+    ///
+    /// - Returns: a list with extensions
+    func setupV5Extensions() -> [NTPExtension] {
+        [
+            NTPExtension.padding(self.defaultPadding),
+            NTPExtension.serverInformation(NTPv5ServerInformation(rawValue: 0)),
+            NTPExtension.draftIdentification(self.supportedV5Draft),
+        ]
     }
 }
 
@@ -87,14 +106,19 @@ extension NTPClient {
                 }
             }
         return try await channel.executeThenClose { inbound, outbound in
-            var txTimestamp = Clock.TimeSpec()
             self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
-            let request = NTPv5Packet.default
+
+            var request = NTPv5Packet.default
+            request.extensions = setupV5Extensions()
+
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
+
+            var txTimestamp = Clock.TimeSpec()
             guard Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp) == 0 else {
                 self.logger.error("Unable to get local system time!")
                 throw NTPClientErrors.unableToAcquireLocalClock()
             }
+
             try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
             return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp)
         }
