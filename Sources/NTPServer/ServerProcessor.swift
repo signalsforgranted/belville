@@ -6,9 +6,16 @@ import NTP
 /// This behaviour is set by a combination of protocol specification and of configuration.
 public struct NTPServerProcessor: Sendable {
     let config: NTPServerConfiguration
+    let serverInformationExt: NTPv5ServerInformation
+    let draftVersionExt: String
 
     public init(config: NTPServerConfiguration) {
         self.config = config
+
+        // Extension values
+        // TODO: set these based on configuration
+        self.serverInformationExt = .ntpV5
+        self.draftVersionExt = "draft-ietf-ntp-ntpv5-07"
     }
 }
 
@@ -50,5 +57,22 @@ extension NTPServerProcessor {
 
         res.li = .unknown
         return res
+    }
+
+    private func handleExtensions(_ extensions: [NTPExtension]) -> [NTPExtension]? {
+        var resExt: [NTPExtension] = []
+        for ext in extensions {
+            switch ext {
+            case .padding(_):
+                continue
+            case .serverInformation(_):
+                resExt.append(NTPExtension.serverInformation(self.serverInformationExt))
+            case .draftIdentification(_):
+                resExt.append(NTPExtension.draftIdentification(self.draftVersionExt))
+            default:
+                continue
+            }
+        }
+        return nil
     }
 }
