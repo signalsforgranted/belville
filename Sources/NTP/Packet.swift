@@ -29,11 +29,15 @@ public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
 ///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias ReferenceID = String
 
+public protocol NTPPacket: Sendable {}
+
+public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
+
 // MARK: - NTP Version 4
 
 /// NTP version 4 modes
 ///
-public struct NTPv4Mode: RawRepresentable, Sendable, Hashable {
+public struct NTPv4Mode: NTPMode {
     public var rawValue: UInt8
     public static let symmetricActive = Self(rawValue: 1)
     public static let symmetricPassive = Self(rawValue: 2)
@@ -56,7 +60,7 @@ public struct NTPv4Packet: Sendable, Hashable {
     public init(
         li: LeapIndicator,
         version: UInt8,
-        mode: NTPv5Mode,
+        mode: NTPv4Mode,
         stratum: UInt8,
         poll: Int8,
         precision: Int8,
@@ -87,7 +91,7 @@ public struct NTPv4Packet: Sendable, Hashable {
     }
     public var li: LeapIndicator
     public var version: UInt8
-    public var mode: NTPv5Mode
+    public var mode: NTPv4Mode
     public var stratum: UInt8
     public var poll: Int8
     public var precision: Int8
@@ -101,7 +105,7 @@ public struct NTPv4Packet: Sendable, Hashable {
     public var extensions: [NTPExtension]?
 }
 
-extension NTPv4Packet {
+extension NTPv4Packet: NTPPacket {
     public static let `default` = NTPv4Packet(
         li: .normal,
         version: 4,
@@ -127,7 +131,7 @@ extension NTPv4Packet {
 /// Modes in version 5 are reduced down to just unicast request and response,
 /// as others present in version 4 (in particular mode 6) are associated with
 /// various vulnerabilities.
-public struct NTPv5Mode: RawRepresentable, Sendable, Hashable {
+public struct NTPv5Mode: NTPMode {
     public var rawValue: UInt8
     public static let request = Self(rawValue: 3)
     public static let response = Self(rawValue: 4)
@@ -186,7 +190,7 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
     static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
-public struct NTPv5Packet: Sendable, Hashable {
+public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
     public init(
 
         li: LeapIndicator,
