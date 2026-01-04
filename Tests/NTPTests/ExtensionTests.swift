@@ -57,3 +57,14 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
         #expect(parsed.extensions![0] == ext)
     }
 }
+
+@Test func draftVersionRemovesNullTermination() throws {
+    let packet = boilerplatePacket([
+        .draftIdentification("draft-grant-ntp-not-real\0\0")
+    ])
+    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+    try NTPEncoder.writePacket(packet, to: &buffer)
+    let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+    #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
+
+}

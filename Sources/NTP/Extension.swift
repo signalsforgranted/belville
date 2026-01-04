@@ -154,7 +154,8 @@ extension NTPExtension {
             }
 
         case 0xf5ff:  // Draft Identification
-            if let version = buffer.readString(length: payloadLength) {
+            if var version = buffer.readString(length: payloadLength) {
+                version.removeAll(where: { $0 == "\0"})
                 return .draftIdentification(version)
             }
 
@@ -199,7 +200,6 @@ extension NTPExtension {
             payloadBuffer.writeMultipleIntegers(timescale.rawValue, era, UInt16(0), timestamp, endianness: .big)
 
         case .draftIdentification(let draft):
-            payloadBuffer.writeInteger(draft.count, endianness: .big)
             payloadBuffer.writeString(draft)
 
         default:
