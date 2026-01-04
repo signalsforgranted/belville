@@ -43,12 +43,11 @@ extension NTPServerProcessor {
         res.clientCookie = req.clientCookie
         res.mode = .response
         res.stratum = config.stratum
-
-        // TODO: Check extensions
+        res.extensions = handleExtensions(req.extensions ?? [])
 
         // In an ideal world, we would not be setting the transmission timestamp at this point,
-        // but instead set the value as late as possible just before packet transmission. This
-        // may impact potential accuracy,
+        // but instead set the value as late as possible just before packet transmission.
+        // This may impact potential accuracy,
         var txTimestamp = Clock.TimeSpec()
 
         let _ = Clock.sys_clock_gettime(Clock.realtime, &txTimestamp)  // TODO: Check return value
@@ -67,12 +66,14 @@ extension NTPServerProcessor {
                 continue
             case .serverInformation(_):
                 resExt.append(NTPExtension.serverInformation(self.serverInformationExt))
-            case .draftIdentification(_):
-                resExt.append(NTPExtension.draftIdentification(self.draftVersionExt))
+            case .draftIdentification(let draftVersion):
+                if draftVersion == self.draftVersionExt {
+                    resExt.append(NTPExtension.draftIdentification(self.draftVersionExt))
+                }
             default:
                 continue
             }
         }
-        return nil
+        return resExt
     }
 }

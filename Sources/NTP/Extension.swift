@@ -11,10 +11,10 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
         self.rawValue = rawValue
     }
     // Version 4
-    public static let ntpV4 = NTPv5ServerInformation(rawValue: 1 << (4-1))
+    public static let ntpV4 = NTPv5ServerInformation(rawValue: 1 << (4 - 1))
 
     // Version 5
-    public static let ntpV5 = NTPv5ServerInformation(rawValue: 1 << (5-1))
+    public static let ntpV5 = NTPv5ServerInformation(rawValue: 1 << (5 - 1))
 }
 
 /// NTP Extension Fields
@@ -155,7 +155,7 @@ extension NTPExtension {
 
         case 0xf5ff:  // Draft Identification
             if var version = buffer.readString(length: payloadLength) {
-                version.removeAll(where: { $0 == "\0"})
+                version.removeAll(where: { $0 == "\0" })
                 return .draftIdentification(version)
             }
 
