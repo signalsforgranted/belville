@@ -11,10 +11,10 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
         self.rawValue = rawValue
     }
     // Version 4
-    public static let ntpV4 = NTPv5ServerInformation(rawValue: 1 >> 4)
+    public static let ntpV4 = NTPv5ServerInformation(rawValue: 1 << (4-1))
 
     // Version 5
-    public static let ntpV5 = NTPv5ServerInformation(rawValue: 1 >> 5)
+    public static let ntpV5 = NTPv5ServerInformation(rawValue: 1 << (5-1))
 }
 
 /// NTP Extension Fields
