@@ -1,7 +1,8 @@
 import NIOCore
 
 /// Header is an internal concept that handles the first octet of all NTP headers,
-/// which contains the leap second indicator, the version, and mode. We specify
+/// which contains the leap second indicator, the version, and mode. We specify mode
+/// as a raw UInt8 as doing `any NTPMode` with the protocol is discouraged.
 public struct NTPHeader {
     let leapIndicator: LeapIndicator
     let version: UInt8
@@ -11,9 +12,11 @@ public struct NTPHeader {
 /// There's two ways to use this struct:
 ///
 /// If you know that packets are going to always be a specific version, call the parse function
-/// that matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``. If you don't know which
-/// version is incoming, First get the header with ``parseHead(_:)``, look at the version field,
-/// and then decide to call either ``parseV4Body(_:header:)`` or ``parseV5Body(_:header:)``.
+/// that matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``.
+///
+/// If you don't know which version is incoming, First get the header with ``parseHead(_:)``,
+/// look at the version field, and then decide to call either ``parseV4Body(_:header:)`` or
+/// ``parseV5Body(_:header:)``.
 public struct NTPParser {
 
     /// Parse the first octect of the packet to confirm the protocol version and other values
@@ -42,10 +45,12 @@ public struct NTPParser {
     public static func parseV4(_ buffer: ByteBuffer) throws -> NTPv4Packet {
         var buffer = buffer
         let header = try parseHead(&buffer)
+        // I do not understand why the read position of the buffer needs advancing here after, but it does
         buffer.moveReaderIndex(forwardBy: 1)
         return try parseV4Body(&buffer, header: header)
     }
 
+    /// Parse just the body (minus the Header) of a version 4 packet.
     ///
     /// - Parameters:
     ///     - buffer: A `ByteBuffer` with the packet(s)
@@ -99,7 +104,7 @@ public struct NTPParser {
         return try parseV5Body(&buffer, header: header)
     }
 
-    /// Convenience method if you want to explicitly parse a full packet known to only be NTPv5.
+    /// Parse just the body (minus the Header) of a version 5 packet.
     ///
     /// - Parameters:
     ///     - buffer: A `ByteBuffer` with the packet(s)

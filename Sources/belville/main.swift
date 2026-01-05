@@ -20,7 +20,7 @@ struct BelvilleArguments: ParsableCommand {
 if #available(macOS 15.0, *) {
     let options = BelvilleArguments.parseOrExit()
     var logger = Logger(label: "belville")
-    logger.logLevel = options.verbose ? .trace : .warning
+    logger.logLevel = options.verbose ? .trace : .info
     let configReader = ConfigReader(
         providers: [
             EnvironmentVariablesProvider(),

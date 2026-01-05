@@ -1,3 +1,14 @@
+public protocol NTPPacket: Sendable {
+    var leapIndicator: LeapIndicator { get set }
+    var version: UInt8 { get set }
+    var poll: Int8 { get set }
+    var precision: Int8 { get set }
+    var rootDelay: UInt32 { get set }
+    var rootDispersion: UInt32 { get set }
+}
+
+public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
+
 /// Leap second indicator
 ///
 /// Indicate if there is a known leap second being introduced in the immediate
@@ -29,17 +40,6 @@ public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
 ///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 // TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's)
 public typealias ReferenceID = String
-
-public protocol NTPPacket: Sendable {
-    var leapIndicator: LeapIndicator { get set }
-    var version: UInt8 { get set }
-    var poll: Int8 { get set }
-    var precision: Int8 { get set }
-    var rootDelay: UInt32 { get set }
-    var rootDispersion: UInt32 { get set }
-}
-
-public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
 
 // MARK: - NTP Version 4
 
@@ -200,7 +200,6 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
 
 public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
     public init(
-
         leapIndicator: LeapIndicator,
         version: UInt8,
         mode: NTPv5Mode,

@@ -33,9 +33,9 @@ internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
         do {
             // TODO: Support v4
             parsedRequest = try NTPParser.parseV5(request.data)
-        } catch {
+        } catch let error {
             // TODO: Log & Metrics when packets fail to parse
-            self.logger.warning("Parsing of packet failed")
+            self.logger.warning("Parsing of packet failed - \(error.localizedDescription)")
             return
         }
         guard let response = self.processor.handleRequest(parsedRequest) else {
@@ -51,7 +51,7 @@ internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
             return
         }
 
-        self.logger.trace("Sending packet to \(request.remoteAddress)")
+        self.logger.trace("Sending response to \(request.remoteAddress)")
         context
             .writeAndFlush(
                 wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: responseBuffer)),

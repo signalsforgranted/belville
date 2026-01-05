@@ -20,7 +20,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
-        self.logger.trace("Received request from \(request.remoteAddress)")
+        self.logger.trace("Received response from \(request.remoteAddress)")
         var parsedRequest: NTPv5Packet
         do {
             parsedRequest = try NTPParser.parseV5(request.data)
@@ -41,7 +41,6 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         )
     }
 
-    /// Write the request out
     func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
         let request = unwrapOutboundIn(data)
         var requestBuffer = context.channel.allocator.buffer(capacity: 1024)
@@ -51,7 +50,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
             self.logger.warning("Unable to encode packet for request!")
             return
         }
-        self.logger.trace("Sending packet to \(String(describing: context.remoteAddress))")
+        self.logger.trace("Sending request to \(context.remoteAddress!)")
         context.writeAndFlush(
             wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: requestBuffer)),
             promise: promise

@@ -32,7 +32,10 @@ public struct NTPClient: Sendable {
     private let config: NTPClientConfiguration
 
     private let presetExtensions: [NTPExtension]?
-    private let defaultPadding: Int = 160
+
+    /// NTP version 5 introduces a padding extension type - this is done to make request packet sizes at least
+    /// match response sizes, which acts as a mitigation towards certain types of DDoS attacks.
+    public let defaultPadding: Int = 160
 
     /// The specific draft version we support
     public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"

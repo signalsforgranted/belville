@@ -19,7 +19,7 @@ struct ArnoldArguments: ParsableCommand {
 if #available(macOS 15.0, *) {
     let options = ArnoldArguments.parseOrExit()
     var logger = Logger(label: "arnold")
-    logger.logLevel = options.verbose ? .trace : .warning
+    logger.logLevel = options.verbose ? .trace : .info
 
     let configReader = ConfigReader(
         providers: [
