@@ -33,7 +33,7 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     try NTPEncoder.writePacket(packet, to: &buffer)
     #expect(buffer.readableBytes == 72)
 
-    let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+    let parsed = try NTPParser.parseV5(buffer)
     #expect(parsed.extensions![0] == NTPExtension.padding(20))
 }
 
@@ -53,7 +53,7 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
         try NTPEncoder.writePacket(packet, to: &buffer)
         #expect(buffer.readableBytes > 48)
 
-        let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+        let parsed = try NTPParser.parseV5(buffer)
         #expect(parsed.extensions![0] == ext)
     }
 }
@@ -64,7 +64,7 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     ])
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTPEncoder.writePacket(packet, to: &buffer)
-    let parsed = try NTPv5Parser.parsePacket(buffer: buffer)
+    let parsed = try NTPParser.parseV5(buffer)
     #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
 
 }

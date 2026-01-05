@@ -23,7 +23,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         self.logger.trace("Received request from \(request.remoteAddress)")
         var parsedRequest: NTPv5Packet
         do {
-            parsedRequest = try NTPv5Parser.parsePacket(buffer: request.data)
+            parsedRequest = try NTPParser.parseV5(request.data)
         } catch {
             // TODO: Log & Metrics when packets fail to parse
             self.logger.warning("Parsing of incoming packet failed")

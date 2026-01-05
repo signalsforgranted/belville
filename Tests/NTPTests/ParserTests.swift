@@ -20,16 +20,16 @@ func loadFixture(fileName: String, type: String = "bin") throws -> Data {
     return data
 }
 
-@Test func testRequestPacket() async throws {
+@Test func testRequestV5Packet() throws {
     let req = try loadFixture(fileName: "ntp5-exp_req")
     #expect(req.count == 244)
     var buffer = ByteBufferAllocator().buffer(capacity: req.count)
     buffer.writeBytes(req)
     var packet: NTPv5Packet
     do {
-        packet = try NTPv5Parser.parsePacket(buffer: buffer)
-    } catch {
-        Issue.record("Failed to parse packet")
+        packet = try NTPParser.parseV5(buffer)
+    } catch let error {
+        Issue.record("Failed to parse packet - \(error.localizedDescription)")
         return
     }
     #expect(packet.version == 5)
@@ -39,4 +39,20 @@ func loadFixture(fileName: String, type: String = "bin") throws -> Data {
     #expect(packet.extensions![0] == .serverInformation(NTPv5ServerInformation(rawValue: 0)))
     let draftVersion = "draft-ietf-ntp-ntpv5-07"
     #expect(packet.extensions![4] == .draftIdentification(draftVersion))
+}
+
+@Test func testRequestV4Packet() throws {
+    let req = try loadFixture(fileName: "ntpv4_client")
+    #expect(req.count == 48)
+    var buffer = ByteBufferAllocator().buffer(capacity: req.count)
+    buffer.writeBytes(req)
+    var packet: NTPv4Packet
+    do {
+        packet = try NTPParser.parseV4(buffer)
+    } catch {
+        Issue.record("Failed to parse packet")
+        return
+    }
+    #expect(packet.version == 4)
+    #expect(packet.mode == .request)
 }

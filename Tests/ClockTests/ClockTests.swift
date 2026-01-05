@@ -18,6 +18,6 @@ import Testing
     let end = Clock.TimeSpec(tv_sec: 1000, tv_nsec: 40)
     #expect(try Clock.timeDelta(start: start, end: end) == 500_000_000_020)
     #expect(throws: ClockErrors.InvalidStartTime.self) {
-        let _  = try Clock.timeDelta(start: end, end: start)
+        let _ = try Clock.timeDelta(start: end, end: start)
     }
 }

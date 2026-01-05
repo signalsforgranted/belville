@@ -31,11 +31,11 @@ public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
 public typealias ReferenceID = String
 
 public protocol NTPPacket: Sendable {
-    var leapIndicator: LeapIndicator { get set}
+    var leapIndicator: LeapIndicator { get set }
     var version: UInt8 { get set }
-    var poll: Int8 { get set}
+    var poll: Int8 { get set }
     var precision: Int8 { get set }
-    var rootDelay: UInt32 { get set}
+    var rootDelay: UInt32 { get set }
     var rootDispersion: UInt32 { get set }
 }
 

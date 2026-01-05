@@ -31,7 +31,8 @@ internal final class NTPServerHandler: ChannelInboundHandler, Sendable {
         self.logger.trace("Received request from \(request.remoteAddress)")
         let parsedRequest: NTPv5Packet
         do {
-            parsedRequest = try NTPv5Parser.parsePacket(buffer: request.data)
+            // TODO: Support v4
+            parsedRequest = try NTPParser.parseV5(request.data)
         } catch {
             // TODO: Log & Metrics when packets fail to parse
             self.logger.warning("Parsing of packet failed")
