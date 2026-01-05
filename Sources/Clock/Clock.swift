@@ -58,10 +58,18 @@ extension Clock {
     ///     - start: The earliest time
     ///     - end: The ending time
     /// - Returns: UInt64 with delta in nanoseconds
-    public static func timeDelta(start: Clock.TimeSpec, end: Clock.TimeSpec) -> UInt64 {
-        // TODO: Check that from is indeed after to
+    public static func timeDelta(start: Clock.TimeSpec, end: Clock.TimeSpec) throws -> UInt64 {
+        if start.tv_sec > end.tv_sec {
+            throw ClockErrors.InvalidStartTime()
+        }
         let startTime: UInt64 = UInt64((start.tv_sec * 1_000_000_000) + start.tv_nsec)
         let endTime: UInt64 = UInt64((end.tv_sec * 1_000_000_000) + end.tv_nsec)
         return endTime - startTime
     }
+}
+
+public protocol ClockError: Error, Equatable {}
+
+public enum ClockErrors: Sendable {
+    public struct InvalidStartTime: ClockError {}
 }

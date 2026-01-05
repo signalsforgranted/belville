@@ -79,7 +79,7 @@ extension NTPClient {
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
-        let delta = Clock.timeDelta(start: txTimestamp, end: rxTimestamp)
+        let delta = try Clock.timeDelta(start: txTimestamp, end: rxTimestamp)
         return NTPClientResponse(duration: delta, data: response.data)
     }
 
