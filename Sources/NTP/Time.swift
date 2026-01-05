@@ -55,3 +55,38 @@ extension Timestamp64 {
     }
 
 }
+
+/// Time32 is used by NTPv5 to represent root dispersal and delay. It comprises of whole seconds in 4 bits, and 28 bits
+/// for fractional sub seconds. The maximum possible value is 16 seconds, and the resolution is approximately
+///  3.7 nanoseconds.
+public struct Time32: Sendable, Equatable {
+    public let seconds: UInt8
+    public let fraction: UInt32
+
+    public init(_ time: UInt32) {
+        self.seconds = UInt8(time >> 28)
+        self.fraction = UInt32(time & 0x0fff_ffff)
+    }
+
+    public init(seconds: UInt8, fraction: UInt32) throws {
+        if seconds > 15 || fraction > 268_435_454 {
+            throw NTPTimeErrors.time32InvalidInput()
+        }
+        self.seconds = seconds
+        self.fraction = fraction
+    }
+
+    /// Encode time for wire
+    /// - Returns: A UInt32 representing the time
+    public func toBytes() -> UInt32 {
+        UInt32(self.seconds & 0xf)
+    }
+}
+
+public protocol NTPTimeError: Error, Equatable {}
+
+public enum NTPTimeErrors: Sendable {
+
+    /// When a Time32 is constructed with values too high
+    public struct time32InvalidInput: NTPTimeError {}
+}

@@ -3,8 +3,6 @@ public protocol NTPPacket: Sendable {
     var version: UInt8 { get set }
     var poll: Int8 { get set }
     var precision: Int8 { get set }
-    var rootDelay: UInt32 { get set }
-    var rootDispersion: UInt32 { get set }
 }
 
 public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
@@ -198,7 +196,7 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
     static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
-public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
+public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
     public init(
         leapIndicator: LeapIndicator,
         version: UInt8,
@@ -206,8 +204,8 @@ public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
         stratum: UInt8,
         poll: Int8,
         precision: Int8,
-        rootDelay: UInt32,  // TODO: time32 support
-        rootDispersion: UInt32,
+        rootDelay: Time32,
+        rootDispersion: Time32,
         timescale: NTPv5Timescale,
         era: UInt8,
         flags: NTPv5Flags,
@@ -240,8 +238,8 @@ public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
     public var stratum: UInt8
     public var poll: Int8
     public var precision: Int8
-    public var rootDelay: UInt32
-    public var rootDispersion: UInt32
+    public var rootDelay: Time32
+    public var rootDispersion: Time32
     public var timescale: NTPv5Timescale
     public var era: UInt8
     public var flags: NTPv5Flags
@@ -262,8 +260,8 @@ extension NTPv5Packet {
         stratum: 0,
         poll: 0,
         precision: 0,
-        rootDelay: 0,
-        rootDispersion: 0,
+        rootDelay: Time32(0),
+        rootDispersion: Time32(0),
         timescale: .UTC,
         era: 0,
         flags: NTPv5Flags([]),

@@ -18,3 +18,10 @@ import Testing
     #expect(gotNtp == 17_072_852_848_556_718_994)
 
 }
+
+@Test func testTime32() {
+    let time32: UInt32 = 2_130_706_433  // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
+    let got = Time32(time32)
+    #expect(got.seconds == 7)
+    #expect(got.fraction == 251_658_241)
+}
