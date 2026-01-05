@@ -24,4 +24,10 @@ import Testing
     let got = Time32(time32)
     #expect(got.seconds == 7)
     #expect(got.fraction == 251_658_241)
+    #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
+        let _ = try Time32(seconds: 20, fraction: 1)
+    }
+    #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
+        let _ = try Time32(seconds: 2, fraction: time32)
+    }
 }
