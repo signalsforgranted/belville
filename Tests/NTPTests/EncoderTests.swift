@@ -5,7 +5,7 @@ import Testing
 
 @Test func testEncoding() async throws {
     let packet = NTPv5Packet(
-        li: .unknown,
+        leapIndicator: .unknown,
         version: 5,
         mode: .request,
         stratum: 0,

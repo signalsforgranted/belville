@@ -54,7 +54,7 @@ extension NTPServerProcessor {
         res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
         res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
-        res.li = .unknown
+        res.leapIndicator = .unknown
         return res
     }
 

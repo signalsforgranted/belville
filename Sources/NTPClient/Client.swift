@@ -108,7 +108,7 @@ extension NTPClient {
         return try await channel.executeThenClose { inbound, outbound in
             self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
 
-            var request = NTPv5Packet.default
+            var request = NTPv5Packet.request
             request.extensions = setupV5Extensions()
 
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)

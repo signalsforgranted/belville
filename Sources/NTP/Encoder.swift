@@ -13,7 +13,7 @@ public struct NTPEncoder {
         to buffer: inout ByteBuffer
     ) throws {
         buffer.writeMultipleIntegers(
-            encodeLeapVersionMode(packet.li, packet.version, packet.mode),
+            encodeLeapVersionMode(packet.leapIndicator, packet.version, packet.mode),
             packet.stratum,
             packet.poll,
             packet.precision,
@@ -49,7 +49,7 @@ public struct NTPEncoder {
 
     /// Convert the leap second indicator, version, and mode into an integer
     // Taken from https://github.com/apple/swift-ntp
-    private static func encodeLeapVersionMode(_ li: LeapIndicator, _ version: UInt8, _ mode: NTPv5Mode) -> UInt8 {
+    private static func encodeLeapVersionMode(_ leapIndicator: LeapIndicator, _ version: UInt8, _ mode: NTPv5Mode) -> UInt8 {
         var mutableLIVM: UInt8 = 0
         mutableLIVM = (mutableLIVM & 0xc7) | UInt8(version) << 3
         mutableLIVM = (mutableLIVM & 0xf8) | UInt8(mode.rawValue)

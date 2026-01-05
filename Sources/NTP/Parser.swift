@@ -33,7 +33,7 @@ public struct NTPv5Parser {
             )
         else { throw NTPParseErrors.ParseFailure() }
         return NTPv5Packet(
-            li: LeapIndicator(rawValue: bytesRead.0 >> 6),
+            leapIndicator: LeapIndicator(rawValue: bytesRead.0 >> 6),
             version: ((bytesRead.0 >> 3) & 0b111),
             mode: NTPv5Mode(rawValue: (bytesRead.0 & 0b111)),
             stratum: bytesRead.1,

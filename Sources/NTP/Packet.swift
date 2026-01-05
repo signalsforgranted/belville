@@ -27,9 +27,17 @@ public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
 ///
 /// - SeeAlso:
 ///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
+// TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's)
 public typealias ReferenceID = String
 
-public protocol NTPPacket: Sendable {}
+public protocol NTPPacket: Sendable {
+    var leapIndicator: LeapIndicator { get set}
+    var version: UInt8 { get set }
+    var poll: Int8 { get set}
+    var precision: Int8 { get set }
+    var rootDelay: UInt32 { get set}
+    var rootDispersion: UInt32 { get set }
+}
 
 public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
 
@@ -58,7 +66,7 @@ public typealias NTPv4KissOfDeathCode = String
 
 public struct NTPv4Packet: Sendable, Hashable {
     public init(
-        li: LeapIndicator,
+        leapIndicator: LeapIndicator,
         version: UInt8,
         mode: NTPv4Mode,
         stratum: UInt8,
@@ -74,7 +82,7 @@ public struct NTPv4Packet: Sendable, Hashable {
         // TODO: Autokey Ident and Digest?
         extensions: [NTPExtension]?
     ) {
-        self.li = li
+        self.leapIndicator = leapIndicator
         self.version = version
         self.mode = mode
         self.stratum = stratum
@@ -89,7 +97,7 @@ public struct NTPv4Packet: Sendable, Hashable {
         self.transmitTimestamp = transmitTimestamp
         self.extensions = extensions
     }
-    public var li: LeapIndicator
+    public var leapIndicator: LeapIndicator
     public var version: UInt8
     public var mode: NTPv4Mode
     public var stratum: UInt8
@@ -107,7 +115,7 @@ public struct NTPv4Packet: Sendable, Hashable {
 
 extension NTPv4Packet: NTPPacket {
     public static let `default` = NTPv4Packet(
-        li: .normal,
+        leapIndicator: .normal,
         version: 4,
         mode: .request,
         stratum: 15,
@@ -193,7 +201,7 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
 public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
     public init(
 
-        li: LeapIndicator,
+        leapIndicator: LeapIndicator,
         version: UInt8,
         mode: NTPv5Mode,
         stratum: UInt8,
@@ -210,7 +218,7 @@ public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
         transmitTimestamp: Timestamp64,
         extensions: [NTPExtension]?
     ) {
-        self.li = li
+        self.leapIndicator = leapIndicator
         self.version = version
         self.mode = mode
         self.stratum = stratum
@@ -227,7 +235,7 @@ public struct NTPv5Packet: NTPPacket, Sendable, Hashable {
         self.transmitTimestamp = transmitTimestamp
         self.extensions = extensions
     }
-    public var li: LeapIndicator
+    public var leapIndicator: LeapIndicator
     public var version: UInt8
     public var mode: NTPv5Mode
     public var stratum: UInt8
@@ -249,7 +257,7 @@ extension NTPv5Packet {
     // Most of these values are required for a request packet, assuming
     // UTC timescale and no interleaved mode..
     public static let `default` = NTPv5Packet(
-        li: .normal,
+        leapIndicator: .normal,
         version: 5,
         mode: .request,
         stratum: 0,

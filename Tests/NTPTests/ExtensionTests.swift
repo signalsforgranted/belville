@@ -8,7 +8,7 @@ import Testing
 // of the NTP packet.
 func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     NTPv5Packet(
-        li: .unknown,
+        leapIndicator: .unknown,
         version: 5,
         mode: .request,
         stratum: 0,
