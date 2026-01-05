@@ -28,7 +28,7 @@ public struct NTPEncoder {
             packet.transmitTimestamp,
             endianness: .big,
             as: (
-                UInt8,  //  li, version, mode
+                UInt8,  //  leapIndicator, version, mode
                 UInt8,  //  stratum
                 Int8,  //   poll
                 Int8,  //   precision
@@ -53,7 +53,7 @@ public struct NTPEncoder {
         var mutableLIVM: UInt8 = 0
         mutableLIVM = (mutableLIVM & 0xc7) | UInt8(version) << 3
         mutableLIVM = (mutableLIVM & 0xf8) | UInt8(mode.rawValue)
-        mutableLIVM = (mutableLIVM & 0x3f) | UInt8(li.rawValue) << 6
+        mutableLIVM = (mutableLIVM & 0x3f) | UInt8(leapIndicator.rawValue) << 6
         return mutableLIVM
     }
 }
