@@ -188,9 +188,6 @@ public protocol NTPParseError: Error, Equatable {}
 
 public enum NTPParseErrors: Sendable {
 
-    /// When an unsupported version of NTP is declared
-    public struct UnsupportedVersion: NTPParseError {}
-
     /// When reading the buffer string fails
     public struct ParseFailure: NTPParseError {}
 

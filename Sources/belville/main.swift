@@ -6,6 +6,14 @@ import SystemPackage
 
 @available(macOS 15.0, *)
 struct BelvilleArguments: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "belville is an NTP server",
+        usage: "belville <configuration file>",
+        discussion: """
+            --verbose should be avoided in production deployments.
+            """
+    )
+
     @Flag(help: ArgumentHelp("Increase logging verbosity"))
     var verbose: Bool = false
 

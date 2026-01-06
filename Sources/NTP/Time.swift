@@ -77,6 +77,7 @@ public struct Time32: Sendable, Equatable {
     }
 
     /// Encode time for wire
+    ///
     /// - Returns: A UInt32 representing the time
     public func toBytes() -> UInt32 {
         UInt32(self.seconds & 0xf)

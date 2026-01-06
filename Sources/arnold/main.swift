@@ -7,6 +7,13 @@ import SystemPackage
 
 @available(macOS 15.0, *)
 struct ArnoldArguments: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "arnold is an NTP client",
+        usage: "arnold <server> [port]",
+        discussion: """
+            By default arnold won't set your local clock, only return the response from server.
+            """
+    )
     @Flag(help: ArgumentHelp("Increase logging verbosity"))
     var verbose: Bool = false
 
