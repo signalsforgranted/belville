@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
+        .library(name: "Sync", targets: ["Sync"]),
         .executable(name: "arnold", targets: ["arnold"]),
         .executable(name: "belville", targets: ["belville"]),
     ],
@@ -55,6 +56,9 @@ let package = Package(
         .target(
             name: "NTS"
         ),
+        .target(
+            name: "Sync"
+        ),
         .executableTarget(
             name: "arnold",
             dependencies: [
@@ -91,6 +95,10 @@ let package = Package(
                 .target(name: "NTPServer"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
             ]
+        ),
+        .testTarget(
+            name: "SyncTests",
+            dependencies: ["Sync"]
         ),
     ]
 )
