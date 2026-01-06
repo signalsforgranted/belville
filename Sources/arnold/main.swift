@@ -1,4 +1,5 @@
 import ArgumentParser
+import Clock
 import Configuration
 import Logging
 import NTPClient
@@ -31,10 +32,15 @@ if #available(macOS 15.0, *) {
         ]
     )
 
+    var rng = RNG()
+    let cookie = rng.next()
     let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
-    print("Sending request to \(options.server):\(options.port)")
+    logger.info("Sending request to \(options.server):\(options.port)")
     do {
-        let res = try await client.queryOnce()
+        let res = try await client.queryOnce(clientCookie: cookie)
+        if !(cookie == res.data.clientCookie) {
+            logger.error("Response does not match request!")
+        }
         logger.info(
             """
             Response Received:

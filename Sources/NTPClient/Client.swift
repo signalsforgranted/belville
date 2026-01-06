@@ -90,7 +90,7 @@ extension NTPClient {
     ///
     /// - Returns: An ``NTPClientResponse`` on receiving a successful response
     /// - Throws: if local clock can't be acquired, or there is an error writing
-    public func queryOnce() async throws -> NTPClientResponse {
+    public func queryOnce(clientCookie: UInt64) async throws -> NTPClientResponse {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
             .channelInitializer { channel in
@@ -112,6 +112,7 @@ extension NTPClient {
             self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
 
             var request = NTPv5Packet.default
+            request.clientCookie = clientCookie
             request.extensions = setupV5Extensions()
 
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
