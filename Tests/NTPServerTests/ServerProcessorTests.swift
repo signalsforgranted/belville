@@ -9,7 +9,7 @@ func configBoilerplate() -> NTPServerConfiguration {
         port: 123,
         supportedVersion: 5,
         supportedTimescale: .UTC,
-        pollingInterval: 10
+        pollingInterval: 64
     )
 }
 
@@ -45,4 +45,5 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     #expect(res != nil)
     #expect(res!.receiveTimestamp > 0)
     #expect(res!.transmitTimestamp > 0)
+    #expect(res!.poll == 64)
 }

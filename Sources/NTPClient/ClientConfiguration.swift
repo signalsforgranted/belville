@@ -10,6 +10,12 @@ public struct NTPServerEndpoint: Sendable {
     /// Port number of server
     public let port: Int
 
+    /// Starting polling interval.
+    ///
+    /// Servers may return with a value to inform the client to adjust its interval.
+    /// The default is 64 seconds, as this is the recommendation for internet based NTP.
+    public let pollInterval: Int = 64
+
     // TODO: NTS
 }
 

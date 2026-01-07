@@ -43,6 +43,7 @@ extension NTPServerProcessor {
         res.clientCookie = req.clientCookie
         res.mode = .response
         res.stratum = config.stratum
+        res.poll = config.pollingInterval
         res.extensions = handleExtensions(req.extensions ?? [])
 
         // In an ideal world, we would not be setting the transmission timestamp at this point,

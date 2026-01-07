@@ -31,7 +31,7 @@ public struct NTPServerConfiguration: Sendable {
     public let stratum: UInt8
 
     /// Reported polling interval for clients
-    public let pollingInterval: Int
+    public let pollingInterval: Int8
 
     public let maxThreads: Int
 
@@ -56,7 +56,7 @@ public struct NTPServerConfiguration: Sendable {
         }  // TODO: Warn when value is > 15 && < 255
         self.stratum = UInt8(stratum)
         self.maxThreads = (config.int(forKey: "max_threads", default: 1))
-        self.pollingInterval = config.int(forKey: "polling_interval", default: 10)
+        self.pollingInterval = Int8(config.int(forKey: "polling_interval", default: 64))
     }
 
     ///
@@ -74,7 +74,7 @@ public struct NTPServerConfiguration: Sendable {
         supportedTimescale: NTPv5Timescale = .UTC,
         stratum: UInt8 = 1,
         maxThreads: Int = 1,
-        pollingInterval: Int = 10
+        pollingInterval: Int8 = 10
     ) {
         self.host = host
         self.port = port
