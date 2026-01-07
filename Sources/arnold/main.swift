@@ -51,9 +51,12 @@ if #available(macOS 15.0, *) {
         logger.info(
             """
             Response Received:
+            Stratum: \(res.data.stratum)
+            Timescale: \(res.data.timescale)
             Received Timestamp: \(res.data.receiveTimestamp)
             Transmitted Timestamp: \(res.data.transmitTimestamp)
-            Duration: \(res.duration)ns
+            Next Poll: \(res.data.poll) seconds
+            Duration: \(res.duration) ns
             """
         )
     } catch {

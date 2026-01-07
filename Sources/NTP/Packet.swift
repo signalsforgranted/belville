@@ -177,6 +177,24 @@ public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     }
 }
 
+extension NTPv5Timescale: CustomStringConvertible {
+    public var description: String {
+        switch self {
+        case .TAI:
+            return "TAI"
+        case .UTC:
+            return "UTC"
+        case .UT1:
+            return "UT1"
+        case .leapSmearedUTC:
+            return "Leap-smeared UTC"
+        default:
+            assertionFailure("Unsupported timescale!")
+            return ""
+        }
+    }
+}
+
 /// Flags used by both clients and servers
 ///
 /// * Synchronized - Set by server when the server's clock is synchronized
