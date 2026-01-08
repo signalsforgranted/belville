@@ -5,18 +5,22 @@ import NIOPosix
 import NTP
 
 /// Responses from servers include the payload that came back, as well as information about the duration
+///
+/// Both the receive and transmit timestamps are
 public struct NTPClientResponse {
-    /// Duration in nanoseconds that a request took to fulfill
-    ///
-    /// Based on current logic this is measured from executing the outbound channel, until the start of
-    /// the inbound callback.
-    public let duration: UInt64
+
+    /// Time the packet was transmitted
+    public let txTimestamp: Clock.TimeSpec
+
+    /// Time the packet was received
+    public let rxTimestamp: Clock.TimeSpec
 
     /// Returned NTP packet
     public let data: NTPv5Packet
 
-    public init(duration: UInt64, data: NTPv5Packet) {
-        self.duration = duration
+    public init(txTimestamp: Clock.TimeSpec, rxTimestamp: Clock.TimeSpec, data: NTPv5Packet) {
+        self.txTimestamp = txTimestamp
+        self.rxTimestamp = rxTimestamp
         self.data = data
     }
 }
@@ -82,8 +86,7 @@ extension NTPClient {
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
-        let delta = try Clock.timeDelta(start: txTimestamp, end: rxTimestamp)
-        return NTPClientResponse(duration: delta, data: response.data)
+        return NTPClientResponse(txTimestamp: txTimestamp, rxTimestamp: rxTimestamp, data: response.data)
     }
 
     /// Perform a single query to the configured server(s)
