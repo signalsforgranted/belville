@@ -10,7 +10,7 @@ import Musl
 
 /// Provide interfacing between lower level operating system clock and time types
 ///
-///
+/// - Note: This code does not perform any logic or work that is specific to NTP.
 public struct Clock: RawRepresentable {
 
     public var rawValue: ClockId
@@ -25,6 +25,13 @@ public struct Clock: RawRepresentable {
     /// * `tv_sec` which is whole seconds from a given epoch based on the ``ClockId``
     /// * `nv_sec` subsequent nano seconds
     public typealias TimeSpec = timespec
+
+    /// `timeval` data structure
+    ///
+    /// This comprises of two values:
+    /// * `tv_sec` which is whole seconds
+    /// * `tv_usec` microseconds
+    public typealias TimeVal = timeval
 
     public init(rawValue: ClockId) {
         self.rawValue = rawValue
@@ -42,6 +49,7 @@ extension Clock {
     /// Get current system time
     ///
     /// This function wraps``clock_gettime``.
+    ///
     /// - Parameters:
     ///     - id: The clock ID/type
     ///     - tp: The timespec struct to update.
@@ -50,10 +58,37 @@ extension Clock {
         clock_gettime(id, tp)
     }
 
+    /// Set the clock to the given time
+    ///
+    /// This function wraps``clock_settime``.
+    ///
+    /// - Parameters:
+    ///     - id: The clock ID/type
+    ///     - tp: The timespec struct to update.
+    /// - Returns: An integer where 0 is success, and a -1 indicates an error.
+    public static func sys_clock_settime(_ id: Clock.ClockId, _ tp: UnsafeMutablePointer<TimeSpec>) -> CInt {
+        clock_settime(id, tp)
+    }
+
+    /// Gradually adjust system time
+    ///
+    /// This function wraps ``adjtime``.
+    ///
+    /// - Parameters:
+    ///     - delta: Amount to adjust the clock
+    ///     - oldDelta: If not nil, this returns the amount of time remaining from any previous incomplete adjustments.
+    public static func sys_adjtime(
+        _ delta: UnsafePointer<Clock.TimeVal>,
+        _ oldDelta: UnsafeMutablePointer<Clock.TimeVal>
+    ) -> CInt {
+        adjtime(delta, oldDelta)
+    }
+
     /// Calculate number of nanoseconds between two timestamps
     ///
     /// You should be using a timestamp generated with monotonic type, as others may be susceptible to
     /// going backwards.
+    ///
     /// - Parameters:
     ///     - start: The earliest time
     ///     - end: The ending time
