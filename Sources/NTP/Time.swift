@@ -56,9 +56,10 @@ extension Timestamp64 {
 
 }
 
-/// Time32 is used by NTPv5 to represent root dispersal and delay. It comprises of whole seconds in 4 bits, and 28 bits
-/// for fractional sub seconds. The maximum possible value is 16 seconds, and the resolution is approximately
-///  3.7 nanoseconds.
+/// Time32 is used by NTP version 5 to represent root dispersal and delay.
+///
+/// It comprises of whole seconds in 4 bits, and 28 bits for fractional sub seconds. The maximum possible value is 16
+/// seconds, and the resolution is approximately 3.7 nanoseconds.
 public struct Time32: Sendable, Equatable {
     public let seconds: UInt8
     public let fraction: UInt32
@@ -69,6 +70,7 @@ public struct Time32: Sendable, Equatable {
     }
 
     public init(seconds: UInt8, fraction: UInt32) throws {
+        // Maximum permitted value is 16 seconds
         if seconds > 15 || fraction > 268_435_454 {
             throw NTPTimeErrors.time32InvalidInput()
         }
@@ -79,8 +81,31 @@ public struct Time32: Sendable, Equatable {
     /// Encode time for wire
     ///
     /// - Returns: A UInt32 representing the time
-    public func toBytes() -> UInt32 {
-        UInt32(self.seconds & 0xf)
+    public func toUInt32() -> UInt32 {
+        (UInt32(self.seconds) << 28) | self.fraction
+    }
+}
+
+/// Short time is used by NTP version 4 to represent root dispersal and delay.
+public struct ShortTime: Sendable, Equatable {
+    public let seconds: UInt16
+    public let fraction: UInt16
+
+    public init(_ time: UInt32) {
+        self.seconds = UInt16(time >> 16)
+        self.fraction = UInt16(time & 0xffff)
+    }
+
+    public init(seconds: UInt16, fraction: UInt16) {
+        self.seconds = seconds
+        self.fraction = fraction
+    }
+
+    /// Encode time for wire
+    ///
+    /// - Returns: A UInt32 representing the time
+    public func toUInt32() -> UInt32 {
+        (UInt32(self.seconds) << 16) | UInt32(self.fraction)
     }
 }
 

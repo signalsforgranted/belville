@@ -24,10 +24,19 @@ import Testing
     let got = Time32(time32)
     #expect(got.seconds == 7)
     #expect(got.fraction == 251_658_241)
+    #expect(got.toUInt32() == time32)
     #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
         let _ = try Time32(seconds: 20, fraction: 1)
     }
     #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
         let _ = try Time32(seconds: 2, fraction: time32)
     }
+}
+
+@Test func testShortTime() {
+    let shortTime: UInt32 = 2_130_706_433
+    let got = ShortTime(shortTime)
+    #expect(got.seconds == 32512)
+    #expect(got.fraction == 1)
+    #expect(got.toUInt32() == shortTime)
 }

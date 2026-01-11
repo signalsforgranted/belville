@@ -18,8 +18,8 @@ public struct NTPEncoder {
             packet.stratum,
             packet.poll,
             packet.precision,
-            packet.rootDelay.toBytes(),
-            packet.rootDispersion.toBytes(),
+            packet.rootDelay.toUInt32(),
+            packet.rootDispersion.toUInt32(),
             packet.timescale.rawValue,
             packet.era,
             packet.flags.rawValue,
@@ -78,18 +78,18 @@ public struct NTPEncoder {
                 Int8,  //   precision
                 UInt32,  // rootDelay
                 UInt32,  // rootDispersion
-                UInt32, //  referenceId
+                UInt32,  //  referenceId
                 UInt64, UInt64, UInt64, UInt64  // timestamps
             ).self
         )
-        
+
         if packet.extensions != nil {
             for ext in packet.extensions! {
                 try NTPExtension.to(ext, to: &buffer)
             }
         }
     }
-    
+
     /// Convert the leap second indicator, version, and mode into an integer
     // Taken from https://github.com/apple/swift-ntp
     private static func encodeLeapVersionMode(

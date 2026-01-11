@@ -17,7 +17,7 @@ import Testing
     let packet = NTPv4Packet.default
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTPEncoder.writePacket(packet, to: &buffer)
-    
+
     let parsed = try NTPParser.parseV4(buffer)
     #expect(parsed == packet)
 }
