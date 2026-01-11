@@ -48,16 +48,58 @@ public struct NTPEncoder {
         }
     }
 
+    /// Encode and write an NTPv4 packet to the given buffer
+    ///
+    /// - Parameters:
+    ///     - packet: NTP packet to encode
+    ///     - buffer: Destination buffer to write data into
+    /// - Throws: When the buffer cannot be written to, or an extension cannot be encoded
+    public static func writePacket(
+        _ packet: NTPv4Packet,
+        to buffer: inout ByteBuffer
+    ) throws {
+        buffer.writeMultipleIntegers(
+            encodeLeapVersionMode(packet.leapIndicator, packet.version, packet.mode),
+            packet.stratum,
+            packet.poll,
+            packet.precision,
+            packet.rootDelay,
+            packet.rootDispersion,
+            packet.referenceId,
+            packet.referenceTimestamp,
+            packet.originTimestamp,
+            packet.receiveTimestamp,
+            packet.transmitTimestamp,
+            endianness: .big,
+            as: (
+                UInt8,  //  leapIndicator, version, mode
+                UInt8,  //  stratum
+                Int8,  //   poll
+                Int8,  //   precision
+                UInt32,  // rootDelay
+                UInt32,  // rootDispersion
+                UInt32, //  referenceId
+                UInt64, UInt64, UInt64, UInt64  // timestamps
+            ).self
+        )
+        
+        if packet.extensions != nil {
+            for ext in packet.extensions! {
+                try NTPExtension.to(ext, to: &buffer)
+            }
+        }
+    }
+    
     /// Convert the leap second indicator, version, and mode into an integer
     // Taken from https://github.com/apple/swift-ntp
     private static func encodeLeapVersionMode(
         _ leapIndicator: LeapIndicator,
         _ version: UInt8,
-        _ mode: NTPv5Mode
+        _ mode: any NTPMode
     ) -> UInt8 {
         var mutableLIVM: UInt8 = 0
         mutableLIVM = (mutableLIVM & 0xc7) | UInt8(version) << 3
-        mutableLIVM = (mutableLIVM & 0xf8) | UInt8(mode.rawValue)
+        mutableLIVM = (mutableLIVM & 0xf8) | UInt8(mode.rawValue as! UInt8)
         mutableLIVM = (mutableLIVM & 0x3f) | UInt8(leapIndicator.rawValue) << 6
         return mutableLIVM
     }
