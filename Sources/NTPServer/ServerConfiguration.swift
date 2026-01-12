@@ -59,31 +59,6 @@ public struct NTPServerConfiguration: Sendable {
         self.pollingInterval = Int8(config.int(forKey: "polling_interval", default: 64))
     }
 
-    ///
-    /// - Parameters:
-    ///    - host: Host to listen to, default to all IPv6 addresses (`[::]`)
-    ///    - port: UDP port number, default to 123
-    ///    - supportedVersion: By default only NTPv5
-    ///    - supportedTimescales: For NTPv5, default to UTC
-    ///    - stratum: The announced stratum of the server, default is 1
-    ///    - pollingInterval: The rate that clients should return, sent to them in responses
-    public init(
-        host: String = "::",
-        port: Int = 123,
-        supportedVersion: Int = 5,
-        supportedTimescale: NTPv5Timescale = .UTC,
-        stratum: UInt8 = 1,
-        maxThreads: Int = 1,
-        pollingInterval: Int8 = 10
-    ) {
-        self.host = host
-        self.port = port
-        self.supportedVersion = supportedVersion
-        self.supportedTimescale = supportedTimescale
-        self.stratum = stratum
-        self.maxThreads = maxThreads
-        self.pollingInterval = pollingInterval
-    }
 }
 
 public protocol NTPServerConfigurationError: Error, Equatable {}
