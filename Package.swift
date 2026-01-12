@@ -10,13 +10,14 @@ let package = Package(
         .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
+        .library(name: "NTSServer", targets: ["NTSServer"]),
         .library(name: "Sync", targets: ["Sync"]),
         .executable(name: "arnold", targets: ["arnold"]),
         .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.92.0"),
-        .package(url: "https://github.com/apple/swift-crypto.git", from: "4.2.0"),
+        .package(url: "https://github.com/apple/swift-nio-ssl.git", from: "2.36.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.7.0"),
         .package(url: "https://github.com/apple/swift-configuration", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-log", from: "1.6.0"),
@@ -50,13 +51,21 @@ let package = Package(
                 .target(name: "Clock"),
                 .target(name: "NTP"),
                 .product(name: "NIOPosix", package: "swift-nio"),
-                .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .target(
             name: "NTS"
+        ),
+        .target(
+            name: "NTSServer",
+            dependencies: [
+                .target(name: "NTS"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
+                .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "Logging", package: "swift-log"),
+            ]
         ),
         .target(
             name: "Sync"
