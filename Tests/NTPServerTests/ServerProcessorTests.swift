@@ -4,7 +4,6 @@ import Testing
 
 @testable import NTPServer
 
-@available(macOS 15.0, *)
 func boilerPlateConfiguration() throws -> NTPServerConfiguration {
     let provider = MutableInMemoryProvider(initialValues: [
         "host": "localhost",
@@ -27,7 +26,6 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     return t
 }
 
-@available(macOS 15.0, *)
 @Test func testRequestChecks() throws {
     let req = NTPv5Packet.default
     let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
@@ -43,7 +41,6 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
 
 }
 
-@available(macOS 15.0, *)
 @Test func timestampsSet() throws {
     let req = NTPv5Packet.default
     let processor = try NTPServerProcessor(config: boilerPlateConfiguration())

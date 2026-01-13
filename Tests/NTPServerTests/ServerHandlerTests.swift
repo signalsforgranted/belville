@@ -7,7 +7,6 @@ import Testing
 
 @testable import NTPServer
 
-@available(macOS 15.0, *)
 @Test func handlerProcessesRequest() throws {
     let configProvider = MutableInMemoryProvider(initialValues: [
         "host": "[::]",

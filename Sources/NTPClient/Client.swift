@@ -64,7 +64,6 @@ public struct NTPClient: Sendable {
     }
 }
 
-@available(macOS 10.15, *)
 extension NTPClient {
 
     func getResponseFromStream(

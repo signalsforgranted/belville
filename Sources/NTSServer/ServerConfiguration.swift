@@ -17,8 +17,9 @@ public struct NTSServerConfiguration: Sendable {
     /// TLS Configuration comprising of the certification chain and private key
     private let tlsConfig: TLSConfiguration
 
+    public let maxThreads: Int = 1
+
     /// - Throws: If the TLS certificate configuration is not set or invalids
-    @available(macOS 15.0, *)
     public init(config: ConfigReader) throws {
         self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 4460)

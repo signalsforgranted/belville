@@ -42,7 +42,6 @@ public struct NTPServerConfiguration: Sendable {
     ///
     /// - Parameters:
     ///    - config: A ``ConfigReader`` with all required values set
-    @available(macOS 15.0, *)
     public init(config: ConfigReader) throws {
         self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 123)

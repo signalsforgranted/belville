@@ -4,7 +4,6 @@ import Logging
 import NTPServer
 import SystemPackage
 
-@available(macOS 15.0, *)
 struct BelvilleArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "belville is an NTP server",

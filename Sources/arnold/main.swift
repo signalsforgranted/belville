@@ -5,7 +5,6 @@ import Logging
 import NTPClient
 import SystemPackage
 
-@available(macOS 15.0, *)
 struct ArnoldArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "arnold is an NTP client",
@@ -49,7 +48,7 @@ if #available(macOS 15.0, *) {
         if !(cookie == res.data.clientCookie) {
             logger.error("Response does not match request!")
         }
-        logger.info(
+        logger.info(  // TODO: Clean up time representations - 8601? Something else?
             """
             Response Received:
             Stratum: \(res.data.stratum)

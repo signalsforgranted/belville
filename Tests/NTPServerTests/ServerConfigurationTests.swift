@@ -4,7 +4,6 @@ import Testing
 
 @testable import NTPServer
 
-@available(macOS 15.0, *)
 func boilerPlateProvider() -> MutableInMemoryProvider {
     MutableInMemoryProvider(initialValues: [
         "host": "localhost",
@@ -15,7 +14,6 @@ func boilerPlateProvider() -> MutableInMemoryProvider {
     ])
 }
 
-@available(macOS 15.0, *)
 @Test func invalidStratum() throws {
     #expect(throws: NTPServerConfigurationErrors.InvalidStratum.self) {
         let provider = boilerPlateProvider()

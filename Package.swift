@@ -4,6 +4,9 @@ import PackageDescription
 
 let package = Package(
     name: "belville",
+    platforms: [
+        .macOS(.v15)
+    ],
     products: [
         .library(name: "Clock", targets: ["Clock"]),
         .library(name: "NTP", targets: ["NTP"]),

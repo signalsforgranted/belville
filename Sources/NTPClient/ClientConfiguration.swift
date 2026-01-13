@@ -40,7 +40,6 @@ public struct NTPClientConfiguration: Sendable {
     /// - Parameters:
     ///     - config: A ConfigReader with all required keys set
     /// - Throws: when required configuration keys are not present
-    @available(macOS 15.0, *)
     public init(config: ConfigReader) throws {
         try self.server = NTPServerEndpoint(
             host: config.requiredString(forKey: "server"),
