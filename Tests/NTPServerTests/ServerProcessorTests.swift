@@ -1,16 +1,20 @@
+import Configuration
 import NTP
 import Testing
 
 @testable import NTPServer
 
-func configBoilerplate() -> NTPServerConfiguration {
-    NTPServerConfiguration(
-        host: "[::]",
-        port: 123,
-        supportedVersion: 5,
-        supportedTimescale: .UTC,
-        pollingInterval: 64
-    )
+@available(macOS 15.0, *)
+func boilerPlateConfiguration() throws -> NTPServerConfiguration {
+    let provider = MutableInMemoryProvider(initialValues: [
+        "host": "localhost",
+        "port": 123,
+        "stratum": 1,
+        "supported_version": 5,
+        "supported_timescale": "UTC",
+    ])
+    let config = ConfigReader(provider: provider)
+    return try NTPServerConfiguration(config: config)
 }
 
 // This useful function allows us to duplicate a variable and set some things in one shot.
@@ -23,9 +27,10 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     return t
 }
 
-@Test func testRequestChecks() {
+@available(macOS 15.0, *)
+@Test func testRequestChecks() throws {
     let req = NTPv5Packet.default
-    let processor = NTPServerProcessor(config: configBoilerplate())
+    let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
     let tests: [NTPv5Packet] = [
         with(req) { $0.version = 4 },
         with(req) { $0.mode = .response },
@@ -38,9 +43,10 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
 
 }
 
-@Test func timestampsSet() {
+@available(macOS 15.0, *)
+@Test func timestampsSet() throws {
     let req = NTPv5Packet.default
-    let processor = NTPServerProcessor(config: configBoilerplate())
+    let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
     let res = processor.handleRequest(req)
     #expect(res != nil)
     #expect(res!.receiveTimestamp > 0)
