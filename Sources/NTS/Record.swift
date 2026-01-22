@@ -43,7 +43,7 @@ public enum NTSRecord: Sendable, Hashable {
     /// The NTPv5 draft version supported by clients and servers. Unlike other fields its
     /// record value is not in line with the enum's `rawValue` but must be set to 0x4001.
     case ntpv5DraftVersion(String)
-    
+
     /// The falll back when the type cannot be identified
     case unknownRecordType(UInt16, [UInt8])
 }
