@@ -59,7 +59,10 @@ let package = Package(
             ]
         ),
         .target(
-            name: "NTS"
+            name: "NTS",
+            dependencies: [
+                .product(name: "NIOCore", package: "swift-nio")
+            ]
         ),
         .target(
             name: "NTSServer",
@@ -109,6 +112,10 @@ let package = Package(
                 .target(name: "NTPServer"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
             ]
+        ),
+        .testTarget(
+            name: "NTSTests",
+            dependencies: ["NTS"]
         ),
         .testTarget(
             name: "SyncTests",

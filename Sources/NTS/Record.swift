@@ -13,7 +13,7 @@ public enum NTSRecord: Sendable, Hashable {
     case endOfMessage
 
     /// Next Protocol Negotiation
-    case ntsNPN([UInt16])
+    case ntsNPN([NTSNPN])
 
     /// A given ``NTSError`` sent by servers in response to a request
     case ntsError(NTSError)
@@ -43,6 +43,9 @@ public enum NTSRecord: Sendable, Hashable {
     /// The NTPv5 draft version supported by clients and servers. Unlike other fields its
     /// record value is not in line with the enum's `rawValue` but must be set to 0x4001.
     case ntpv5DraftVersion(String)
+    
+    /// The falll back when the type cannot be identified
+    case unknownRecordType(UInt16, [UInt8])
 }
 
 /// Next Protocol Negotation
