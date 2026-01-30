@@ -38,6 +38,42 @@ public struct NTSParser {
 
     private static func match(_ type: UInt16, _ length: UInt16, _ buffer: inout ByteBuffer) throws -> NTSRecord {
         switch type {
+
+        // "0" type packets, otherwise known as "End of Message" are not handled here since
+        // they indicate the end, and thus, no further work is required.
+
+        case 1:  // Next Protocol Negotiation
+            var protocols: [NTSNPN] = []
+            // Payload comprises of a sequence of 16 bit (2 byte) code points.
+            if length < 2 {
+                throw NTSParseErrors.EmptyNPN()
+            }
+            for _ in 1...(length / 2) {
+                if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                    guard let proto = NTSNPN(rawValue: npn) else {
+                        return .ntsNPN(protocols)
+                    }
+                    protocols.append(proto)
+                }
+            }
+            return .ntsNPN(protocols)
+        case 2:  // Error
+            if length != 2 {
+                throw NTSParseErrors.InvalidErrorCode()
+            }
+            // TODO: Refactor
+            if let ntsError = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                guard let err = NTSError(rawValue: ntsError) else {
+                    throw NTSParseErrors.InvalidErrorCode()
+                }
+                return .ntsError(err)
+            }
+
+        case 3:  // Warning
+            if length != 2 {
+                throw NTSParseErrors.InvalidWarning()
+            }
+
         case 6:  // Server negotiation
             guard let server = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
@@ -52,6 +88,8 @@ public struct NTSParser {
             // TODO: Check: are we supposed to reject unsupported types?
             return .unknownRecordType(type, [0])
         }
+
+        return .unknownRecordType(type, [])
     }
 
 }
@@ -71,4 +109,16 @@ public enum NTSParseErrors: Sendable {
 
     /// The NTPv5 Draft Version payload does not parse as a String
     public struct DraftVersionParseFailure: NTSParseError {}
+
+    /// Length of the NPN record is too small
+    public struct EmptyNPN: NTSParseError {}
+
+    /// A Next Protocol Negotiation value we don't (yet?) know.
+    public struct UnsupportedNPN: NTSParseError {}
+
+    /// Either the error code was unknown, or an implementation attempted to include something else
+    public struct InvalidErrorCode: NTSParseError {}
+
+    /// The warning was something other than an 16 bit integer.
+    public struct InvalidWarning: NTSParseError {}
 }
