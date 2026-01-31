@@ -5,47 +5,49 @@
 /// is structured, each record comprises of a record type and length. Where it
 /// differs is that the length is that only of payload and not of payload with
 /// the header included, and that an additional 1 bit "critical" flag is set.
-/// In our structure, the critical field is not added for now.
+/// In our structure, the critical field is the first Boolean of each case.
 // TODO: Critical signal flagging?
 public enum NTSRecord: Sendable, Hashable {
 
     /// Signal there is no further records
+    ///
+    /// No critical bit is set here as it must always be set to true.
     case endOfMessage
 
     /// Next Protocol Negotiation
-    case ntsNPN([NTSNPN])
+    case ntsNPN(Bool, [NTSNPN])
 
     /// A given ``NTSError`` sent by servers in response to a request
-    case ntsError(NTSError)
+    case ntsError(Bool, NTSError)
 
     /// Warnings like errors are also `UInt16`, but unlike errors none are actually defined
     /// within the specification.
-    case ntsWarning(UInt16)
+    case ntsWarning(Bool, UInt16)
 
     /// Clients will signal which ``AEADNegotiationAlgorithm`` they support, servers will
     /// respond with a single preferred algorithm.
-    case aeadAlgorithmNegotiation([AEADNegotiationAlgorithm])
+    case aeadAlgorithmNegotiation(Bool, [AEADNegotiationAlgorithm])
 
     /// In NTP and NTS, a cookie is session state that is given by clients from servers to
     /// hold state on which keys and their associated AEAD algorithm is being used. From
     /// the client side cookie's value is opaque, as the structure and content is determined
     /// by the server implementation.
-    case cookie([UInt8])
+    case cookie(Bool, [UInt8])
 
     /// The NTP server either requested to use by the client, or signalled by the server
     /// to be used with the associated cookie. This may be an IP address in a string
     /// format, or a host name.
-    case serverNegotiation(String)
+    case serverNegotiation(Bool, String)
 
     /// The port for the associated server
-    case portNegotiation(UInt16)
+    case portNegotiation(Bool, UInt16)
 
     /// The NTPv5 draft version supported by clients and servers. Unlike other fields its
     /// record value is not in line with the enum's `rawValue` but must be set to 0x4001.
-    case ntpv5DraftVersion(String)
+    case ntpv5DraftVersion(Bool, String)
 
     /// The falll back when the type cannot be identified
-    case unknownRecordType(UInt16, [UInt8])
+    case unknownRecordType(Bool, UInt16, [UInt8])
 }
 
 /// Next Protocol Negotation

@@ -18,7 +18,7 @@ public struct NTSParser {
                 )
             else { throw NTSParseErrors.HeaderParseFailure() }
 
-            let critical: Bool = (header.0 & 0x8000) != 0  // TODO: Check the flag and use it?
+            let critical: Bool = (header.0 & 0x8000) != 0
             let type: UInt16 = header.0 & 0x7FFF
 
             // Stop if we have received an end of message. Malformed messages which
@@ -30,13 +30,18 @@ public struct NTSParser {
                 throw NTSParseErrors.UnexpectedZeroLengthField()
             }
 
-            let record = try match(header.0, header.1, &buffer)
+            let record = try match(critical, type, header.1, &buffer)
 
         }
         return records
     }
 
-    private static func match(_ type: UInt16, _ length: UInt16, _ buffer: inout ByteBuffer) throws -> NTSRecord {
+    private static func match(
+        _ crit: Bool,
+        _ type: UInt16,
+        _ length: UInt16,
+        _ buffer: inout ByteBuffer
+    ) throws -> NTSRecord {
         switch type {
 
         // "0" type packets, otherwise known as "End of Message" are not handled here since
@@ -51,12 +56,12 @@ public struct NTSParser {
             for _ in 1...(length / 2) {
                 if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
                     guard let proto = NTSNPN(rawValue: npn) else {
-                        return .ntsNPN(protocols)
+                        return .ntsNPN(crit, protocols)
                     }
                     protocols.append(proto)
                 }
             }
-            return .ntsNPN(protocols)
+            return .ntsNPN(crit, protocols)
         case 2:  // Error
             if length != 2 {
                 throw NTSParseErrors.InvalidErrorCode()
@@ -66,7 +71,7 @@ public struct NTSParser {
                 guard let err = NTSError(rawValue: ntsError) else {
                     throw NTSParseErrors.InvalidErrorCode()
                 }
-                return .ntsError(err)
+                return .ntsError(crit, err)
             }
 
         case 3:  // Warning
@@ -78,18 +83,18 @@ public struct NTSParser {
             guard let server = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
             }
-            return .serverNegotiation(server)
+            return .serverNegotiation(crit, server)
         case 0x4001:  // NTPv5 Draft Version
             guard let draftVersion = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.DraftVersionParseFailure()
             }
-            return .ntpv5DraftVersion(draftVersion)
+            return .ntpv5DraftVersion(crit, draftVersion)
         default:
             // TODO: Check: are we supposed to reject unsupported types?
-            return .unknownRecordType(type, [0])
+            return .unknownRecordType(crit, type, [0])
         }
 
-        return .unknownRecordType(type, [])
+        return .unknownRecordType(crit, type, [])
     }
 
 }
