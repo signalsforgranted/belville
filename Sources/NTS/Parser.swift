@@ -78,12 +78,14 @@ public struct NTSParser {
             if length != 2 {
                 throw NTSParseErrors.InvalidWarning()
             }
-
+        // TODO: AEAD Neg (4)
+        // TODO: Cookie (5)
         case 6:  // Server negotiation
             guard let server = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
             }
             return .serverNegotiation(crit, server)
+        // TODO: Port (7)
         case 0x4001:  // NTPv5 Draft Version
             guard let draftVersion = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.DraftVersionParseFailure()
