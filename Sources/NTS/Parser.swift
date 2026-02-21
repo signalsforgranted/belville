@@ -21,6 +21,8 @@ public struct NTSParser {
             let critical: Bool = (header.0 & 0x8000) != 0
             let type: UInt16 = header.0 & 0x7FFF
 
+            print("Crit: \(critical) Type: \(type) Len: \(header.1)")
+
             // Stop if we have received an end of message. Malformed messages which
             // have records after this will be dropped.
             if type == 0 {
@@ -30,8 +32,8 @@ public struct NTSParser {
                 throw NTSParseErrors.UnexpectedZeroLengthField()
             }
 
-            let record = try match(critical, type, header.1, &buffer)
-
+            let record: NTSRecord = try match(critical, type, header.1, &buffer)
+            records.append(record)
         }
         return records
     }
@@ -85,7 +87,11 @@ public struct NTSParser {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
             }
             return .serverNegotiation(crit, server)
-        // TODO: Port (7)
+        case 7:  // Server port
+            guard let port: UInt16 = buffer.readInteger() else {
+                throw NTSParseErrors.PortParseFailure()
+            }
+            return .portNegotiation(crit, port)
         case 0x4001:  // NTPv5 Draft Version
             guard let draftVersion = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.DraftVersionParseFailure()
@@ -110,6 +116,9 @@ public enum NTSParseErrors: Sendable {
 
     /// A record other than End of Message has zero length
     public struct UnexpectedZeroLengthField: NTSParseError {}
+
+    // Port number couldn't be parsed
+    public struct PortParseFailure: NTSParseError {}
 
     /// The Server Negotiation payload does not parse as a String
     public struct ServerNegotiationParseFailure: NTSParseError {}

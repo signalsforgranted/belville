@@ -11,5 +11,14 @@ import Testing
 //
 // * Sometimes this doesn't always happen in edge cases.
 @Test func testNTSParse() throws {
-
+    let request: [NTSRecord] = [
+        .ntsNPN(true, [.NTPv4]),
+        .serverNegotiation(false, "test-server"),
+        .portNegotiation(false, 4460),
+    ]
+    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+    try NTSEncoder.writePacket(request, to: &buffer)
+    #expect(buffer.readableBytes > 31)
+    let got: [NTSRecord] = try NTSParser.parse(&buffer)
+    #expect(request == got)
 }
