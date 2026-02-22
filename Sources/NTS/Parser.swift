@@ -114,9 +114,11 @@ public struct NTSParser {
                 throw NTSParseErrors.DraftVersionParseFailure()
             }
             return .ntpv5DraftVersion(crit, draftVersion)
-        default:
-            // TODO: Check: are we supposed to reject unsupported types?
-            return .unknownRecordType(crit, type, [0])
+        default:  // Unknown type
+            guard let unknownPayload = buffer.readBytes(length: Int(length)) else {
+                throw NTSParseErrors.InvalidPayloadSize()
+            }
+            return .unknownRecordType(crit, type, unknownPayload)
         }
 
         return .unknownRecordType(crit, type, [])

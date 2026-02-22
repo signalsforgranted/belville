@@ -18,6 +18,7 @@ import Testing
         .serverNegotiation(false, "test-server"),
         .portNegotiation(false, 4460),
         .ntpv5DraftVersion(false, "draft-belville-test"),
+        .unknownRecordType(false, UInt16(0xf09), [1, 2, 3, 4]),
     ]
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTSEncoder.writePacket(request, to: &buffer)
