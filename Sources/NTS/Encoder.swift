@@ -62,7 +62,9 @@ public struct NTSEncoder {
                     UInt16(algorithms.count * 2),
                     endianness: .big
                 )
-            // TODO: Write them out
+                for algorithm in algorithms {
+                    payloadBuffer.writeInteger(algorithm.rawValue, endianness: .big)
+                }
 
             case .cookie(let crit, let cookie):
                 payloadBuffer.writeMultipleIntegers(
@@ -89,11 +91,19 @@ public struct NTSEncoder {
                 )
 
             case .ntpv5DraftVersion(let crit, let draftVersion):
-                payloadBuffer.writeInteger(combine_crit(crit, UInt16(0x4001)), endianness: .big)
+                payloadBuffer.writeMultipleIntegers(
+                    combine_crit(crit, UInt16(0x4001)),
+                    UInt16(draftVersion.count),
+                    endianness: .big
+                )
                 payloadBuffer.writeString(draftVersion)
 
             case .unknownRecordType(let crit, let type, let payload):
-                payloadBuffer.writeInteger(combine_crit(crit, type), endianness: .big)
+                payloadBuffer.writeMultipleIntegers(
+                    combine_crit(crit, type),
+                    UInt16(payload.count),
+                    endianness: .big
+                )
                 payloadBuffer.writeBytes(payload)
             }
         }

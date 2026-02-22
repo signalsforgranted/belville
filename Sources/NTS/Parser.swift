@@ -53,7 +53,7 @@ public struct NTSParser {
             var protocols: [NTSNPN] = []
             // Payload comprises of a sequence of 16 bit (2 byte) code points.
             if length < 2 {
-                throw NTSParseErrors.EmptyNPN()
+                throw NTSParseErrors.InvalidPayloadSize()
             }
             for _ in 1...(length / 2) {
                 if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
@@ -80,8 +80,25 @@ public struct NTSParser {
             if length != 2 {
                 throw NTSParseErrors.InvalidWarning()
             }
-        // TODO: AEAD Neg (4)
-        // TODO: Cookie (5)
+        case 4:  // AEAD Negotiation
+            var algorithms: [AEADNegotiationAlgorithm] = []
+            if length < 2 {
+                throw NTSParseErrors.InvalidPayloadSize()
+            }
+            for _ in 1...(length / 2) {
+                if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
+                    guard let algorithm = AEADNegotiationAlgorithm(rawValue: npn) else {
+                        return .aeadAlgorithmNegotiation(crit, algorithms)
+                    }
+                    algorithms.append(algorithm)
+                }
+            }
+            return .aeadAlgorithmNegotiation(crit, algorithms)
+        case 5:  // Cookie
+            guard let cookie = buffer.readBytes(length: Int(length)) else {
+                throw NTSParseErrors.InvalidPayloadSize()
+            }
+            return .cookie(crit, cookie)
         case 6:  // Server negotiation
             guard let server = buffer.readString(length: Int(length)) else {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
@@ -123,11 +140,11 @@ public enum NTSParseErrors: Sendable {
     /// The Server Negotiation payload does not parse as a String
     public struct ServerNegotiationParseFailure: NTSParseError {}
 
-    /// The NTPv5 Draft Version payload does not parse as a String
+    /// The NTPv5 Draft Version payload does not parse to a String
     public struct DraftVersionParseFailure: NTSParseError {}
 
-    /// Length of the NPN record is too small
-    public struct EmptyNPN: NTSParseError {}
+    /// Length of the record is too small
+    public struct InvalidPayloadSize: NTSParseError {}
 
     /// A Next Protocol Negotiation value we don't (yet?) know.
     public struct UnsupportedNPN: NTSParseError {}
