@@ -19,6 +19,16 @@ public struct NTSServer {
 extension NTSServer {
 
     public func start() throws {
+        let config = self.config
+        let logger = self.logger
+
+        logger.info("Starting NTS server on \(self.config.host):\(self.config.port)")
+        let bootstrap = ServerBootstrap(group: self.group)
+            .serverChannelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_REUSEADDR), value: 1)
+            .childChannelInitializer { channel in 
+                channel.pipeline.addHandler(NTSServerHandler(config: config, logger: logger))
+            }
+            let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
 
     }
 
