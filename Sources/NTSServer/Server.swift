@@ -25,10 +25,10 @@ extension NTSServer {
         logger.info("Starting NTS server on \(self.config.host):\(self.config.port)")
         let bootstrap = ServerBootstrap(group: self.group)
             .serverChannelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_REUSEADDR), value: 1)
-            .childChannelInitializer { channel in 
+            .childChannelInitializer { channel in
                 channel.pipeline.addHandler(NTSServerHandler(config: config, logger: logger))
             }
-            let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
+        let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
 
     }
 
