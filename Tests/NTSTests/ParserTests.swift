@@ -23,7 +23,7 @@ import Testing
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTSEncoder.writePacket(request, to: &buffer)
     #expect(buffer.readableBytes > 31)
-    let got: [NTSRecord] = try NTSParser.parse(&buffer)
+    let got: [NTSRecord] = try NTSParser.parse(buffer)
     #expect(got == request)
 }
 
@@ -41,7 +41,7 @@ import Testing
     var buffer = ByteBufferAllocator().buffer(capacity: 1024)
     try NTSEncoder.writePacket(request, to: &buffer)
     #expect(buffer.readableBytes > 31)
-    let got: [NTSRecord] = try NTSParser.parse(&buffer)
+    let got: [NTSRecord] = try NTSParser.parse(buffer)
 
     #expect(got == expected)
 }

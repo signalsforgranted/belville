@@ -4,7 +4,7 @@ public struct NTSParser {
 
     /// Parse an NTS message
     ///
-    public static func parse(_ buffer: inout ByteBuffer) throws -> [NTSRecord] {
+    public static func parse(_ buffer: ByteBuffer) throws -> [NTSRecord] {
         var buffer = buffer
         var records: [NTSRecord] = []
         while buffer.readableBytes >= 4 {

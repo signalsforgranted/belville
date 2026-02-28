@@ -18,6 +18,7 @@ public struct NTSServer {
 
 extension NTSServer {
 
+    // Start the NTS service
     public func start() throws {
         let config = self.config
         let logger = self.logger
@@ -29,9 +30,13 @@ extension NTSServer {
                 channel.pipeline.addHandler(NTSServerHandler(config: config, logger: logger))
             }
         let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
-
+        try channel.closeFuture.wait()
     }
 
+    /// Stop the service
+    ///
+    /// - Note: This is currently synchronous as it appears asynchronous handling is only available
+    ///         on macOS.
     public func stop() {
         do {
             try self.group.syncShutdownGracefully()

@@ -12,7 +12,7 @@ public struct NTSServerConfiguration: Sendable {
     /// The TLS ALPN identifier
     ///
     /// - SeeAlso: https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids
-    private let alpn: String = "ntske/1"
+    private let alpn: String
 
     /// TLS Configuration comprising of the certification chain and private key
     private let tlsConfig: TLSConfiguration

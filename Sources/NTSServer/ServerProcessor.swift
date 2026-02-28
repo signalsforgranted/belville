@@ -13,7 +13,11 @@ public struct NTSServerProcessor: Sendable {
 extension NTSServerProcessor {
 
     /// Process an incoming NTS request
-    public func handleRequest(_ req: [NTSRecord]) -> [NTSRecord] {
-
+    /// - Parameters:
+    ///     - req: The incoming NTS request
+    /// - Returns: A response
+    public func handleRequest(_ req: [NTSRecord]) {
+        // TODO: Break this down. We shdould check:
+        // * Things are in order
     }
 }
