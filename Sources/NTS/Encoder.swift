@@ -8,7 +8,13 @@ public struct NTSEncoder {
 
     /// Write a packet to the given buffer.
     ///
-    /// End of Message **should not** be included, as it'll be included automatically.
+    /// End of Message **should not** be included, as it'll be included automatically. However if it is
+    /// included, data will truncate to prevent invalid structures.
+    ///
+    /// - Parameters:
+    ///     - records: Array of NTSRecords in order
+    ///     - buffer: To write data to
+    /// - Throws when values appear invalid or the buffer cannot be written to
     public static func writePacket(
         _ records: [NTSRecord],
         to buffer: inout ByteBuffer
@@ -119,6 +125,8 @@ public struct NTSEncoder {
         buffer.writeBuffer(&payloadBuffer)
     }
 
+    // Combine the critical value with the type, so it can be written to buffer as a UInt16.
+    // TODO: Is it a good idea to inline this?
     private static func combine_crit(_ crit: Bool, _ type: UInt16) -> UInt16 {
         // The critical field is the left-most bit in the first 16 bits,
         // so by adding 32768 (aka 0x8000) we just flip that bit if it's set.

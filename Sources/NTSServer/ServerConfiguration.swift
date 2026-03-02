@@ -11,12 +11,14 @@ public struct NTSServerConfiguration: Sendable {
 
     /// The TLS ALPN identifier
     ///
-    /// - SeeAlso: https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids
+    /// - SeeAlso:
+    //  [IANA TLS Extension Registry] (https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids)
     private let alpn: String
 
     /// TLS Configuration comprising of the certification chain and private key
     private let tlsConfig: TLSConfiguration
 
+    /// Maximum threads to allocate
     public let maxThreads: Int = 1
 
     /// - Throws: If the TLS certificate configuration is not set or invalids

@@ -21,8 +21,6 @@ public struct NTSParser {
             let critical: Bool = (header.0 & 0x8000) != 0
             let type: UInt16 = header.0 & 0x7FFF
 
-            print("Crit: \(critical) Type: \(type) Len: \(header.1)")
-
             // Stop if we have received an end of message. Malformed messages which
             // have records after this will be dropped.
             if type == 0 {
@@ -38,6 +36,15 @@ public struct NTSParser {
         return records
     }
 
+    /// As we loop through an NTS message, attempt to match each record with a known type.
+    ///
+    /// - Parameters:
+    ///     - crit: The critical flag
+    ///     - tyoe: NTS record type
+    ///     - length: Length in bytes, not including the header
+    ///     - buffer: ByteBuffer to read data from
+    /// - Returns: An ``NTSRecord``, with `.unknownRecordType` type set if the type cannot be identified
+    /// - Throws: If the record cannot be parsed correctly
     private static func match(
         _ crit: Bool,
         _ type: UInt16,

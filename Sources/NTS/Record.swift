@@ -6,7 +6,9 @@
 /// differs is that the length is that only of payload and not of payload with
 /// the header included, and that an additional 1 bit "critical" flag is set.
 /// In our structure, the critical field is the first Boolean of each case.
-// TODO: Critical signal flagging?
+///
+/// - SeeAlso:
+/// [IANA NTS Parameters](https://www.iana.org/assignments/nts/nts.xhtml)
 public enum NTSRecord: Sendable, Hashable {
 
     /// Signal there is no further records
@@ -54,16 +56,12 @@ public enum NTSRecord: Sendable, Hashable {
 ///
 /// Not to be confused with TLS's former extension of the same name, this describes which
 /// NTP version should be used.
-/// - SeeAlso:
-/// [IANA NTS Parameters](https://www.iana.org/assignments/nts/nts.xhtml)
 public enum NTSNPN: UInt16, Sendable, Hashable {
     case NTPv4 = 0
     case NTPv5Draft = 0x8001
 }
 
-/// Error codes`
-/// - SeeAlso:
-/// [IANA NTS Parameters](https://www.iana.org/assignments/nts/nts.xhtml)
+/// Error codes
 public enum NTSError: UInt16, Sendable, Hashable {
     case unrecognizedCriticalRecord = 0
     case badRequest, internalServerError

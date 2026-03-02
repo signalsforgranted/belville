@@ -15,6 +15,8 @@ import Clock
 /// | January 1st, 1970 | 2,208,988,800 | UNIX      |
 /// | January 1st, 1972 | 2,272,060,800 | UTC       |
 ///
+/// ## Sub-second resolution
+///
 /// NTP uses a fractional value (1/2^32) to represent sub-second values, and an unsigned 32bit integer
 /// for whole seconds. When we convert between fractional second and integer based nanoseconds, there
 /// is a tiny amount of precision loss that occurs in the conversion.
@@ -56,10 +58,10 @@ extension Timestamp64 {
 
 }
 
-/// Time32 is used by NTP version 5 to represent root dispersal and delay.
+/// Time32 is used in NTP version 5 to represent root dispersal and delay.
 ///
-/// It comprises of whole seconds in 4 bits, and 28 bits for fractional sub seconds. The maximum possible value is 16
-/// seconds, and the resolution is approximately 3.7 nanoseconds.
+/// It comprises of whole seconds in 4 bits, and 28 bits for fractional sub seconds.
+// The maximum possible value is 16 seconds, and the resolution is approximately 3.7 nanoseconds.
 public struct Time32: Sendable, Equatable {
     public let seconds: UInt8
     public let fraction: UInt32
@@ -86,7 +88,10 @@ public struct Time32: Sendable, Equatable {
     }
 }
 
-/// Short time is used by NTP version 4 to represent root dispersal and delay.
+/// Short time is used in NTP version 4 to represent root dispersal and delay.
+///
+/// Its value comprises of 16 bit unsigned value for seconds, 16 bit value for fractional sub seconds.
+/// The maximum possible value is approximately 18 hours.
 public struct ShortTime: Sendable, Equatable {
     public let seconds: UInt16
     public let fraction: UInt16

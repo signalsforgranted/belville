@@ -1,3 +1,6 @@
+/// NTP Protocol
+///
+/// Between NTP versions 4 and 5, we keep only the first few fields defined as they are shared.
 public protocol NTPPacket: Sendable {
     var leapIndicator: LeapIndicator { get set }
     var version: UInt8 { get set }

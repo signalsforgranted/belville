@@ -56,14 +56,17 @@ public enum NTPExtension: Sendable, Hashable {
     /// Information for clients about which NTP versions are supported by the server.
     case serverInformation(NTPv5ServerInformation)
 
-    // TODO: Correction Extension Field (0xf506)
-    // This is unsupported presently as it's used in managed networks, not on public internet
-
-    // TODO: Reference Timestamp Extension Field (0xf507)
-    // As of NTPv5 draft -07 there is a comment questioning if this field is needed
-
-    // TODO: Monotonic Receive Timestamp Extension Field (0xf508)
-    // Supporting this may be an improvement, but likely not needed
+    // A note on unsupported fields:
+    // Although we support many extensions, there's a few deliberately not supported, including:
+    //
+    // * Correction Extension Field (0xf506)
+    //     This is unsupported presently as it's used in managed networks, not on public internet
+    //
+    // * Reference Timestamp Extension Field (0xf507)
+    //     As of NTPv5 draft -07 there is a comment questioning if this field is needed
+    //
+    // * Monotonic Receive Timestamp Extension Field (0xf508)
+    //     Supporting this may be an improvement, but likely not needed
 
     /// Secondary receive timestamp
     ///
@@ -217,7 +220,7 @@ extension NTPExtension {
 
     // Swift for reasons limits case enum types to either have the `rawValue`
     // accessible, or you can have attribute values - you can't have both. One
-    // way around it is this - create a mapping of types to a value, in this
+    // way around it is this trick by create a mapping of types to a value, in this
     // case, the extension ID. It's not good code because if one of the three
     // separate `switch()` blocks is incomplete/inconsistent, things can break.
 
