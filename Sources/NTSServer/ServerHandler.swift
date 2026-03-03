@@ -23,17 +23,15 @@ internal final class NTSServerHandler: ChannelInboundHandler, Sendable {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
         self.logger.trace("Received request from \(request.remoteAddress)")
+        let parsedRequest: [NTSRecord]
         do {
-            var parsedRequest = try NTSParser.parse(request.data)
+            parsedRequest = try NTSParser.parse(request.data)
         } catch let error {
             // TODO: Add metrics when this happens
             self.logger.warning("Unable to parse incoming request! - \(error)")
             return
         }
-        guard let response = self.processor.handleRequest(parsedRequest) else {
-            self.logger.warning("Invalid request, skipping...")
-            return
-        }
+        let response = self.processor.handleRequest(parsedRequest)
 
         var responseBuffer = context.channel.allocator.buffer(capacity: 1024)
         do {
@@ -44,10 +42,10 @@ internal final class NTSServerHandler: ChannelInboundHandler, Sendable {
         }
 
         self.logger.trace("Sending response to \(request.remoteAddress)")
-            .writeAndFlush(
-                wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: responseBuffer)),
-                promise: nil
-            )
+        context.writeAndFlush(
+            wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: responseBuffer)),
+            promise: nil
+        )
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: any Error) {
