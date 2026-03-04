@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
+        .library(name: "NTSClient", targets: ["NTSClient"]),
         .library(name: "NTSServer", targets: ["NTSServer"]),
         .library(name: "Sync", targets: ["Sync"]),
         .executable(name: "arnold", targets: ["arnold"]),
@@ -62,6 +63,15 @@ let package = Package(
             name: "NTS",
             dependencies: [
                 .product(name: "NIOCore", package: "swift-nio")
+            ]
+        ),
+        .target(
+            name: "NTSClient",
+            dependencies: [
+                .target(name: "NTS"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
+                .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .target(
@@ -116,6 +126,14 @@ let package = Package(
         .testTarget(
             name: "NTSTests",
             dependencies: ["NTS"]
+        ),
+        .testTarget(
+            name: "NTSServerTests",
+            dependencies: [
+                .target(name: "NTS"),
+                .target(name: "NTSServer"),
+                .product(name: "NIOEmbedded", package: "swift-nio"),
+            ]
         ),
         .testTarget(
             name: "SyncTests",
