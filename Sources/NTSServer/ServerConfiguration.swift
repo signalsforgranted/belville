@@ -23,17 +23,33 @@ public struct NTSServerConfiguration: Sendable {
 
     /// - Throws: If the TLS certificate configuration is not set or invalids
     public init(config: ConfigReader) throws {
-        self.host = config.string(forKey: "host", default: "::")
+        self.host = config.string(forKey: "host", default: "[::]")
         self.port = config.int(forKey: "port", default: 4460)
         self.alpn = config.string(forKey: "alpn", default: "ntske/1")
 
         let certChain = try config.requiredString(forKey: "cert_file")
         let priKey = try config.requiredString(forKey: "key_file")
 
-        self.tlsConfig = TLSConfiguration.makeServerConfiguration(
+        var tlsConfig = TLSConfiguration.makeServerConfiguration(
             certificateChain: try NIOSSLCertificate.fromPEMFile(certChain).map { .certificate($0) },
             privateKey: try .privateKey(.init(file: priKey, format: .pem))
         )
+
+        // Set some basic parameters to comply with RFC 8915, RFC 7525, etc.
+        tlsConfig.minimumTLSVersion = .tlsv13
+        tlsConfig.applicationProtocols = [self.alpn]
+
+        self.tlsConfig = tlsConfig
+    }
+
+    /// Helper initialiser when TLS configuration needs to be changed from default
+    /// 
+    /// This is useful for testing and non-standard setups.
+    public init(config: ConfigReader, tlsConfig: TLSConfiguration) {
+        self.host = config.string(forKey: "host", default: "[::]")
+        self.port = config.int(forKey: "port", default: 4460)
+        self.alpn = config.string(forKey: "alpn", default: "ntske/1")
+        self.tlsConfig = tlsConfig
     }
 
 }
