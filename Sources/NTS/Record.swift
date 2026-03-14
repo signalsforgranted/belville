@@ -75,3 +75,14 @@ public enum AEADNegotiationAlgorithm: UInt16, Sendable, Hashable {
     case AEAD_AES_SIV_CMAC_384 = 16
     case AEAD_AES_SIV_CMAC_512 = 17
 }
+
+public typealias NTSMessage = [NTSRecord]
+
+extension NTSMessage {
+    /// A very primitive request
+    public static let `defaultRequest`: NTSMessage = [
+        .ntsNPN(true, [.NTPv4]),
+        .aeadAlgorithmNegotiation(false, [.AEAD_AES_SIV_CMAC_256]),
+        .endOfMessage
+    ]
+}
