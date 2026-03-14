@@ -12,7 +12,6 @@ import Testing
     let configProvider = MutableInMemoryProvider(initialValues: [
         "host": "[::]",
         "port": 4460
-
     ])
 
     // This certificate and key pair were generated with the following:
@@ -41,12 +40,27 @@ import Testing
     """.utf8
 
     let config = ConfigReader(provider: configProvider)
-    let serverConfig = try NTSServerConfiguration(config: config)
-    var tlsConfig = TLSConfiguration.makeServerConfiguration(
-        certificateChain: [
-            .certificate(NIOSSLCertificate(bytes: .init(serverCert), format: .pem))
-        ],
-        privateKey: NIOSSLPrivateKeySource)
+    var tlsConfig = try TLSConfiguration.makeServerConfiguration(
+        certificateChain: [.certificate(NIOSSLCertificate(bytes: .init(serverCert), format: .pem))],
+        privateKey: .privateKey(NIOSSLPrivateKey(bytes: .init(serverKey), format: .pem)))
     tlsConfig.minimumTLSVersion = .tlsv13
     tlsConfig.applicationProtocols = ["ntske/1"]
+    let serverConfig = NTSServerConfiguration(config: config, tlsConfig: tlsConfig)
+    let channel = EmbeddedChannel()
+    var logger = Logger(label: "NTSServerHandlerTests")
+    logger.logLevel = .critical
+    
+    try channel.pipeline.addHandler(NTSServerHandler(config: serverConfig, logger: logger)).wait()
+    var buffer = channel.allocator.buffer(capacity: 1024)
+    try NTSEncoder.writePacket(.defaultRequest, to: &buffer)
+
+    let socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
+    let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
+    try channel.writeInbound(envelope)
+
+    let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
+    let parsedOutput = try NTSParser.parse(output!.data)
+    #expect(parsedOutput[-1] != .endOfMessage)
+    _ = try? channel.finish()
 }
+ 
