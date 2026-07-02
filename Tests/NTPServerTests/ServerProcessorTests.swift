@@ -26,7 +26,7 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     return t
 }
 
-@Test func testRequestChecks() throws {
+@Test func testNTPRequestChecks() throws {
     let req = NTPv5Packet.default
     let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
     let tests: [NTPv5Packet] = [

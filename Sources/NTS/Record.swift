@@ -83,6 +83,6 @@ extension NTSMessage {
     public static let `defaultRequest`: NTSMessage = [
         .ntsNPN(true, [.NTPv4]),
         .aeadAlgorithmNegotiation(false, [.AEAD_AES_SIV_CMAC_256]),
-        .endOfMessage
+        .endOfMessage,
     ]
 }

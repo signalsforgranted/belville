@@ -43,7 +43,7 @@ public struct NTSServerConfiguration: Sendable {
     }
 
     /// Helper initialiser when TLS configuration needs to be changed from default
-    /// 
+    ///
     /// This is useful for testing and non-standard setups.
     public init(config: ConfigReader, tlsConfig: TLSConfiguration) {
         self.host = config.string(forKey: "host", default: "[::]")
