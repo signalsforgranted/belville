@@ -84,7 +84,10 @@ let package = Package(
             ]
         ),
         .target(
-            name: "Sync"
+            name: "Sync",
+            dependencies: [
+                .target(name: "NTP")
+            ]
         ),
         .executableTarget(
             name: "arnold",
