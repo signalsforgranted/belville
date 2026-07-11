@@ -2,8 +2,37 @@ import Testing
 
 @testable import Sync
 
-@Test func matrixMultiply() throws {
+@Test func matrixEntry() {
+    let matrix = Matrix([[1.0, 2.0], [3.0, 4.0]])
+    #expect(matrix.entry(0, 1) == 2.0)
+}
+
+@Test func matrixMultiply() {
     let a = Matrix([[1.0, 2.0], [3.0, 4.0]])
     let b = Matrix([[5.0, 6.0], [7.0, 8.0]])
     #expect(a * b == Matrix([[19.0, 22.0], [43.0, 50.0]]))
+}
+
+@Test func matrixAdd() {
+    let a = Matrix([[1, 0], [0, 1]])
+    let b = Matrix([[0, -1], [-1, 0]])
+    #expect(a + b == Matrix([[1, -1], [-1, 1]]))
+}
+
+@Test func matrixSubtract() {
+    let a = Matrix([[1, 0], [0, 1]])
+    let b = Matrix([[0, 1], [1, 0]])
+    #expect(a - b == Matrix([[1, -1], [-1, 1]]))
+}
+
+@Test func vectorAdd() {
+    let a = Vector<2>([1, 0])
+    let b = Vector<2>([0, -1])
+    #expect(a + b == Vector<2>([1, -1]))
+}
+
+@Test func vectorSubtract() {
+    let a = Vector<2>([1, 0])
+    let b = Vector<2>([0, 1])
+    #expect(a - b == Vector<2>([1, -1]))
 }

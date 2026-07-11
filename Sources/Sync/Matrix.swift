@@ -17,6 +17,19 @@ public struct Matrix<let N: Int, let M: Int> {
         return result
     }
 
+    /// Return a specific element within the matrix
+    func entry(_ i: Int, _ j: Int) -> Double {
+        data[i][j]
+    }
+
+    static func + (left: Matrix, right: Matrix) -> Matrix {
+        .build { i, j in left.data[i][j] + right.data[i][j] }
+    }
+
+    static func - (left: Matrix, right: Matrix) -> Matrix {
+        .build { i, j in left.data[i][j] - right.data[i][j] }
+    }
+
 }
 
 public func * <let N: Int, let K: Int, let M: Int>(left: Matrix<N, K>, right: Matrix<K, M>) -> Matrix<N, M> {
@@ -38,5 +51,16 @@ extension Matrix: Equatable {
             }
         }
         return true
+    }
+}
+
+public typealias Vector<let N: Int> = Matrix<N, 1>
+
+extension Matrix where M == 1 {
+    init(_ elements: InlineArray<N, Double>) {
+        self.init(InlineArray(repeating: InlineArray(repeating: 0.0)))
+        for i in 0..<N {
+            data[i][0] = elements[i]
+        }
     }
 }
