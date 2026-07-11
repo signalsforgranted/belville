@@ -1,39 +1,42 @@
 /// Handle all matrix mathematics.
 ///
-struct Matrix {
-    let rows: Int
-    let cols: Int
-    private var data: [[Double]]
+public struct Matrix<let N: Int, let M: Int> {
+    var data: InlineArray<N, InlineArray<M, Double>>
 
-    init(_ matrix: [[Double]]) {
-        precondition(
-            !matrix.isEmpty && matrix.allSatisfy { $0.count == matrix[0].count },
-            "Matrix must not be empty and have equal rows to columns"
-        )
-        self.rows = matrix.count
-        self.cols = matrix[0].count
-        self.data = matrix
+    init(_ matrix: InlineArray<N, InlineArray<M, Double>>) {
+        data = matrix
     }
 
-    static func == (left: Matrix, right: Matrix) -> Bool {
-        left.rows == right.rows && left.cols == right.cols && left.data == right.data
-    }
-
-    /// Multiply two matrices together
-    ///
-    static func * (left: Matrix, right: Matrix) -> Matrix {
-        precondition(left.rows == right.cols, "Both dimensions must match")
-        var result: [[Double]] = Array(repeating: Array(repeating: 0, count: right.cols), count: left.rows)
-        for i: Int in 0..<left.rows {
-            for k: Int in 0..<left.cols {
-                let sum: Double = left.data[i][k]
-                guard sum != 0 else { continue }
-                for j: Int in 0..<right.cols {
-                    result[i][j] += sum * right.data[k][j]
-                }
+    static func build(_ element: (_ i: Int, _ j: Int) -> Double) -> Matrix {
+        var result = Matrix(InlineArray(repeating: InlineArray(repeating: 0.0)))
+        for i: Int in 0..<N {
+            for j: Int in 0..<M {
+                result.data[i][j] = element(i, j)
             }
         }
-        return Matrix(result)
+        return result
     }
 
+}
+
+public func * <let N: Int, let K: Int, let M: Int>(left: Matrix<N, K>, right: Matrix<K, M>) -> Matrix<N, M> {
+    .build { i, j in
+        var sum = 0.0
+        for k in 0..<K {
+            sum += left.data[i][k] * right.data[k][j]
+        }
+        return sum
+    }
+}
+
+extension Matrix: Equatable {
+    public static func == (left: Matrix, right: Matrix) -> Bool {
+        // Because `InlineArray` doesn't conform to Equatable
+        for i in 0..<N {
+            for j in 0..<M where left.data[i][j] != right.data[i][j] {
+                return false
+            }
+        }
+        return true
+    }
 }
