@@ -22,6 +22,11 @@ public struct Matrix<let N: Int, let M: Int> {
         data[i][j]
     }
 
+    /// Perform a row-major order transposition
+    func transpose() -> Matrix<M, N> {
+        .build { i, j in data[j][i] }
+    }
+
     static func + (left: Matrix, right: Matrix) -> Matrix {
         .build { i, j in left.data[i][j] + right.data[i][j] }
     }

@@ -7,6 +7,13 @@ import Testing
     #expect(matrix.entry(0, 1) == 2.0)
 }
 
+@Test func matrixTranspose() {
+    let a = Matrix([[1, 1], [0, 1]])
+    let b = Matrix([[1, 0], [1, 1]])
+    #expect(a.transpose() == b)
+    #expect(b.transpose() == a)
+}
+
 @Test func matrixMultiply() {
     let a = Matrix([[1.0, 2.0], [3.0, 4.0]])
     let b = Matrix([[5.0, 6.0], [7.0, 8.0]])

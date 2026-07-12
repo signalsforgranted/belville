@@ -17,6 +17,7 @@ import Testing
     // Due to the fraction loss, the number is slightly... out.
     #expect(gotNtp == 17_072_852_848_556_718_994)
 
+    #expect(got.ntpSeconds() == 3_975_083_317)
 }
 
 @Test func testTime32() {

@@ -44,6 +44,11 @@ extension Timestamp64 {
         )
     }
 
+    /// Whole NTP seconds
+    public func ntpSeconds() -> UInt64 {
+        (self >> 32)
+    }
+
     /// Convert a TimeSpec into an Timestamp64
     ///
     /// - Parameters:
