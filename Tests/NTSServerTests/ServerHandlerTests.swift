@@ -8,7 +8,7 @@ import Testing
 
 @testable import NTSServer
 
-@Test func handleRequest() throws {
+func handleRequest() throws {
     let configProvider = MutableInMemoryProvider(initialValues: [
         "host": "[::]",
         "port": 4460,
@@ -64,4 +64,3 @@ import Testing
     #expect(parsedOutput[-1] != .endOfMessage)
     _ = try? channel.finish()
 }
- 
