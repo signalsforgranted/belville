@@ -48,3 +48,9 @@ import Testing
     let a = Vector([1, 0, 3, 2])
     #expect(a.entry(2) == 3)
 }
+
+@Test func matrixDeterminant() {
+    let a = Matrix([[1,2],[2,1]])
+    let b: Double = -3.0
+    #expect(a.determinant() == b)
+}

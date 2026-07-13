@@ -79,3 +79,11 @@ extension Matrix where M == 1 {
         data[i][0]
     }
 }
+
+extension Matrix where N == 2, M == 2 {
+
+    /// Calculate the determinant of the matrix.
+    func determinant() -> Double {
+        data[0][0] * data[1][1] - data[0][1] * data[1][0]
+    }
+}
