@@ -43,3 +43,8 @@ import Testing
     let b = Vector<2>([0, 1])
     #expect(a - b == Vector<2>([1, -1]))
 }
+
+@Test func vectorEntry() {
+    let a = Vector([1, 0, 3, 2])
+    #expect(a.entry(2) == 3)
+}

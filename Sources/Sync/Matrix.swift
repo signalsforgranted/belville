@@ -27,16 +27,20 @@ public struct Matrix<let N: Int, let M: Int> {
         .build { i, j in data[j][i] }
     }
 
+    /// Add the values of two matricies together.
     static func + (left: Matrix, right: Matrix) -> Matrix {
         .build { i, j in left.data[i][j] + right.data[i][j] }
     }
 
+    /// Subtract the values of two matricies together.
     static func - (left: Matrix, right: Matrix) -> Matrix {
         .build { i, j in left.data[i][j] - right.data[i][j] }
     }
 
 }
 
+/// Multiply two matricies together.
+/// - Returns: a Matrix product
 public func * <let N: Int, let K: Int, let M: Int>(left: Matrix<N, K>, right: Matrix<K, M>) -> Matrix<N, M> {
     .build { i, j in
         var sum = 0.0
@@ -47,9 +51,10 @@ public func * <let N: Int, let K: Int, let M: Int>(left: Matrix<N, K>, right: Ma
     }
 }
 
+/// Perform equality checking by doing it manually because ``InlineArray`` does
+/// not conform to ``Equatable``.
 extension Matrix: Equatable {
     public static func == (left: Matrix, right: Matrix) -> Bool {
-        // Because `InlineArray` doesn't conform to Equatable
         for i in 0..<N {
             for j in 0..<M where left.data[i][j] != right.data[i][j] {
                 return false
@@ -67,5 +72,10 @@ extension Matrix where M == 1 {
         for i in 0..<N {
             data[i][0] = elements[i]
         }
+    }
+
+    /// Return a specific element from the vector
+    public func entry(_ i: Int) -> Double {
+        data[i][0]
     }
 }
