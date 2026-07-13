@@ -50,7 +50,7 @@ import Testing
 }
 
 @Test func matrixDeterminant() {
-    let a = Matrix([[1,2],[2,1]])
+    let a = Matrix([[1, 2], [2, 1]])
     let b: Double = -3.0
     #expect(a.determinant() == b)
 }

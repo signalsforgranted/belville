@@ -119,6 +119,30 @@ public struct ShortTime: Sendable, Equatable {
     }
 }
 
+/// Represents a duration of time between two NTP ``Timestamp64`` times.
+public typealias NTPDuration = Int64
+
+extension NTPDuration {
+
+    public static func + (left: NTPDuration, right: NTPDuration) -> NTPDuration {
+        NTPDuration(left.saturatingAdd(right))
+    }
+
+    private func saturatingAdd(_ value: Int64) -> Int64 {
+        let (result, overflow) = addingReportingOverflow(value)
+        return overflow ? (self > 0 ? .max : .min) : result
+    }
+
+    private func saturatingSubtract(_ value: Int64) -> Int64 {
+        let (result, overflow) = subtractingReportingOverflow(value)
+        return overflow ? (self > 0 ? .max : .min) : result
+    }
+
+    public func toSeconds() -> Double {
+        Double(self) / Double(Int32.max)
+    }
+}
+
 public protocol NTPTimeError: Error, Equatable {}
 
 public enum NTPTimeErrors: Sendable {

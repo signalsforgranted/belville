@@ -64,6 +64,7 @@ extension Matrix: Equatable {
     }
 }
 
+// MARK: - Vector
 public typealias Vector<let N: Int> = Matrix<N, 1>
 
 extension Matrix where M == 1 {
