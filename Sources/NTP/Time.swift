@@ -120,26 +120,59 @@ public struct ShortTime: Sendable, Equatable {
 }
 
 /// Represents a duration of time between two NTP ``Timestamp64`` times.
-public typealias NTPDuration = Int64
+public struct NTPDuration: Equatable, Comparable, Sendable {
+
+    var rawValue: Int64
+
+    init(_ rawValue: Int64) {
+        self.rawValue = rawValue
+    }
+
+    public static let zero = NTPDuration(0)
+    public static let max = NTPDuration(.max)
+
+    public init(seconds: Double) {
+        precondition(!(seconds.isInfinite || seconds.isNaN))
+        let whole = seconds.rounded(.down)
+        let fraction = seconds - whole
+        // TODO: This could be more succint?
+        if let whole32Int = Int32(exactly: whole) {
+            let fractionBits = Int64((fraction * Double(UInt32.max)).rounded(.towardZero))
+            self.rawValue = (Int64(whole32Int) << 32) | fractionBits
+        } else if whole < Double(Int32.min) {
+            self.rawValue = .min
+        } else {
+            self.rawValue = .max
+        }
+    }
+}
 
 extension NTPDuration {
 
+    public static func < (left: NTPDuration, right: NTPDuration) -> Bool {
+        left.rawValue < right.rawValue
+    }
+
     public static func + (left: NTPDuration, right: NTPDuration) -> NTPDuration {
-        NTPDuration(left.saturatingAdd(right))
+        NTPDuration(left.saturatingAdd(right.rawValue))
+    }
+
+    public static func - (left: NTPDuration, right: NTPDuration) -> NTPDuration {
+        NTPDuration(left.saturatingSubtract(right.rawValue))
     }
 
     private func saturatingAdd(_ value: Int64) -> Int64 {
-        let (result, overflow) = addingReportingOverflow(value)
-        return overflow ? (self > 0 ? .max : .min) : result
+        let (result, overflow) = self.rawValue.addingReportingOverflow(value)
+        return overflow ? (self.rawValue > 0 ? .max : .min) : result
     }
 
     private func saturatingSubtract(_ value: Int64) -> Int64 {
-        let (result, overflow) = subtractingReportingOverflow(value)
-        return overflow ? (self > 0 ? .max : .min) : result
+        let (result, overflow) = self.rawValue.subtractingReportingOverflow(value)
+        return overflow ? (self.rawValue > 0 ? .max : .min) : result
     }
 
     public func toSeconds() -> Double {
-        Double(self) / Double(Int32.max)
+        Double(self.rawValue) / Double(UInt32.max)
     }
 }
 

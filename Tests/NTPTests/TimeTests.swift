@@ -41,3 +41,43 @@ import Testing
     #expect(got.fraction == 1)
     #expect(got.toUInt32() == shortTime)
 }
+
+@Test func durationAdditionWithinRange() {
+    let a = NTPDuration(5)
+    let b = NTPDuration(2)
+    #expect(a + b == NTPDuration(7))
+    #expect(b < a)
+}
+
+@Test func durationToSeconds() {
+    let a = NTPDuration(seconds: 5.0)
+    #expect(a.toSeconds() == 5.0)
+}
+
+@Test func durationAdditionSaturatesAtUpperBound() {
+    let a = NTPDuration((.max - 1))
+    let b = NTPDuration(2)
+
+    #expect(a + b == .max)
+}
+
+@Test func durationAdditionSaturatesAtLowerBound() {
+    let a = NTPDuration(.min + 1)
+    let b = NTPDuration(-2)
+
+    #expect(a + b == NTPDuration(.min))
+}
+
+@Test func durationSubtractionSaturatesAtLowerBound() {
+    let a = NTPDuration(.min + 1)
+    let b = NTPDuration(2)
+
+    #expect(a - b == NTPDuration(.min))
+}
+
+@Test func durationSubtractionSaturatesAtUpperBound() {
+    let a = NTPDuration(.max - 1)
+    let b = NTPDuration(-2)
+
+    #expect(a - b == .max)
+}

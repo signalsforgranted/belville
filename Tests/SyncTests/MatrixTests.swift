@@ -54,3 +54,9 @@ import Testing
     let b: Double = -3.0
     #expect(a.determinant() == b)
 }
+
+@Test func matrixInverse() {
+    let a = Matrix([[1, 1], [1, 2]])
+    let b = a.inverse()
+    #expect(a * b == Matrix<2, 2>.unit)
+}
