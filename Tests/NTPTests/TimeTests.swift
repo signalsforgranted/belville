@@ -50,8 +50,9 @@ import Testing
 }
 
 @Test func durationToSeconds() {
-    let a = NTPDuration(seconds: 5.0)
-    #expect(a.toSeconds() == 5.0)
+    let a = NTPDuration(seconds: 3.14)
+    #expect(abs((a.toSeconds() - 3.14)) < 1e-9)
+    #expect(NTPDuration.zero.toSeconds() == 0.0)
 }
 
 @Test func durationAdditionSaturatesAtUpperBound() {
