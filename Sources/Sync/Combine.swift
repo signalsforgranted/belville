@@ -1,0 +1,94 @@
+import NTP
+
+/// A representation of a source at a given point of measurement.
+struct SourceSnapshot: Equatable {
+    var index: ClockId
+    var state: KalmanState
+    var wander: Double
+    var delay: Double
+
+    // When set to `nil`, for regular sources`
+    var period: Double?
+
+    var sourceUncertainty: NTPDuration
+    var sourceDelay: NTPDuration
+    var leapIndicator: LeapIndicatorStatus
+    var lastUpdate: Timestamp64
+
+    var offset: Double { state.offset }
+    var offsetUncertainty: Double { state.offsetVariance.squareRoot() }
+}
+
+struct Combine {
+    var estimate: KalmanState
+    var sources: [ClockId]
+    var delay: NTPDuration
+    var leapIndicator: LeapIndicator?
+}
+
+/// Majority vote on the leap second indicator across selected sources.
+/// A leap mode wins only if at least half of the non-unknown sources
+/// agree; otherwise we return nil.
+func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
+    var votesNormal = 0
+    var votesAddSecond = 0
+    var voteSubtractSecond = 0
+    var votesUnknown = 0
+    for snapshot in selection {
+        switch snapshot.leapIndicator {
+        case .normal: votesNormal += 1
+        case .addSecond: votesAddSecond += 1
+        case .subtractSecond: voteSubtractSecond += 1
+        case .unknown: votesUnknown += 1
+        }
+    }
+
+    let decided = selection.count - votesUnknown
+    if votesNormal * 2 > decided {
+        return .normal
+    } else if votesAddSecond * 2 > decided {
+        return .addSecond
+    } else if voteSubtractSecond * 2 > decided {
+        return .subtractSecond
+    }
+    return nil
+}
+
+/// Combine all snapshots into a single estimate, or return nil.
+///
+/// - Parameters:
+///   - selection: List of snapshotted sources
+///   - config: A ``SyncConfig``
+/// - Returns:
+func combine(selection: [SourceSnapshot], config: SyncConfig) -> Combine? {
+    guard let first = selection.first else { return nil }
+
+    func adjustDispersion(_ snapshot: SourceSnapshot) -> KalmanState {
+        config.ignoreServerDispersion
+            ? snapshot.state
+            : snapshot.state.addServerDispersion(
+                snapshot.sourceUncertainty.toSeconds()
+            )
+    }
+
+    var estimate = adjustDispersion(first)
+    var usedSources: [(id: ClockId, determinant: Double)] =
+        [(first.index, estimate.uncertainty.determinant())]
+
+    for snapshot in selection.dropFirst() {
+        let sourceEstimate = adjustDispersion(snapshot)
+        usedSources.append((snapshot.index, sourceEstimate.uncertainty.determinant()))
+        estimate = estimate.merging(with: sourceEstimate)
+    }
+    usedSources.sort { $0.determinant < $1.determinant }
+    let minDelay =
+        selection
+        .map { NTPDuration(seconds: $0.delay) + $0.sourceDelay }
+        .min() ?? (NTPDuration(seconds: first.delay) + first.sourceDelay)
+    return Combine(
+        estimate: estimate,
+        sources: usedSources.map(\.id),
+        delay: minDelay,
+        leapIndicator: voteLeap(selection)
+    )
+}

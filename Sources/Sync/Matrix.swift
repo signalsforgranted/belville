@@ -94,7 +94,7 @@ extension Matrix where N == 2, M == 2 {
             [d * data[1][1], -d * data[0][1]],
             [-d * data[1][0], d * data[0][0]],
         ])
-}
+    }
 }
 
 extension Matrix where N == M {
