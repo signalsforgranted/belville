@@ -1,3 +1,14 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
 /// NTS record structures are used in the NTS-KE (Key Establishment) protocol.
 ///
 /// These are used by both the client wishing to synchronise time in a secure

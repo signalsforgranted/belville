@@ -1,3 +1,14 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
 /// NTP Protocol
 ///
 /// Between NTP versions 4 and 5, we keep only the first few fields defined as they are shared.
