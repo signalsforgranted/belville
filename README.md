@@ -1,10 +1,8 @@
 # Belville
 
-This project aims to support NTP version 5 (currently in active development), but also support other capabilities such as NTS or other future time protocols. Full support for older versions of NTP may also happen if required but is not a priority.
+Belville aims to support NTP version 5 (currently in active development), but also support other capabilities such as NTS or other future time protocols. Full support for older versions of NTP may also happen if required but is not a priority.
 
-This project aims to be aligned with other SwiftNIO and Swift Server projects, using much of the same approaches and practices.
-
-The project is named after Ruth Belville, otherwise known as the Greenwich Time Lady, who synchronised her pocket watch from the Greenwich Observatory and synchronized other people's clocks as a service.
+This project is named after Ruth Belville, otherwise known as the Greenwich Time Lady, who synchronised her pocket watch from the Greenwich Observatory and synchronized other people's clocks as a service.
 
 ## Testing and Development
 
@@ -37,3 +35,5 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 Where indicated portions of the code are extracted from the [swift-ntp](https://github.com/apple/swift-ntp) project and are Copyright Apple Inc. and the SwiftNIO project authors, also licensed under the Apache License, Version 2.0.
+
+Where indicated parts of this code are translations from the [ntpd-rs](https://github.com/pendulum-project/ntpd-rs/) project and are copyright Trifecta Tech Foundation, Tweede Golf, and Contributors, also licensed under the Apache License Version 2.0 and MIT License.
