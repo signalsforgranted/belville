@@ -26,7 +26,7 @@ public struct NTPServerProcessor: Sendable {
         // Extension values
         // TODO: set these based on configuration
         self.serverInformationExt = .ntpV5
-        self.draftVersionExt = "draft-ietf-ntp-ntpv5-07"
+        self.draftVersionExt = "draft-ietf-ntp-ntpv5-09"
     }
 }
 
