@@ -12,8 +12,39 @@
 import NTP
 import Synchronization
 
+/// Required for `exp()`, and to avoid Foundation.
+#if os(macOS)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#else
+#error("Unsupported platform!")
+#endif
+
 /// Square two numbers together. This wrapper function is just to make the intent in context a little more clearer.
 func sqr(_ x: Double) -> Double { x * x }
+
+/// Approximation of 1 minus the chi-squared CDF with 1 degree of freedom.
+func chi1(_ chi: Double) -> Double {
+    let p = 0.3275911
+    let a1 = 0.254829592
+    let a2 = -0.284496736
+    let a3 = 1.421413741
+    let a4 = -1.453152027
+    let a5 = 1.061405429
+
+    let x = (chi / 2).squareRoot()
+    let t = 1 / (1 + p * x)
+    return (a1 * t + a2 * t * t + a3 * t * t * t + a4 * t * t * t * t + a5 * t * t * t * t * t)
+        * exp(-(x * x))
+}
+
+struct MeasurementStats {
+    var observeProbability: Double
+    var weight: Double
+}
 
 /// A unique identifier for each source, which may be removed and then re-spawned on the same address,
 struct ClockId: Hashable {
@@ -75,7 +106,7 @@ struct KalmanState: Equatable {
             state: update * state,
             uncertainty: update * uncertainty * update.transpose() + processNoise,
             time: time
-        )
+        ).correctPeriodicity(period)
     }
 
     /// Inflate the offset uncertainty to account for a server's advertised root dispersion.
@@ -87,14 +118,36 @@ struct KalmanState: Equatable {
         )
     }
 
-    // These values are all computed and used throughout other components.
+    public func absorbing(
+        measurement: Matrix<1, 2>,
+        value: Vector<1>,
+        noise: Matrix<1, 1>,
+        period: Double?,
+        periodCorrection: (Vector<1>, Vector<1>, Double?) -> Vector<1>
+    ) -> (KalmanState, MeasurementStats) {
+        let prediction = measurement * state
+        let correctedValue = periodCorrection(value, prediction, period)
+        let difference = correctedValue - prediction
+        let differenceCovariance = (measurement * uncertainty) * measurement.transpose() + noise
+        let differenceCovarianceInverse = differenceCovariance.inverse()
+        let updateStrength = (uncertainty * measurement.transpose()) * differenceCovarianceInverse
 
-    public var offset: Double { state.entry(0) }
-    public var offsetVariance: Double { uncertainty.entry(0, 0) }
+        let observeProbability = chi1(difference.inner(differenceCovarianceInverse * difference))
+        // 1 - x here because the weight should shrink as measurement noise
+        // dominates the innovation covariance.
+        let weight = 1.0 - noise.determinant() / differenceCovariance.determinant()
+
+        let updated = KalmanState(
+            state: state + updateStrength * difference,
+            uncertainty: ((Matrix<2, 2>.unit - updateStrength * measurement) * uncertainty).symmetrize(),
+            time: time
+        ).correctPeriodicity(period)
+
+        return (updated, MeasurementStats(observeProbability: observeProbability, weight: weight))
+    }
 
     func merging(with other: KalmanState) -> KalmanState {
-        // TODO check time == other.time, throw exception
-
+        assert(time == other.time, "Can't merge filter states where time differs!")
         let mixer: Matrix<2, 2> = (uncertainty + other.uncertainty).inverse()
         return KalmanState(
             state: state + uncertainty * mixer * (other.state - state),
@@ -103,9 +156,32 @@ struct KalmanState: Equatable {
         )
     }
 
-}
+    /// Apply frequency correction
+    func processFrequencySteering(
+        to time: Timestamp64,
+        steer: Double,
+        wander: Double,
+        period: Double?
+    ) -> KalmanState {
+        var result = progressTime(to: time, wander: wander, period: period)
+        result.state = result.state - Vector([0.0, steer])
+        return result
+    }
 
-public struct MeasurementStats {
-    var observeProbability: Double
-    var weight: Double
+    /// Applies an instantaneous offset step (e.g. after the clock itself
+    /// was stepped by `steer` seconds).
+    public func processingOffsetSteering(_ steer: Double, period: Double?) -> KalmanState {
+        KalmanState(
+            state: state - Vector<2>([steer, 0.0]),
+            uncertainty: uncertainty,
+            time: time + NTPDuration(seconds: steer)
+        ).correctPeriodicity(period)
+    }
+
+    // These values are all computed and used throughout other components.
+    public var offset: Double { state.entry(0) }
+    public var offsetVariance: Double { uncertainty.entry(0, 0) }
+    public var frequency: Double { state.entry(1) }
+    public var frequencyVariance: Double { uncertainty.entry(1, 1) }
+
 }

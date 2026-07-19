@@ -72,6 +72,9 @@ extension Timestamp64 {
         return seconds << 32 | fraction_sec
     }
 
+    public static func + (left: Timestamp64, right: NTPDuration) -> Timestamp64 {
+        Timestamp64(left &+ UInt64(bitPattern: right.rawValue))
+    }
 }
 
 /// Time32 is used in NTP version 5 to represent root dispersal and delay.
@@ -131,6 +134,9 @@ public struct ShortTime: Sendable, Equatable {
 }
 
 /// Represents a duration of time between two NTP ``Timestamp64`` times.
+///
+/// This type is not used on the wire, but is instead used when performing
+/// synchronisation functions.
 public struct NTPDuration: Equatable, Comparable, Sendable {
 
     var rawValue: Int64

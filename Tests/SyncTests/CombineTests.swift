@@ -37,12 +37,30 @@ func snapshot(
     )
 }
 
+private func snapshot(leap: LeapIndicatorStatus) -> SourceSnapshot {
+    SourceSnapshot(
+        index: ClockId(0),
+        state: KalmanState(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            time: Timestamp64(0)
+        ),
+        wander: 0,
+        delay: 0,
+        period: nil,
+        sourceUncertainty: .zero,
+        sourceDelay: .zero,
+        leapIndicator: leap,
+        lastUpdate: Timestamp64(0)
+    )
+}
+
 @Test func emptyCombine() {
     let syncConfig = SyncConfig()
     #expect(combine(selection: [], config: syncConfig) == nil)
 }
 
-func singleCombine() {
+@Test func singleCombine() {
     let selected = [
         snapshot(
             state: Vector<2>([0, 0]),
@@ -55,4 +73,143 @@ func singleCombine() {
     let result = combine(selection: selected, config: syncConfig)
     #expect(abs(result!.estimate.offsetVariance - 2e-6) < 1e-12)
 
+}
+
+// TODO: Enable testing once ``SyncConfig`` has patterns to permit updating of
+// configuration values, presently all are `let`.
+func multiple() {
+    let selected = [
+        snapshot(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3
+        ),
+        snapshot(
+            state: Vector<2>([1e-3, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3
+        ),
+    ]
+
+    let syncConfig = SyncConfig()
+    var result = combine(selection: selected, config: syncConfig)!
+    #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
+    #expect(abs(result.estimate.frequency) < 1e-8)
+    #expect(abs(result.estimate.offsetVariance - 1e-6) < 1e-12)
+    #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
+
+    //syncConfig.ignoreServerDispersion = true
+    result = combine(selection: selected, config: syncConfig)!
+    #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
+    #expect(abs(result.estimate.frequency) < 1e-8)
+    #expect(abs(result.estimate.offsetVariance - 5e-7) < 1e-12)
+    #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
+}
+
+@Test func sortOrder() {
+    let syncConfig = SyncConfig()
+
+    var selected = [
+        snapshot(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(0)
+        ),
+        snapshot(
+            state: Vector<2>([1e-3, 0]),
+            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(1)
+        ),
+    ]
+    var result = combine(selection: selected, config: syncConfig)!
+    #expect(result.sources == [ClockId(0), ClockId(1)])
+
+    selected = [
+        snapshot(
+            state: Vector<2>([1e-3, 0]),
+            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(0)
+        ),
+        snapshot(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(1)
+        ),
+    ]
+    result = combine(selection: selected, config: syncConfig)!
+    #expect(result.sources == [ClockId(1), ClockId(0)])
+}
+
+@Test func combineSortOrder() {
+    let syncConfig = SyncConfig()
+
+    var selected = [
+        snapshot(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(0)
+        ),
+        snapshot(
+            state: Vector<2>([1e-3, 0]),
+            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(1)
+        ),
+    ]
+    var result = combine(selection: selected, config: syncConfig)!
+    #expect(result.sources == [ClockId(0), ClockId(1)])
+
+    selected = [
+        snapshot(
+            state: Vector<2>([1e-3, 0]),
+            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(0)
+        ),
+        snapshot(
+            state: Vector<2>([0, 0]),
+            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+            sourceUncertainty: 1e-3,
+            index: ClockId(1)
+        ),
+    ]
+    result = combine(selection: selected, config: syncConfig)!
+    #expect(result.sources == [ClockId(1), ClockId(0)])
+}
+
+@Test func leapVote() {
+    let syncConfig = SyncConfig()
+
+    var selected = [
+        snapshot(leap: .normal), snapshot(leap: .normal), snapshot(leap: .normal),
+    ]
+    #expect(
+        combine(selection: selected, config: syncConfig)!.leapIndicator == .normal
+    )
+
+    selected = [snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond)]
+    #expect(
+        combine(selection: selected, config: syncConfig)!.leapIndicator == .subtractSecond
+    )
+
+    selected = [snapshot(leap: .addSecond), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
+    #expect(
+        combine(selection: selected, config: syncConfig)!.leapIndicator == .addSecond
+    )
+
+    selected = [snapshot(leap: .addSecond), snapshot(leap: .subtractSecond)]
+    #expect(combine(selection: selected, config: syncConfig)!.leapIndicator == nil)
+
+    selected = [snapshot(leap: .normal), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
+    #expect(
+        combine(selection: selected, config: syncConfig)!.leapIndicator == .addSecond
+    )
+
+    selected = [snapshot(leap: .normal), snapshot(leap: .subtractSecond), snapshot(leap: .addSecond)]
+    #expect(combine(selection: selected, config: syncConfig)!.leapIndicator == nil)
 }
