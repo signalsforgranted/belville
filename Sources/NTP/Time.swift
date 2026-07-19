@@ -170,6 +170,10 @@ extension NTPDuration {
         left.rawValue < right.rawValue
     }
 
+    public static func >= (left: NTPDuration, right: Int) -> Bool {
+        left.rawValue >= right
+    }
+
     public static func + (left: NTPDuration, right: NTPDuration) -> NTPDuration {
         NTPDuration(left.saturatingAdd(right.rawValue))
     }
@@ -190,6 +194,10 @@ extension NTPDuration {
 
     public func toSeconds() -> Double {
         Double(self.rawValue) / Double(UInt32.max)
+    }
+
+    public func abs() -> NTPDuration {
+        NTPDuration(Swift.abs(rawValue))
     }
 }
 

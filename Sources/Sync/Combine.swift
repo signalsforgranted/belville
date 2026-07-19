@@ -71,7 +71,7 @@ func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
 ///   - selection: List of snapshotted sources
 ///   - config: A ``SyncConfig``
 /// - Returns:
-func combine(selection: [SourceSnapshot], config: SyncConfig) -> Combine? {
+func combine(selection: [SourceSnapshot], config: KalmanConfig) -> Combine? {
     guard let first = selection.first else { return nil }
 
     func adjustDispersion(_ snapshot: SourceSnapshot) -> KalmanState {

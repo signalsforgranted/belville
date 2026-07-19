@@ -56,8 +56,8 @@ private func snapshot(leap: LeapIndicatorStatus) -> SourceSnapshot {
 }
 
 @Test func emptyCombine() {
-    let syncConfig = SyncConfig()
-    #expect(combine(selection: [], config: syncConfig) == nil)
+    let kalmanConfig = KalmanConfig()
+    #expect(combine(selection: [], config: kalmanConfig) == nil)
 }
 
 @Test func singleCombine() {
@@ -69,13 +69,13 @@ private func snapshot(leap: LeapIndicatorStatus) -> SourceSnapshot {
         )
     ]
 
-    let syncConfig = SyncConfig()
-    let result = combine(selection: selected, config: syncConfig)
+    let kalmanConfig = KalmanConfig()
+    let result = combine(selection: selected, config: kalmanConfig)
     #expect(abs(result!.estimate.offsetVariance - 2e-6) < 1e-12)
 
 }
 
-// TODO: Enable testing once ``SyncConfig`` has patterns to permit updating of
+// TODO: Enable testing once ``kalmanConfig`` has patterns to permit updating of
 // configuration values, presently all are `let`.
 func multiple() {
     let selected = [
@@ -91,15 +91,15 @@ func multiple() {
         ),
     ]
 
-    let syncConfig = SyncConfig()
-    var result = combine(selection: selected, config: syncConfig)!
+    let kalmanConfig = KalmanConfig()
+    var result = combine(selection: selected, config: kalmanConfig)!
     #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
     #expect(abs(result.estimate.frequency) < 1e-8)
     #expect(abs(result.estimate.offsetVariance - 1e-6) < 1e-12)
     #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
 
-    //syncConfig.ignoreServerDispersion = true
-    result = combine(selection: selected, config: syncConfig)!
+    //kalmanConfig.ignoreServerDispersion = true
+    result = combine(selection: selected, config: kalmanConfig)!
     #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
     #expect(abs(result.estimate.frequency) < 1e-8)
     #expect(abs(result.estimate.offsetVariance - 5e-7) < 1e-12)
@@ -107,7 +107,7 @@ func multiple() {
 }
 
 @Test func sortOrder() {
-    let syncConfig = SyncConfig()
+    let kalmanConfig = KalmanConfig()
 
     var selected = [
         snapshot(
@@ -123,7 +123,7 @@ func multiple() {
             index: ClockId(1)
         ),
     ]
-    var result = combine(selection: selected, config: syncConfig)!
+    var result = combine(selection: selected, config: kalmanConfig)!
     #expect(result.sources == [ClockId(0), ClockId(1)])
 
     selected = [
@@ -140,12 +140,12 @@ func multiple() {
             index: ClockId(1)
         ),
     ]
-    result = combine(selection: selected, config: syncConfig)!
+    result = combine(selection: selected, config: kalmanConfig)!
     #expect(result.sources == [ClockId(1), ClockId(0)])
 }
 
 @Test func combineSortOrder() {
-    let syncConfig = SyncConfig()
+    let kalmanConfig = KalmanConfig()
 
     var selected = [
         snapshot(
@@ -161,7 +161,7 @@ func multiple() {
             index: ClockId(1)
         ),
     ]
-    var result = combine(selection: selected, config: syncConfig)!
+    var result = combine(selection: selected, config: kalmanConfig)!
     #expect(result.sources == [ClockId(0), ClockId(1)])
 
     selected = [
@@ -178,38 +178,38 @@ func multiple() {
             index: ClockId(1)
         ),
     ]
-    result = combine(selection: selected, config: syncConfig)!
+    result = combine(selection: selected, config: kalmanConfig)!
     #expect(result.sources == [ClockId(1), ClockId(0)])
 }
 
 @Test func leapVote() {
-    let syncConfig = SyncConfig()
+    let kalmanConfig = KalmanConfig()
 
     var selected = [
         snapshot(leap: .normal), snapshot(leap: .normal), snapshot(leap: .normal),
     ]
     #expect(
-        combine(selection: selected, config: syncConfig)!.leapIndicator == .normal
+        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .normal
     )
 
     selected = [snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond)]
     #expect(
-        combine(selection: selected, config: syncConfig)!.leapIndicator == .subtractSecond
+        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .subtractSecond
     )
 
     selected = [snapshot(leap: .addSecond), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
     #expect(
-        combine(selection: selected, config: syncConfig)!.leapIndicator == .addSecond
+        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
     )
 
     selected = [snapshot(leap: .addSecond), snapshot(leap: .subtractSecond)]
-    #expect(combine(selection: selected, config: syncConfig)!.leapIndicator == nil)
+    #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
 
     selected = [snapshot(leap: .normal), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
     #expect(
-        combine(selection: selected, config: syncConfig)!.leapIndicator == .addSecond
+        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
     )
 
     selected = [snapshot(leap: .normal), snapshot(leap: .subtractSecond), snapshot(leap: .addSecond)]
-    #expect(combine(selection: selected, config: syncConfig)!.leapIndicator == nil)
+    #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
 }
