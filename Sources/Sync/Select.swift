@@ -57,18 +57,22 @@ struct SourceSelector {
     }
 
     // TODO: Not sure I want to have to send config every time.
-    static func select(_ sources: [Snapshot], config: SelectConfig) -> [Snapshot] {
+    public static func select(
+        syncConfig: SynchronisationConfig,
+        kalmanConfig: KalmanConfig,
+        sources: [SourceSnapshot]
+    ) -> [SourceSnapshot] {
 
-        func radius(_ source: Snapshot) -> Double {
-            source.sourceUncertainty * config.rangeStatisticalWeight
-                + source.delay * config.rangeDelay
+        func radius(_ source: SourceSnapshot) -> Double {
+            source.offsetUncertainty * kalmanConfig.rangeStatisticalWeight
+                + source.delay * kalmanConfig.rangeDelayWeight
         }
 
         // Candidate sources must be under our uncertainty limit
         // For non-UTC (including leap smeared) sources, the assumption is that
         // all are in the `normal` case and thus true.
-        func isCandidate(_ source: Snapshot, radius: Double) -> Bool {
-            radius <= config.maxUncertainty && source.leapIndicator.isSynchronised
+        func isCandidate(_ source: SourceSnapshot, radius: Double) -> Bool {
+            radius <= kalmanConfig.maximumSourceUncertainty && source.leapIndicator.isSynchronised
         }
 
         var bounds: [Bound] = []
@@ -109,7 +113,7 @@ struct SourceSelector {
         assert(maxLow == maxHigh, "Inconsistent overlap")
 
         let max = maxLow
-        guard max >= config.minSources,
+        guard max >= syncConfig.minimumAgreeingSources,
             max * 4 > bounds.count
         else {
             return []

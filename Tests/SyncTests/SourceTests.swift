@@ -14,7 +14,7 @@ import Testing
 
 @testable import Sync
 
-private func snapshot(
+func snapshot(
     center: Double,
     uncertainty: Double,
     delay: Double,
@@ -39,7 +39,7 @@ private func snapshot(
     )
 }
 
-private func syncConfig(
+func kalmanConfiguration(
     maximumSourceUncertainty: Double,
     rangeStatisticalWeight: Double,
     rangeDelayWeight: Double
@@ -52,14 +52,14 @@ private func syncConfig(
 }
 
 func minimumAgreeingSourcesEnforced() {
-    let candidates = [
+    let sources = [
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.5, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.5, uncertainty: 0.1, delay: 0.1),
     ]
-    let algoConfig = syncConfig(
+    let kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 3.0,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
@@ -69,9 +69,9 @@ func minimumAgreeingSourcesEnforced() {
     syncConfig.minimumAgreeingSources = 3
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count
             == 3
     )
@@ -79,158 +79,157 @@ func minimumAgreeingSourcesEnforced() {
     syncConfig.minimumAgreeingSources = 4
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count
             == 0
     )
 }
 
-@Test("overlap requires both statistical and delay-based error to be considered")
-func weighing() {
+@Test("overlap requires both statistical and delay-based error to be considered") func weighing() {
     // There only is sufficient overlap in this set when both
     // statistical and delay based errors are considered.
-    let candidates = [
+    let sources = [
         snapshot(center: 0.0, uncertainty: 0.01, delay: 0.09),
         snapshot(center: 0.0, uncertainty: 0.09, delay: 0.01),
         snapshot(center: 0.05, uncertainty: 0.01, delay: 0.09),
         snapshot(center: 0.05, uncertainty: 0.09, delay: 0.01),
     ]
-    var syncConfig = SynchronizationConfig()
+    var syncConfig = SynchronisationConfig()
     syncConfig.minimumAgreeingSources = 4
 
-    var algoConfig = syncConfig(
+    var kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 1.0,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 0.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 0
     )
 
-    algoConfig = syncConfig(
+    kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 1.0,
         rangeStatisticalWeight: 0.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 0
     )
 
-    algoConfig = syncConfig(
+    kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 1.0,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 4
     )
 }
 
 @Test("sources are rejected as the uncertainty bound tightens")
 func rejection() {
-    let candidates = [
+    let sources = [
         snapshot(center: 0.0, uncertainty: 1.0, delay: 1.0),
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.0, uncertainty: 0.01, delay: 0.01),
     ]
-    var syncConfig = SynchronizationConfig()
+    var syncConfig = SynchronisationConfig()
     syncConfig.minimumAgreeingSources = 1
 
-    var algoConfig = syncConfig(
+    var kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 3.0,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 3
     )
 
-    algoConfig = syncConfig(
+    kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 0.3,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 2
     )
 
-    algoConfig = syncConfig(
+    kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 0.03,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 1
     )
 
-    algoConfig = syncConfig(
+    kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 0.003,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 0
     )
 }
 
 @Test("a tie between disjoint groups selects no group")
 func tie() {
-    let candidates = [
+    let sources = [
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.0, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.5, uncertainty: 0.1, delay: 0.1),
         snapshot(center: 0.5, uncertainty: 0.1, delay: 0.1),
     ]
-    let algoConfig = syncConfig(
+    let kalmanConfig = kalmanConfiguration(
         maximumSourceUncertainty: 3.0,
         rangeStatisticalWeight: 1.0,
         rangeDelayWeight: 1.0
     )
-    var syncConfig = SynchronizationConfig()
+    var syncConfig = SynchronisationConfig()
     syncConfig.minimumAgreeingSources = 1
 
     #expect(
         SourceSelector.select(
-            synchronizationConfig: syncConfig,
-            syncConfig: algoConfig,
-            candidates: candidates
+            syncConfig: syncConfig,
+            kalmanConfig: kalmanConfig,
+            sources: sources
         ).count == 0
     )
 }
 
 @Test("periodic sources don't get a vote on the correct time")
 func periodicIsIgnored() {
-    let candidates = [
+    let sources = [
         snapshot(center: 0.0, uncertainty: 0.01, delay: 0.01),
         snapshot(center: 0.0, uncertainty: 0.01, delay: 0.01, period: 1.0),
         snapshot(center: 0.0, uncertainty: 0.01, delay: 0.01, period: 1.0),
@@ -239,23 +238,23 @@ func periodicIsIgnored() {
         snapshot(center: 0.5, uncertainty: 0.01, delay: 0.01),
         snapshot(center: 0.5, uncertainty: 0.01, delay: 0.01, period: 1.0),
     ]
-    let algoConfig = syncConfig()
-    var syncConfig = SynchronizationConfig()
+    let kalmanConfig = KalmanConfig()
+    var syncConfig = SynchronisationConfig()
     syncConfig.minimumAgreeingSources = 2
 
     var result = SourceSelector.select(
-        synchronizationConfig: syncConfig,
-        syncConfig: algoConfig,
-        candidates: candidates
+        syncConfig: syncConfig,
+        kalmanConfig: kalmanConfig,
+        sources: sources
     )
     #expect(result.count == 3)
     #expect(result[0].offset == 0.5)
 
     syncConfig.minimumAgreeingSources = 3
     result = SourceSelector.select(
-        synchronizationConfig: syncConfig,
-        syncConfig: algoConfig,
-        candidates: candidates
+        syncConfig: syncConfig,
+        kalmanConfig: kalmanConfig,
+        sources: sources
     )
     #expect(result.count == 0)
 }
