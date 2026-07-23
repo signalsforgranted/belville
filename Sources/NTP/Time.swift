@@ -75,6 +75,10 @@ extension Timestamp64 {
     public static func + (left: Timestamp64, right: NTPDuration) -> Timestamp64 {
         Timestamp64(left &+ UInt64(bitPattern: right.rawValue))
     }
+
+    public static func - (left: Timestamp64, right: Timestamp64) -> NTPDuration {
+        NTPDuration(Int64(left &- right))
+    }
 }
 
 /// Time32 is used in NTP version 5 to represent root dispersal and delay.
@@ -182,6 +186,9 @@ extension NTPDuration {
         NTPDuration(left.saturatingSubtract(right.rawValue))
     }
 
+    public static func += (left: inout NTPDuration, right: NTPDuration) { left = left + right }
+    public static func -= (left: inout NTPDuration, right: NTPDuration) { left = left - right }
+
     private func saturatingAdd(_ value: Int64) -> Int64 {
         let (result, overflow) = self.rawValue.addingReportingOverflow(value)
         return overflow ? (self.rawValue > 0 ? .max : .min) : result
@@ -198,6 +205,10 @@ extension NTPDuration {
 
     public func abs() -> NTPDuration {
         NTPDuration(Swift.abs(rawValue))
+    }
+
+    public func max(_ other: NTPDuration) -> NTPDuration {
+        Swift.max(self, other)
     }
 }
 

@@ -19,81 +19,90 @@ import NTP
 public struct KalmanConfig: Sendable {
 
     /// Probability bound below which we start moving towards decreasing
-    /// our precision estimate.
-    public var precisionLowProbability: Double = 1.0 / 3.0
+    /// our precision estimate. (probability, 0-1)
+    var precisionLowProbability: Double = 1.0 / 3.0
 
-    /// Probability above which we start moving towards increasing
-    /// our precision estimate.
-    public var precisionHighProbability: Double = 2.0 / 3.0
+    /// Probability bound above which we start moving towards increasing
+    /// our precision estimate. (probability, 0-1)
+    var precisionHighProbability: Double = 2.0 / 3.0
 
-    /// Amount of hysteresis in changing the precision estimate.
-    public var precisionHysteresis: Int = 16
+    /// Amount of hysteresis in changing the precision estimate. (count, 1+)
+    var precisionHysteresis: Int = 16
+
+    /// Lower bound on the amount of effect our precision estimate has on
+    /// the total noise estimate before we allow decreasing the precision
+    /// estimate. (weight, 0-1)
+    var precisionMinimumWeight: Double = 0.1
 
     /// Amount a measurement contributes to the state, below which we start
-    /// increasing the poll interval.
-    public var pollIntervalLowWeight: Double = 0.4
+    /// increasing the poll interval. (weight, 0-1)
+    var pollIntervalLowWeight: Double = 0.4
 
     /// Amount a measurement contributes to the state, above which we start
-    /// decreasing the poll interval.
-    public var pollIntervalHeighWeight: Double = 0.6
+    /// decreasing the poll interval. (weight, 0-1)
+    var pollIntervalHighWeight: Double = 0.6
 
-    /// Amount of hysteresis in changing the poll interval.
-    public var pollIntervalHysteresis: Int = 16
+    /// Amount of hysteresis in changing the poll interval. (count, 1+)
+    var pollIntervalHysteresis: Int = 16
 
-    /// Probability threshold for when a measurement is a significant outlier
-    /// to prompt more frequent measurement.
-    public var pollIntervalStepThreshold: Double = 1e-6
+    /// Probability threshold for when a measurement is a significant
+    /// enough outlier to prompt more frequent measurement. (probability, 0-1)
+    var pollIntervalStepThreshold: Double = 1e-6
 
-    /// Threshold above which measurements with a significantly larger delay
-    /// are rejected.
-    public var delayOutlierThreshold: Double = 5.0
+    /// Threshold (in standard deviations) above which measurements with a
+    /// significantly larger network delay are rejected.
+    var delayOutlierThreshold: Double = 5.0
 
-    /// Initial estimate of clock wander of the local clock combination.
-    public var initialWander: Double = 1e-8
+    /// Initial estimate of clock wander of the local/source clock
+    /// combination. (s/s^2)
+    var initialWander: Double = 1e-8
 
-    /// Maximum source uncertainty before we start disregarding the source.
-    public var maximumSourceUncertainty: Double = 0.25
+    /// Initial uncertainty of the frequency difference between our clock
+    /// and the source's. (s/s)
+    var initialFrequencyUncertainty: Double = 100e-6
+
+    /// Maximum source uncertainty before we start disregarding it. (seconds)
+    var maximumSourceUncertainty: Double = 0.250
 
     /// Weight of statistical uncertainty when constructing overlap ranges.
     /// (standard deviations, 0+)
-    public var rangeStatisticalWeight: Double = 2.0
+    var rangeStatisticalWeight: Double = 2.0
 
     /// Weight of delay uncertainty when constructing overlap ranges.
     /// (weight, 0-1)
-    public var rangeDelayWeight: Double = 0.25
+    var rangeDelayWeight: Double = 0.25
 
     /// How far from 0 (in multiples of the uncertainty) the offset must be
     /// before we correct. (standard deviations, 0+)
-    public var steerOffsetThreshold: Double = 2.0
+    var steerOffsetThreshold: Double = 2.0
 
     /// How many standard deviations remain after an offset correction.
-    public var steerOffsetLeftover: Double = 1.0
+    var steerOffsetLeftover: Double = 1.0
 
     /// How far from 0 (in multiples of the uncertainty) the frequency
     /// estimate must be before we correct. (standard deviations, 0+)
-    public var steerFrequencyThreshold: Double = 0.0
+    var steerFrequencyThreshold: Double = 0.0
 
     /// How many standard deviations remain after a frequency correction.
-    public var steerFrequencyLeftover: Double = 0.0
+    var steerFrequencyLeftover: Double = 0.0
 
     /// Offset beyond which we step the clock instead of slewing. (seconds, 0+)
-    public var stepThreshold: Double = 0.010
+    var stepThreshold: Double = 0.010
 
     /// Maximum frequency offset during a slew. (s/s)
-    public var slewMaximumFrequencyOffset: Double = 200e-6
+    var slewMaximumFrequencyOffset: Double = 200e-6
 
     /// Minimum duration of a slew. (s)
-    public var slewMinimumDuration: Double = 8.0
+    var slewMinimumDuration: Double = 8.0
 
     /// Absolute maximum frequency correction. (s/s)
-    public var maximumFrequencySteer: Double = 495e-6
+    var maximumFrequencySteer: Double = 495e-6
 
-    /// Ignore a server's advertised dispersion when synchronising.
-    public var ignoreServerDispersion: Bool = false
+    /// Ignore a server's advertised dispersion when synchronizing.
+    var ignoreServerDispersion: Bool = false
 
     /// Threshold for detecting external clock meddling.
-    // TODO: Type adjustment here?
-    public var meddlingThreshold: Double = 5.0
+    var meddlingThreshold: NTPDuration = NTPDuration(seconds: 5.0)
 
     init() {}
 
@@ -102,18 +111,18 @@ public struct KalmanConfig: Sendable {
 }
 
 public struct SynchronisationConfig: Sendable {
-    public var minimumAgreeingSources: Int = 3
-    public var startupStepPanicThreshold = StepThreshold()
-    public var singleStepPanicThreshold = StepThreshold()
-    public var accumulatedStepPanicThreshold: NTPDuration?
-    public var warnOnJump: Bool = true
+    var minimumAgreeingSources: Int = 3
+    var startupStepPanicThreshold = StepThreshold()
+    var singleStepPanicThreshold = StepThreshold()
+    var accumulatedStepPanicThreshold: NTPDuration?
+    var warnOnJump: Bool = true
     public init() {}
     public static let `default` = SynchronisationConfig()
 }
 
 public struct StepThreshold: Sendable {
-    public var forward: NTPDuration?
-    public var backward: NTPDuration?
+    var forward: NTPDuration?
+    var backward: NTPDuration?
     public init(forward: NTPDuration? = nil, backward: NTPDuration? = nil) {
         self.forward = forward
         self.backward = backward

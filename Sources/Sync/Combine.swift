@@ -34,7 +34,7 @@ struct Combine {
     var estimate: KalmanState
     var sources: [ClockId]
     var delay: NTPDuration
-    var leapIndicator: LeapIndicator?
+    var leapIndicator: LeapIndicatorStatus?
 }
 
 /// Majority vote on the leap second indicator across selected sources.
