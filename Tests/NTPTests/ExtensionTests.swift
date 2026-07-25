@@ -79,3 +79,13 @@ func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
     #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
 
 }
+
+@Test func serverIdentifier() throws {
+    let packet = boilerplatePacket([
+        .serverIdentifier("belville")
+    ])
+    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+    try NTPEncoder.writePacket(packet, to: &buffer)
+    let parsed = try NTPParser.parseV5(buffer)
+    #expect(parsed.extensions![0] == .serverIdentifier("belville"))
+}

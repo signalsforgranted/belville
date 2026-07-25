@@ -35,6 +35,18 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
 /// clients wanting to implicitly say they support a given extension field, in
 /// most circumstances values are set to zero.
 ///
+/// A note on unsupported fields:
+/// Although we support many extensions, there's a few deliberately not supported, including:
+///
+/// * Correction Extension Field (`0xf506`)
+///     This is unsupported presently as it's used in managed networks, not on public internet
+///
+/// * Reference Timestamp Extension Field (`0xf507`)
+///     As of NTPv5 draft -07 there is a comment questioning if this field is needed
+///
+/// * Monotonic Receive Timestamp Extension Field (`0xf508`)
+///     Supporting this may be an improvement, but likely not needed
+///
 /// - Note: that payload structure and legnth varies between extension, and
 ///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Hashable {
@@ -67,18 +79,6 @@ public enum NTPExtension: Sendable, Hashable {
     /// Information for clients about which NTP versions are supported by the server.
     case serverInformation(NTPv5ServerInformation)
 
-    // A note on unsupported fields:
-    // Although we support many extensions, there's a few deliberately not supported, including:
-    //
-    // * Correction Extension Field (0xf506)
-    //     This is unsupported presently as it's used in managed networks, not on public internet
-    //
-    // * Reference Timestamp Extension Field (0xf507)
-    //     As of NTPv5 draft -07 there is a comment questioning if this field is needed
-    //
-    // * Monotonic Receive Timestamp Extension Field (0xf508)
-    //     Supporting this may be an improvement, but likely not needed
-
     /// Secondary receive timestamp
     ///
     /// This allows for multiple timescales to be sent
@@ -86,6 +86,9 @@ public enum NTPExtension: Sendable, Hashable {
 
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
     case draftIdentification(String)
+
+    /// Server Identifier (draft-grant-ntp-server-identifier-extension-00)
+    case serverIdentifier(String)
 
     /// Placeholder case for those extensions we don't support
     case unknownExtension(UInt16, [UInt8])
@@ -115,9 +118,15 @@ extension NTPExtension {
         let payloadLength: Int = Int(length - 4)
 
         // Note when adding new types:
-        // Extension payloads are padded to the nearest 4 octets, so if you don't read all
+        // Extension payloads are padded to the nearest 4 octets for NTPv4, so if you don't read all
         // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
         switch type {
+
+        case 0xf101: // draft-grant-ntp-server-identifier-extension-00
+            if var serverIdentifier = buffer.readString(length: payloadLength) {
+                serverIdentifier.removeAll(where: { $0 == "\0" })
+                return .serverIdentifier(serverIdentifier)
+            }
 
         case 0xf501:  // Padding
             buffer.moveReaderIndex(forwardBy: payloadLength)
@@ -193,6 +202,9 @@ extension NTPExtension {
 
         switch ext {
 
+        case .serverIdentifier(let serverIdentifier):
+            payloadBuffer.writeString(serverIdentifier)
+
         case .padding(let length):
             payloadBuffer.writeRepeatingByte(0, count: length)
 
@@ -238,6 +250,7 @@ extension NTPExtension {
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
 
+        case .serverIdentifier: return 0xf101
         case .padding: return 0xf501
         case .mac: return 0xf502
         case .referenceIdRequest: return 0xf503
