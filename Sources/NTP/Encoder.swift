@@ -36,8 +36,8 @@ public struct NTPEncoder {
             packet.flags.rawValue,
             packet.serverCookie,
             packet.clientCookie,
-            packet.receiveTimestamp,
-            packet.transmitTimestamp,
+            packet.receiveTimestamp.rawValue,
+            packet.transmitTimestamp.rawValue,
             endianness: .big,
             as: (
                 UInt8,  //  leapIndicator, version, mode
@@ -77,10 +77,10 @@ public struct NTPEncoder {
             packet.rootDelay,
             packet.rootDispersion,
             packet.referenceId,
-            packet.referenceTimestamp,
-            packet.originTimestamp,
-            packet.receiveTimestamp,
-            packet.transmitTimestamp,
+            packet.referenceTimestamp.rawValue,
+            packet.originTimestamp.rawValue,
+            packet.receiveTimestamp.rawValue,
+            packet.transmitTimestamp.rawValue,
             endianness: .big,
             as: (
                 UInt8,  //  leapIndicator, version, mode

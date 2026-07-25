@@ -31,7 +31,11 @@ import Clock
 /// NTP uses a fractional value (1/2^32) to represent sub-second values, and an unsigned 32bit integer
 /// for whole seconds. When we convert between fractional second and integer based nanoseconds, there
 /// is a tiny amount of precision loss that occurs in the conversion.
-public typealias Timestamp64 = UInt64
+public struct Timestamp64: RawRepresentable, Equatable, Sendable, Comparable {
+    public var rawValue: UInt64
+    public init(rawValue: UInt64) { self.rawValue = rawValue }
+    public init(_ rawValue: UInt64) { self.rawValue = rawValue }
+}
 
 extension Timestamp64 {
 
@@ -47,8 +51,8 @@ extension Timestamp64 {
     ///
     /// - Returns: A TimeSpec struct
     public func fromNTPUTCtoTimeSpec() -> Clock.TimeSpec {
-        let seconds = (self >> 32) - Timestamp64.NTPUnixOffset
-        let nseconds = (self & 0xffff_ffff) * 1_000_000_000 / UInt64(UInt32.max)
+        let seconds = (self.rawValue >> 32) - Timestamp64.NTPUnixOffset
+        let nseconds = (self.rawValue & 0xffff_ffff) * 1_000_000_000 / UInt64(UInt32.max)
         return Clock.TimeSpec(
             tv_sec: Int(seconds),
             tv_nsec: Int(nseconds)
@@ -56,8 +60,8 @@ extension Timestamp64 {
     }
 
     /// Whole NTP seconds
-    public func ntpSeconds() -> UInt64 {
-        (self >> 32)
+    public func toSeconds() -> UInt64 {
+        (self.rawValue >> 32)
     }
 
     /// Convert a TimeSpec into an Timestamp64
@@ -69,15 +73,19 @@ extension Timestamp64 {
     public static func fromTimeSpecToTimestamp64(_ timespec: Clock.TimeSpec) -> Timestamp64 {
         let seconds = UInt64(timespec.tv_sec) + Timestamp64.NTPUnixOffset
         let fraction_sec = (UInt64(timespec.tv_nsec) << 32) / 1_000_000_000
-        return seconds << 32 | fraction_sec
+        return Timestamp64(seconds << 32 | fraction_sec)
+    }
+
+    public static func < (left: Timestamp64, right: Timestamp64) -> Bool {
+        left.rawValue < right.rawValue
     }
 
     public static func + (left: Timestamp64, right: NTPDuration) -> Timestamp64 {
-        Timestamp64(left &+ UInt64(bitPattern: right.rawValue))
+        Timestamp64(left.rawValue &+ UInt64(bitPattern: right.rawValue))
     }
 
     public static func - (left: Timestamp64, right: Timestamp64) -> NTPDuration {
-        NTPDuration(Int64(left &- right))
+        NTPDuration(Int64(left.rawValue &- right.rawValue))
     }
 }
 
