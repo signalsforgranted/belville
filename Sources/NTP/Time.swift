@@ -47,6 +47,8 @@ extension Timestamp64 {
     /// the year 1900 was **not** a leap year.
     static let NTPUnixOffset: UInt64 = (70 * 365 + 17) * 86400
 
+    public static let zero = Timestamp64(0)
+
     /// Convert an NTP timestamp representing UTC to POSIX.
     ///
     /// - Returns: A TimeSpec struct

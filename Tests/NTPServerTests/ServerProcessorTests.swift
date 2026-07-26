@@ -57,7 +57,7 @@ func with<T>(_ t: T, _ body: (inout T) throws -> Void) rethrows -> T {
     let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
     let res = processor.handleRequest(req)
     #expect(res != nil)
-    #expect(res!.receiveTimestamp > 0)
-    #expect(res!.transmitTimestamp > 0)
+    #expect(res!.receiveTimestamp > .zero)
+    #expect(res!.transmitTimestamp > .zero)
     #expect(res!.poll == 64)
 }

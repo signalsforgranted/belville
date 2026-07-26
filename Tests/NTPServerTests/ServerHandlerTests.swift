@@ -45,8 +45,8 @@ import Testing
 
     let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
     let parsedOutput = try NTPParser.parseV5(output!.data)
-    #expect(parsedOutput.receiveTimestamp != 0)
-    #expect(parsedOutput.transmitTimestamp != 0)
+    #expect(parsedOutput.receiveTimestamp != .zero)
+    #expect(parsedOutput.transmitTimestamp != .zero)
     #expect(parsedOutput.mode == .response)
 
     _ = try? channel.finish()
