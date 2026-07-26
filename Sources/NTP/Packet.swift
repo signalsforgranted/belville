@@ -19,7 +19,7 @@ public protocol NTPPacket: Sendable {
     var precision: Int8 { get set }
 }
 
-public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
+public protocol NTPMode: RawRepresentable, Sendable {}
 
 /// Leap second indicator
 ///
@@ -30,7 +30,7 @@ public protocol NTPMode: RawRepresentable, Sendable, Hashable {}
 /// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
 ///         with the new limit being introduced before 2035. This may lead to
 ///         the removal of this signal in the protocol in the future.
-public struct LeapIndicator: RawRepresentable, Sendable, Hashable {
+public struct LeapIndicator: RawRepresentable, Sendable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
     public static let addSecond = Self(rawValue: 1)
@@ -76,7 +76,7 @@ public struct NTPv4Mode: NTPMode {
 ///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias NTPv4KissOfDeathCode = String
 
-public struct NTPv4Packet: Sendable, Hashable {
+public struct NTPv4Packet: Sendable {
     public init(
         leapIndicator: LeapIndicator,
         version: UInt8,
@@ -166,7 +166,7 @@ public struct NTPv5Mode: NTPMode {
 /// standards) other than UTC, as well as the explicit signalling of
 /// leap-smeared UTC. However the scale, start and end time of a smeared leap
 /// second is not defined.
-public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
+public struct NTPv5Timescale: RawRepresentable, Sendable {
     public var rawValue: UInt8
     public static let UTC = Self(rawValue: 0)
     public static let TAI = Self(rawValue: 1)
@@ -191,7 +191,7 @@ public struct NTPv5Timescale: RawRepresentable, Sendable, Hashable {
     }
 }
 
-extension NTPv5Timescale: CustomStringConvertible {
+extension NTPv5Timescale: CustomStringConvertible, Equatable {
     public var description: String {
         switch self {
         case .TAI:
@@ -216,7 +216,7 @@ extension NTPv5Timescale: CustomStringConvertible {
 ///                 interleaved mode is in use.
 /// * Authentication NAK - Used by servers to signify that authentication of the
 ///                 request has failed.
-public struct NTPv5Flags: OptionSet, Sendable, Hashable {
+public struct NTPv5Flags: OptionSet, Sendable {
 
     public var rawValue: UInt16
     public init(rawValue: UInt16) {
@@ -228,7 +228,7 @@ public struct NTPv5Flags: OptionSet, Sendable, Hashable {
     static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
-public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
+public struct NTPv5Packet: NTPPacket, Sendable {
     public init(
         leapIndicator: LeapIndicator,
         version: UInt8,

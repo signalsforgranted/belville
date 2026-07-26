@@ -16,7 +16,7 @@ import NIOCore
 /// This extension sets flags as to which versions of the NTP protocol are
 /// supported by the server. Clients do not set any values, but its presence
 /// tells the server implicitly that it supports this extension.
-public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
+public struct NTPv5ServerInformation: OptionSet, Sendable {
     public var rawValue: UInt16
     public init(rawValue: UInt16) {
         self.rawValue = rawValue
@@ -49,7 +49,7 @@ public struct NTPv5ServerInformation: OptionSet, Sendable, Hashable {
 ///
 /// - Note: that payload structure and legnth varies between extension, and
 ///         padding is added to round lengths up.
-public enum NTPExtension: Sendable, Hashable {
+public enum NTPExtension: Sendable, Equatable {
 
     /// Padding
     ///
@@ -122,7 +122,7 @@ extension NTPExtension {
         // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
         switch type {
 
-        case 0xf101: // draft-grant-ntp-server-identifier-extension-00
+        case 0xf101:  // draft-grant-ntp-server-identifier-extension-00
             if var serverIdentifier = buffer.readString(length: payloadLength) {
                 serverIdentifier.removeAll(where: { $0 == "\0" })
                 return .serverIdentifier(serverIdentifier)

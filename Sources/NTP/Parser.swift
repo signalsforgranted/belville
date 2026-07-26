@@ -94,10 +94,10 @@ public struct NTPParser {
             rootDelay: bytesRead.3,
             rootDispersion: bytesRead.4,
             referenceId: bytesRead.5,
-            referenceTimestamp: bytesRead.6,
-            originTimestamp: bytesRead.7,
-            receiveTimestamp: bytesRead.8,
-            transmitTimestamp: bytesRead.9,
+            referenceTimestamp: Timestamp64(bytesRead.6),
+            originTimestamp: Timestamp64(bytesRead.7),
+            receiveTimestamp: Timestamp64(bytesRead.8),
+            transmitTimestamp: Timestamp64(bytesRead.9),
             extensions: try parseExtensionFields(buffer: buffer)
         )
     }

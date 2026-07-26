@@ -26,9 +26,9 @@ import Testing
     let gotNtp = Timestamp64.fromTimeSpecToTimestamp64(unixTime)
 
     // Due to the fraction loss, the number is slightly... out.
-    #expect(gotNtp == 17_072_852_848_556_718_994)
+    #expect(gotNtp.rawValue == 17_072_852_848_556_718_994)
 
-    #expect(got.ntpSeconds() == 3_975_083_317)
+    #expect(got.toSeconds() == 3_975_083_317)
 }
 
 @Test func testTime32() {
