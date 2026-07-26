@@ -41,7 +41,7 @@ struct PollInterval: Equatable, Comparable, Sendable {
     public func asDuration() -> NTPDuration {
         let baseShift = Int(exponent) + 32
         let shift = Swift.min(Swift.max(baseShift, 0), 62)
-        return NTPDuration(seconds: (Int64(1) << shift))
+        return NTPDuration(seconds: Double(Int64(1) << shift))
     }
 
 }

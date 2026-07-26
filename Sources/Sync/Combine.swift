@@ -28,6 +28,17 @@ struct SourceSnapshot: Equatable {
 
     var offset: Double { state.offset }
     var offsetUncertainty: Double { state.offsetVariance.squareRoot() }
+
+    public func observe() -> ObservableSourceTimedata {
+    ObservableSourceTimedata(
+      offset: NTPDuration(seconds: offset),
+      uncertainty: NTPDuration(seconds: offsetUncertainty),
+      delay: NTPDuration(seconds: delay),
+      remoteDelay: sourceDelay,
+      remoteUncertainty: sourceUncertainty,
+      lastUpdate: lastUpdate
+    )
+  }
 }
 
 struct Combine {

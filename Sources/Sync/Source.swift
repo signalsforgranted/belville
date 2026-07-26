@@ -533,7 +533,7 @@ extension InitialSourceFilter {
 
 /// Swift analogue of Rust's `InternalSourceController` trait: the surface a
 /// clock controller uses to talk to one source's filter.
-public protocol InternalSourceController {
+protocol InternalSourceController {
     associatedtype ControllerMessage
     associatedtype SourceMessage
     associatedtype MeasurementDelay
@@ -548,7 +548,7 @@ public protocol InternalSourceController {
 /// estimator the way Rust's `KalmanSourceController<D, N>` is. Two
 /// convenience aliases below mirror `TwoWayKalmanSourceController` /
 /// `OneWayKalmanSourceController`.
-public struct KalmanSourceController<N: MeasurementNoiseEstimator> {
+struct KalmanSourceController<N: MeasurementNoiseEstimator> {
     let index: ClockId
     var state: SourceState<N>
     let period: Double?
@@ -570,8 +570,8 @@ public struct KalmanSourceController<N: MeasurementNoiseEstimator> {
     }
 }
 
-public typealias TwoWayKalmanSourceController = KalmanSourceController<AveragingBuffer>
-public typealias OneWayKalmanSourceController = KalmanSourceController<FixedMeasurementNoise>
+typealias TwoWayKalmanSourceController = KalmanSourceController<AveragingBuffer>
+typealias OneWayKalmanSourceController = KalmanSourceController<FixedMeasurementNoise>
 
 extension KalmanSourceController: InternalSourceController {
     public typealias ControllerMessage = KalmanControllerMessage
