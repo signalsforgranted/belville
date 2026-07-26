@@ -309,7 +309,7 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
         lastMeasurement.rootDispersion = measurement.rootDispersion
         lastMeasurement.leap = measurement.leap
 
-        if measurement.localtime.isBefore(state.time) {
+        if measurement.localtime < state.time {
             return false
         }
 
@@ -357,7 +357,7 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
             period: period
         )
         lastMeasurement.offset += NTPDuration(
-            seconds: steer * NTPDuration(seconds: time - lastMeasurement.localtime).toSeconds()
+            seconds: steer * (time - lastMeasurement.localtime).toSeconds()
         )
     }
 }

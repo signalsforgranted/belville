@@ -39,6 +39,8 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
     public init(rawValue: UInt8) {
         self.rawValue = rawValue
     }
+
+    public var isSynchronised: Bool { self != .unknown }
 }
 
 /// Reference ID

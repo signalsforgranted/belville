@@ -9,6 +9,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import NTP
+
 ///
 struct SelectConfig {
     var rangeStatisticalWeight: Double = 1.0
@@ -26,19 +28,7 @@ struct Snapshot {
 
     var offset: Double
     var sourceUncertainty: Double
-    var leapIndicator: LeapIndicatorStatus
-}
-
-// TODO: Consider extending NTPPacket's LeapIndicator instead
-enum LeapIndicatorStatus {
-    case normal
-    case addSecond
-    case subtractSecond
-    case unknown
-
-    var isSynchronised: Bool {
-        self != .unknown
-    }
+    var leapIndicator: LeapIndicator
 }
 
 /// Select a maximum overlapping set of candidate sources.

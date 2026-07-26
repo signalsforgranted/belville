@@ -51,6 +51,8 @@ func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
         case .addSecond: votesAddSecond += 1
         case .subtractSecond: voteSubtractSecond += 1
         case .unknown: votesUnknown += 1
+        default:
+            votesUnknown += 1
         }
     }
 

@@ -96,7 +96,7 @@ struct KalmanState: Equatable {
             return self
         }
 
-        let deltaT = Double((time - self.time).ntpSeconds())
+        let deltaT = Double((time - self.time).toSeconds())
         let update = Matrix([[1.0, deltaT], [0.0, 1.0]])
         let processNoise = Matrix([
             [wander * deltaT * deltaT * deltaT / 3.0, wander * deltaT * deltaT / 2.0],

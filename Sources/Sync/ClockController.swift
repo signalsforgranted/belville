@@ -74,7 +74,7 @@ struct TimeSnapshot {
     public init() {}
 
     public func rootDispersion(at time: Timestamp64) -> NTPDuration {
-        let dt = (time - rootVarianceBaseTime).ntpSeconds()
+        let dt = (time - rootVarianceBaseTime).toSeconds()
         let variance =
             rootVarianceBase
             + rootVarianceLinear * dt
@@ -92,7 +92,7 @@ protocol NTPClock {
     func stepClock(_ offset: NTPDuration) throws -> Timestamp64
     func disableNtpAlgorithm() throws
     func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws
-    func statusUpdate(_ leap: LeapIndicatorStatus) throws
+    func statusUpdate(_ leap: LeapIndicator) throws
 }
 
 /// Return value of a clock-controller step: what (if anything) changed.
