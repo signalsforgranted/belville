@@ -209,7 +209,7 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
         _ measurement: InternalMeasurement<N.MeasurementDelay>,
         period: Double?
     ) -> (Double, Double, Double) {
-        let mDeltaT = NTPDuration(seconds: measurement.localtime - lastMeasurement.localtime).toSeconds()
+        let mDeltaT = (measurement.localtime - lastMeasurement.localtime).toSeconds()
 
         let measurementVec = Vector<1>([measurement.offset.toSeconds()])
         let measurementTransform = Matrix<1, 2>([[1, 0]])

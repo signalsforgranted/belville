@@ -23,7 +23,7 @@ struct SourceSnapshot: Equatable {
 
     var sourceUncertainty: NTPDuration
     var sourceDelay: NTPDuration
-    var leapIndicator: LeapIndicatorStatus
+    var leapIndicator: LeapIndicator
     var lastUpdate: Timestamp64
 
     var offset: Double { state.offset }
@@ -34,7 +34,7 @@ struct Combine {
     var estimate: KalmanState
     var sources: [ClockId]
     var delay: NTPDuration
-    var leapIndicator: LeapIndicatorStatus?
+    var leapIndicator: LeapIndicator?
 }
 
 /// Majority vote on the leap second indicator across selected sources.

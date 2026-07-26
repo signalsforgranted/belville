@@ -84,6 +84,10 @@ extension Timestamp64 {
         Timestamp64(left.rawValue &+ UInt64(bitPattern: right.rawValue))
     }
 
+    public static func += (left: inout Timestamp64, right: NTPDuration) {
+        left = left + right
+    }
+
     public static func - (left: Timestamp64, right: Timestamp64) -> NTPDuration {
         NTPDuration(Int64(left.rawValue &- right.rawValue))
     }

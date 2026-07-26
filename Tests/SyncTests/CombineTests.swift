@@ -37,7 +37,7 @@ func snapshot(
     )
 }
 
-private func snapshot(leap: LeapIndicatorStatus) -> SourceSnapshot {
+private func snapshot(leap: LeapIndicator) -> SourceSnapshot {
     SourceSnapshot(
         index: ClockId(0),
         state: KalmanState(
