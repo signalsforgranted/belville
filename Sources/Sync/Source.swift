@@ -324,7 +324,7 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
         lastMeasurement.rootDispersion = measurement.rootDispersion
         lastMeasurement.leap = measurement.leap
 
-        if measurement.localtime < state.time {
+        if measurement.localtime - state.time < .zero {
             return false
         }
 
@@ -359,7 +359,7 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
     }
 
     mutating func processOffsetSteering(_ steer: Double, period: Double?) {
-        state = state.processingOffsetSteering(steer, period: period)
+        state = state.processOffsetSteering(steer, period: period)
         lastMeasurement.offset -= NTPDuration(seconds: steer)
         lastMeasurement.localtime += NTPDuration(seconds: steer)
     }

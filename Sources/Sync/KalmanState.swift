@@ -92,7 +92,7 @@ struct KalmanState: Equatable {
     }
 
     func progressTime(to time: Timestamp64, wander: Double, period: Double?) -> KalmanState {
-        if time > self.time {
+        if time - self.time < .zero {
             return self
         }
 
@@ -170,7 +170,7 @@ struct KalmanState: Equatable {
 
     /// Applies an instantaneous offset step (e.g. after the clock itself
     /// was stepped by `steer` seconds).
-    public func processingOffsetSteering(_ steer: Double, period: Double?) -> KalmanState {
+    public func processOffsetSteering(_ steer: Double, period: Double?) -> KalmanState {
         KalmanState(
             state: state - Vector<2>([steer, 0.0]),
             uncertainty: uncertainty,

@@ -52,7 +52,7 @@ struct PollInterval: Equatable, Comparable, Sendable {
     public func asDuration() -> NTPDuration {
         let baseShift = Int(exponent) + 32
         let shift = Swift.min(Swift.max(baseShift, 0), 62)
-        return NTPDuration(seconds: Double(Int64(1) << shift))
+        return NTPDuration(Int64(1) << shift)
     }
 
 }
@@ -95,7 +95,9 @@ struct TimeSnapshot {
     }
 }
 
-/// Minimal system-clock interface the controller steers
+/// Minimal system-clock interface the controller steers.
+///
+/// This is to allow for several implementations to aid in testing.
 protocol NTPClock {
     func now() throws -> Timestamp64
     func setFrequency(_ freq: Double) throws -> Timestamp64
@@ -326,7 +328,7 @@ actor KalmanClockController<C: NTPClock> {
             _ = try clock.stepClock(NTPDuration(seconds: change))
             for id in Array(sources.keys) {
                 guard var snapshot = sources[id]?.snapshot else { continue }
-                snapshot.state = snapshot.state.processingOffsetSteering(change, period: snapshot.period)
+                snapshot.state = snapshot.state.processOffsetSteering(change, period: snapshot.period)
                 sources[id]?.snapshot = snapshot
             }
             return InternalStateUpdate(sourceMessage: .step(steer: change))
