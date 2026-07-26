@@ -19,7 +19,7 @@ public protocol NTPPacket: Sendable {
     var precision: Int8 { get set }
 }
 
-public protocol NTPMode: RawRepresentable, Sendable {}
+public protocol NTPMode: RawRepresentable, Sendable, Equatable {}
 
 /// Leap second indicator
 ///
@@ -30,7 +30,7 @@ public protocol NTPMode: RawRepresentable, Sendable {}
 /// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
 ///         with the new limit being introduced before 2035. This may lead to
 ///         the removal of this signal in the protocol in the future.
-public struct LeapIndicator: RawRepresentable, Sendable {
+public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
     public var rawValue: UInt8
     public static let normal = Self(rawValue: 0)
     public static let addSecond = Self(rawValue: 1)
@@ -76,7 +76,7 @@ public struct NTPv4Mode: NTPMode {
 ///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias NTPv4KissOfDeathCode = String
 
-public struct NTPv4Packet: Sendable {
+public struct NTPv4Packet: Sendable, Equatable {
     public init(
         leapIndicator: LeapIndicator,
         version: UInt8,
@@ -228,7 +228,7 @@ public struct NTPv5Flags: OptionSet, Sendable {
     static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
 }
 
-public struct NTPv5Packet: NTPPacket, Sendable {
+public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
     public init(
         leapIndicator: LeapIndicator,
         version: UInt8,

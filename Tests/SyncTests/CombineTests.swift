@@ -25,7 +25,7 @@ func snapshot(
         state: KalmanState(
             state: state,
             uncertainty: uncertainty,
-            time: Timestamp64()
+            time: Timestamp64(0)
         ),
         wander: 0,
         delay: 0,
