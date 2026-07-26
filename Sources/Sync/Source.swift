@@ -53,6 +53,8 @@ struct InternalMeasurement<Delay> {
     }
 }
 
+extension InternalMeasurement: Sendable where Delay: Sendable {}
+
 public struct ObservableSourceTimedata {
     public var offset: NTPDuration
     public var uncertainty: NTPDuration
@@ -80,7 +82,7 @@ protocol MeasurementNoiseEstimator {
 
 /// Rolling buffer of the last 8 samples, used both for initial-phase offset
 /// averaging and for round-trip-delay-based noise estimation.
-public struct AveragingBuffer {
+public struct AveragingBuffer: Sendable {
     public var data: [Double]
     public var nextIndex: Int
 
@@ -125,7 +127,7 @@ extension AveragingBuffer: MeasurementNoiseEstimator {
 
 /// Fixed (non-adaptive) noise estimate for one-way sources, which have no
 /// round-trip delay to measure noise from.
-public struct FixedMeasurementNoise {
+public struct FixedMeasurementNoise: Sendable {
     public var precision: Double
     public var accuracy: Double
     public init(precision: Double, accuracy: Double) {
@@ -190,6 +192,8 @@ struct InitialSourceFilter<N: MeasurementNoiseEstimator> {
         correctPeriod(period)
     }
 }
+
+extension InitialSourceFilter: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
 /// Fully-initialized per-source Kalman filter, plus the adaptive
 /// poll-interval and wander (process-noise) estimation that rides on top
@@ -373,12 +377,33 @@ struct SourceFilter<N: MeasurementNoiseEstimator> {
     }
 }
 
-/// A source is either still in its initial averaging phase or running the
-/// full Kalman filter. Swift's `enum` with associated values plays the
-/// role of Rust's `SourceStateInner` enum directly — no extra indirection
-/// needed the way Rust's `SourceState(SourceStateInner<D, N>)` newtype
-/// wrapper provides (that wrapper exists in Rust mainly to control field
-/// visibility, which Swift's `access control` handles per-declaration).
+extension SourceFilter: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
+
+extension SourceFilter {
+    init(
+        state: KalmanState,
+        clockWander: Double,
+        noiseEstimator: N,
+        desiredPollInterval: PollInterval,
+        lastMeasurement: InternalMeasurement<N.MeasurementDelay>,
+        lastIter: Timestamp64
+    ) {
+        self.state = state
+        self.clockWander = clockWander
+        self.noiseEstimator = noiseEstimator
+        self.desiredPollInterval = desiredPollInterval
+        self.lastMeasurement = lastMeasurement
+        self.lastIter = lastIter
+    }
+}
+
+extension InitialSourceFilter {
+    init(noiseEstimator: N) {
+        self.noiseEstimator = noiseEstimator
+    }
+}
+
+/// A source is either still in its initial averaging phase or running the full Kalman filter.
 enum SourceState<N: MeasurementNoiseEstimator> {
     case initial(InitialSourceFilter<N>)
     case stable(SourceFilter<N>)
@@ -514,36 +539,8 @@ enum SourceState<N: MeasurementNoiseEstimator> {
     }
 }
 
-// Convenience initializer matching Rust's field defaults for a freshly
-// promoted `SourceFilter` (precisionScore/pollScore/prevWasOutlier all
-// start at their zero values, which Swift's stored-property defaults
-// above already provide).
-extension SourceFilter {
-    init(
-        state: KalmanState,
-        clockWander: Double,
-        noiseEstimator: N,
-        desiredPollInterval: PollInterval,
-        lastMeasurement: InternalMeasurement<N.MeasurementDelay>,
-        lastIter: Timestamp64
-    ) {
-        self.state = state
-        self.clockWander = clockWander
-        self.noiseEstimator = noiseEstimator
-        self.desiredPollInterval = desiredPollInterval
-        self.lastMeasurement = lastMeasurement
-        self.lastIter = lastIter
-    }
-}
+extension SourceState: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
-extension InitialSourceFilter {
-    init(noiseEstimator: N) {
-        self.noiseEstimator = noiseEstimator
-    }
-}
-
-/// Swift analogue of Rust's `InternalSourceController` trait: the surface a
-/// clock controller uses to talk to one source's filter.
 protocol InternalSourceController {
     associatedtype ControllerMessage
     associatedtype SourceMessage
@@ -555,10 +552,8 @@ protocol InternalSourceController {
     func observe() -> ObservableSourceTimedata
 }
 
-/// Per-source controller wrapping a `SourceState`, generic over the noise
-/// estimator the way Rust's `KalmanSourceController<D, N>` is. Two
-/// convenience aliases below mirror `TwoWayKalmanSourceController` /
-/// `OneWayKalmanSourceController`.
+extension KalmanSourceController: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
+
 struct KalmanSourceController<N: MeasurementNoiseEstimator> {
     let index: ClockId
     var state: SourceState<N>

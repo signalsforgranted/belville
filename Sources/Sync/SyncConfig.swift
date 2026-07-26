@@ -98,7 +98,7 @@ public struct KalmanConfig: Sendable {
     /// Absolute maximum frequency correction. (s/s)
     var maximumFrequencySteer: Double = 495e-6
 
-    /// Ignore a server's advertised dispersion when synchronizing.
+    /// Ignore a server's advertised dispersion when synchronising.
     var ignoreServerDispersion: Bool = false
 
     /// Threshold for detecting external clock meddling.

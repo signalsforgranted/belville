@@ -18,7 +18,7 @@ struct SourceSnapshot: Equatable {
     var wander: Double
     var delay: Double
 
-    // When set to `nil`, for regular sources`
+    // When set to `nil`, for regular sources
     var period: Double?
 
     var sourceUncertainty: NTPDuration

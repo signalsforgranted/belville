@@ -11,7 +11,7 @@
 
 import NTP
 
-public enum KalmanControllerMessage {
+public enum KalmanControllerMessage: Sendable {
     case step(steer: Double)
     case freqChange(steer: Double, time: Timestamp64)
 }

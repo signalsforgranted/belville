@@ -1,0 +1,265 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
+import NTP
+import Testing
+
+@testable import Sync
+
+struct KalmanClockControllerTests {
+
+    final class TestClock: NTPClock, @unchecked Sendable {
+        var hasSteered = false
+        var currentTime: Timestamp64
+
+        init(currentTime: Timestamp64) { self.currentTime = currentTime }
+
+        func now() throws -> Timestamp64 { currentTime }
+        func setFrequency(_ freq: Double) throws -> Timestamp64 {
+            hasSteered = true
+            return currentTime
+        }
+        func getFrequency() throws -> Double { 0 }
+        func stepClock(_ offset: NTPDuration) throws -> Timestamp64 {
+            hasSteered = true
+            return currentTime
+        }
+        func disableNtpAlgorithm() throws {}
+        func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws {}
+        func statusUpdate(_ leap: LeapIndicator) throws {}
+    }
+
+    @Test("in_startup clears after the first accepted measurement")
+    func startupFlagUnsets() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        let KalmanConfig = KalmanConfig()
+        let sourceConfig = SourceConfig()
+
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        testClock.hasSteered = false  // ignore startup steer of frequency
+
+        var source = await algo.addSource(ClockId(0), sourceConfig: sourceConfig)
+        await algo.sourceUpdate(ClockId(0), usable: true)
+
+        let startedInStartup = await algo.inStartup
+        #expect(startedInStartup)
+
+        var noise = 1e-9
+        while !testClock.hasSteered {
+            testClock.currentTime += NTPDuration(seconds: 1.0)
+            noise += 1e-9
+
+            let message = source.handle(
+                measurement: InternalMeasurement(
+                    delay: NTPDuration(seconds: 0.001 + noise),
+                    offset: NTPDuration(seconds: 1700.0 + noise),
+                    localtime: testClock.currentTime,
+                    rootDelay: .zero,
+                    rootDispersion: .zero,
+                    leap: .normal,
+                    precision: 0
+                )
+            )
+            if let message {
+                let actions = try await algo.sourceMessage(ClockId(0), message: message)
+                if let sourceMessage = actions.sourceMessage {
+                    source.handle(message: sourceMessage)
+                }
+            }
+        }
+
+        let endedInStartup = await algo.inStartup
+        let timedata = await algo.timedata
+        #expect(!endedInStartup)
+        #expect(timedata.leapIndicator == .normal)
+        #expect(timedata.rootDelay != .zero)
+        #expect(timedata.rootVarianceBase != 0.0)
+    }
+
+    @Test("a slew (change below step_threshold) doesn't add to accumulated_steps")
+    func slewsDontAccumulate() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.singleStepPanicThreshold = StepThreshold(forward: nil, backward: nil)
+
+        var KalmanConfig = KalmanConfig()
+        KalmanConfig.stepThreshold = 1800.0
+
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        await algo.setInStartupForTest(false)
+        _ = try await algo.steerOffset(change: 1000.0, freqDelta: 0.0)
+
+        let timedata = await algo.timedata
+        #expect(timedata.accumulatedSteps == .zero)
+    }
+
+    @Test("accumulated steps trigger the panic threshold across separate steers")
+    func jumpsAddAbsolutely() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.singleStepPanicThreshold = StepThreshold(forward: nil, backward: nil)
+        SynchronisationConfig.accumulatedStepPanicThreshold = NTPDuration(seconds: 1800.0)
+
+        let KalmanConfig = KalmanConfig()
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        await algo.setInStartupForTest(false)
+        _ = try await algo.steerOffset(change: 1000.0, freqDelta: 0.0)
+
+        await #expect(throws: KalmanControllerError.self) {
+            _ = try await algo.steerOffset(change: -1000.0, freqDelta: 0.0)
+        }
+    }
+
+    @Test("an offset jump updates all sources' state, respecting each source's period")
+    func jumpsUpdateState() async throws {
+        let SynchronisationConfig = SynchronisationConfig()
+        let KalmanConfig = KalmanConfig()
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        let snapshot0 = SourceSnapshot(
+            index: ClockId(0),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: Timestamp64(0)
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            lastUpdate: Timestamp64(0)
+        )
+        let snapshot1 = SourceSnapshot(
+            index: ClockId(1),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: Timestamp64(0)
+            ),
+            wander: 0,
+            delay: 0,
+            period: 3.0,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            lastUpdate: Timestamp64(0)
+        )
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
+        await algo.setSourceForTest(ClockId(1), snapshot: snapshot1, usable: true)
+
+        _ = try await algo.steerOffset(change: 100.0, freqDelta: 0.0)
+
+        let sources = await algo.sources
+        #expect(sources[ClockId(0)]?.snapshot?.state.offset == -100.0)
+        #expect(sources[ClockId(1)]?.snapshot?.state.offset == -1.0)
+        #expect(sources[ClockId(0)]?.snapshot?.state.time == Timestamp64(0) + NTPDuration(seconds: 100.0))
+    }
+
+    @Test("a frequency steer updates all sources' state")
+    func freqsteerUpdateState() async throws {
+        let SynchronisationConfig = SynchronisationConfig()
+        let KalmanConfig = KalmanConfig()
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        let snapshot0 = SourceSnapshot(
+            index: ClockId(0),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: Timestamp64(0)
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            lastUpdate: Timestamp64(0)
+        )
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
+
+        _ = try await algo.steerFrequency(change: 1e-6)
+
+        let sources = await algo.sources
+        #expect(sources[ClockId(0)]!.snapshot!.state.frequency - -1e-6 < 1e-12)
+    }
+
+    @Test("a large backward jump during startup exceeds the panic threshold")
+    func backwardStepPanicsBeforeSteer() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.startupStepPanicThreshold = StepThreshold(
+            forward: nil,
+            backward: NTPDuration(seconds: 1800.0)
+        )
+
+        let KalmanConfig = KalmanConfig()
+        let sourceConfig = SourceConfig()
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let algo = try KalmanClockController(
+            clock: testClock,
+            SynchronisationConfig: SynchronisationConfig,
+            KalmanConfig: KalmanConfig
+        )
+
+        var source = await algo.addSource(ClockId(0), sourceConfig: sourceConfig)
+        await algo.sourceUpdate(ClockId(0), usable: true)
+
+        testClock.currentTime += NTPDuration(seconds: 1.0)
+        let message = source.handle(
+            measurement: InternalMeasurement(
+                delay: NTPDuration(seconds: 0.001 - 1e-9),
+                offset: NTPDuration(seconds: -3600.0 - 1e-9),
+                localtime: testClock.currentTime,
+                rootDelay: .zero,
+                rootDispersion: .zero,
+                leap: .normal,
+                precision: 0
+            )
+        )
+
+        let sourceMessage = try #require(message)
+        await #expect(throws: KalmanControllerError.self) {
+            _ = try await algo.sourceMessage(ClockId(0), message: sourceMessage)
+        }
+    }
+}
