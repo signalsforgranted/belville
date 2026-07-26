@@ -11,26 +11,6 @@
 
 import NTP
 
-///
-struct SelectConfig {
-    var rangeStatisticalWeight: Double = 1.0
-    var rangeDelay: Double = 1.0
-    var maxUncertainty: Double = 3.0
-    var minSources: Int = 3
-}
-
-struct Snapshot {
-    var index: Int
-    // var state: KalmanState
-    var wander: Double
-    var delay: Double
-    var period: Double?
-
-    var offset: Double
-    var sourceUncertainty: Double
-    var leapIndicator: LeapIndicator
-}
-
 /// Select a maximum overlapping set of candidate sources.
 ///
 /// This logic is a port of the implementation from ntpd-rs.

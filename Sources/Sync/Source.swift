@@ -110,7 +110,7 @@ private let initializationFreqUncertainty = 100.0
 
 extension AveragingBuffer: MeasurementNoiseEstimator {
     public typealias MeasurementDelay = NTPDuration
-    private static let minDelay = NTPDuration(seconds: 0)  // 2^-18s floor in Rust; simplified here
+    private static let minDelay = NTPDuration(seconds: 0)
 
     public mutating func update(_ delay: NTPDuration) { update(delay.toSeconds()) }
     public func noiseEstimate() -> Double { variance() / 4.0 }

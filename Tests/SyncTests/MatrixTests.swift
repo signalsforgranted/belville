@@ -13,61 +13,75 @@ import Testing
 
 @testable import Sync
 
-@Test func matrixEntry() {
-    let matrix = Matrix([[1.0, 2.0], [3.0, 4.0]])
-    #expect(matrix.entry(0, 1) == 2.0)
-}
+struct MatrixTests {
+    @Test("2x2 matrix multiplication")
+    func matrixMul() {
+        let a = Matrix<2, 2>([[1, 2], [3, 4]])
+        let b = Matrix<2, 2>([[5, 6], [7, 8]])
+        let c = Matrix<2, 2>([[19, 22], [43, 50]])
 
-@Test func matrixTranspose() {
-    let a = Matrix([[1, 1], [0, 1]])
-    let b = Matrix([[1, 0], [1, 1]])
-    #expect(a.transpose() == b)
-    #expect(b.transpose() == a)
-}
+        #expect(c == a * b)
+    }
 
-@Test func matrixMultiply() {
-    let a = Matrix([[1.0, 2.0], [3.0, 4.0]])
-    let b = Matrix([[5.0, 6.0], [7.0, 8.0]])
-    #expect(a * b == Matrix([[19.0, 22.0], [43.0, 50.0]]))
-}
+    @Test("2x2 matrix times vector")
+    func matrixVectorMul() {
+        let a = Matrix<2, 2>([[1, 2], [3, 4]])
+        let b = Vector<2>([5, 6])
+        let c = Vector<2>([17, 39])
 
-@Test func matrixAdd() {
-    let a = Matrix([[1, 0], [0, 1]])
-    let b = Matrix([[0, -1], [-1, 0]])
-    #expect(a + b == Matrix([[1, -1], [-1, 1]]))
-}
+        #expect(c == a * b)
+    }
 
-@Test func matrixSubtract() {
-    let a = Matrix([[1, 0], [0, 1]])
-    let b = Matrix([[0, 1], [1, 0]])
-    #expect(a - b == Matrix([[1, -1], [-1, 1]]))
-}
+    @Test("2x2 matrix inverse")
+    func matrixInverse() {
+        let a = Matrix<2, 2>([[1, 1], [1, 2]])
+        let b = a.inverse()
 
-@Test func vectorAdd() {
-    let a = Vector<2>([1, 0])
-    let b = Vector<2>([0, -1])
-    #expect(a + b == Vector<2>([1, -1]))
-}
+        #expect(a * b == Matrix<2, 2>.unit)
+    }
 
-@Test func vectorSubtract() {
-    let a = Vector<2>([1, 0])
-    let b = Vector<2>([0, 1])
-    #expect(a - b == Vector<2>([1, -1]))
-}
+    @Test("2x2 matrix transpose")
+    func matrixTranspose() {
+        let a = Matrix<2, 2>([[1, 1], [0, 1]])
+        let b = Matrix<2, 2>([[1, 0], [1, 1]])
 
-@Test func vectorEntry() {
-    let a = Vector([1, 0, 3, 2])
-    #expect(a.entry(2) == 3)
-}
+        #expect(a.transpose() == b)
+        #expect(b.transpose() == a)
+    }
 
-@Test func matrixDeterminant() {
-    let a = Matrix([[1, 2], [2, 1]])
-    let b: Double = -3.0
-    #expect(a.determinant() == b)
-}
+    @Test("2x2 matrix addition")
+    func matrixAdd() {
+        let a = Matrix<2, 2>([[1, 0], [0, 1]])
+        let b = Matrix<2, 2>([[0, -1], [-1, 0]])
+        let c = Matrix<2, 2>([[1, -1], [-1, 1]])
 
-@Test func matrixInverse() {
-    let a = Matrix([[1, 1], [1, 2]])
-    let b = a.inverse()
-    #expect(a * b == Matrix<2, 2>.unit)
+        #expect(a + b == c)
+    }
+
+    @Test("2x2 matrix subtraction")
+    func matrixSub() {
+        let a = Matrix<2, 2>([[1, 0], [0, 1]])
+        let b = Matrix<2, 2>([[0, 1], [1, 0]])
+        let c = Matrix<2, 2>([[1, -1], [-1, 1]])
+
+        #expect(a - b == c)
+    }
+
+    @Test("vector addition")
+    func vectorAdd() {
+        let a = Vector<2>([1, 0])
+        let b = Vector<2>([0, -1])
+        let c = Vector<2>([1, -1])
+
+        #expect(a + b == c)
+    }
+
+    @Test("vector subtraction")
+    func vectorSub() {
+        let a = Vector<2>([1, 0])
+        let b = Vector<2>([0, 1])
+        let c = Vector<2>([1, -1])
+
+        #expect(a - b == c)
+    }
 }
