@@ -27,6 +27,9 @@ import Musl
 func sqr(_ x: Double) -> Double { x * x }
 
 /// Approximation of 1 minus the chi-squared CDF with 1 degree of freedom.
+///
+/// - SeeAlso:
+///     - [Wikipedia: Error function](https://en.wikipedia.org/wiki/Error_function)
 func chi1(_ chi: Double) -> Double {
     let p = 0.3275911
     let a1 = 0.254829592
