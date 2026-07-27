@@ -10,86 +10,88 @@
 //============================================================================//
 
 import Clock
-import Foundation
 import Testing
 
 @testable import NTP
 
-@Test func testNewTimestamp64() {
-    let wireFormat = UInt64(17_072_852_848_556_718_998)
-    let unixTime = Clock.TimeSpec(tv_sec: 1_766_094_517, tv_nsec: 737_262_462)
+struct NTPTimeTests {
+    @Test func testNewTimestamp64() {
+        let wireFormat = UInt64(17_072_852_848_556_718_998)
+        let unixTime = Clock.TimeSpec(tv_sec: 1_766_094_517, tv_nsec: 737_262_462)
 
-    let got = Timestamp64(wireFormat)
-    #expect(got.fromNTPUTCtoTimeSpec().tv_sec == unixTime.tv_sec)
-    #expect(got.fromNTPUTCtoTimeSpec().tv_nsec == unixTime.tv_nsec)
+        let got = Timestamp64(wireFormat)
+        #expect(got.fromNTPUTCtoTimeSpec().tv_sec == unixTime.tv_sec)
+        #expect(got.fromNTPUTCtoTimeSpec().tv_nsec == unixTime.tv_nsec)
 
-    let gotNtp = Timestamp64.fromTimeSpecToTimestamp64(unixTime)
+        let gotNtp = Timestamp64.fromTimeSpecToTimestamp64(unixTime)
 
-    // Due to the fraction loss, the number is slightly... out.
-    #expect(gotNtp.rawValue == 17_072_852_848_556_718_994)
+        // Due to the fraction loss, the number is slightly... out.
+        #expect(gotNtp.rawValue == 17_072_852_848_556_718_994)
 
-    #expect(got.toSeconds() == 3_975_083_317)
-}
-
-@Test func testTime32() {
-    let time32: UInt32 = 2_130_706_433  // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
-    let got = Time32(time32)
-    #expect(got.seconds == 7)
-    #expect(got.fraction == 251_658_241)
-    #expect(got.toUInt32() == time32)
-    #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
-        let _ = try Time32(seconds: 20, fraction: 1)
+        #expect(got.toSeconds() == 3_975_083_317)
     }
-    #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
-        let _ = try Time32(seconds: 2, fraction: time32)
+
+    @Test func testTime32() {
+        let time32: UInt32 = 2_130_706_433  // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
+        let got = Time32(time32)
+        #expect(got.seconds == 7)
+        #expect(got.fraction == 251_658_241)
+        #expect(got.toUInt32() == time32)
+        #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
+            let _ = try Time32(seconds: 20, fraction: 1)
+        }
+        #expect(throws: NTPTimeErrors.time32InvalidInput.self) {
+            let _ = try Time32(seconds: 2, fraction: time32)
+        }
     }
-}
 
-@Test func testShortTime() {
-    let shortTime: UInt32 = 2_130_706_433
-    let got = ShortTime(shortTime)
-    #expect(got.seconds == 32512)
-    #expect(got.fraction == 1)
-    #expect(got.toUInt32() == shortTime)
-}
+    @Test func testShortTime() {
+        let shortTime: UInt32 = 2_130_706_433
+        let got = ShortTime(shortTime)
+        #expect(got.seconds == 32512)
+        #expect(got.fraction == 1)
+        #expect(got.toUInt32() == shortTime)
+    }
 
-@Test func durationAdditionWithinRange() {
-    let a = NTPDuration(5)
-    let b = NTPDuration(2)
-    #expect(a + b == NTPDuration(7))
-    #expect(b < a)
-}
+    @Test func durationAdditionWithinRange() {
+        let a = NTPDuration(5)
+        let b = NTPDuration(2)
+        #expect(a + b == NTPDuration(7))
+        #expect(b < a)
+    }
 
-@Test func durationToSeconds() {
-    let a = NTPDuration(seconds: 3.14)
-    #expect(abs((a.toSeconds() - 3.14)) < 1e-9)
-    #expect(NTPDuration.zero.toSeconds() == 0.0)
-}
+    @Test func durationToSeconds() {
+        let a = NTPDuration(seconds: 3.14)
+        #expect(abs((a.toSeconds() - 3.14)) < 1e-9)
+        #expect(NTPDuration.zero.toSeconds() == 0.0)
+    }
 
-@Test func durationAdditionSaturatesAtUpperBound() {
-    let a = NTPDuration((.max - 1))
-    let b = NTPDuration(2)
+    @Test func durationAdditionSaturatesAtUpperBound() {
+        let a = NTPDuration((.max - 1))
+        let b = NTPDuration(2)
 
-    #expect(a + b == .max)
-}
+        #expect(a + b == .max)
+    }
 
-@Test func durationAdditionSaturatesAtLowerBound() {
-    let a = NTPDuration(.min + 1)
-    let b = NTPDuration(-2)
+    @Test func durationAdditionSaturatesAtLowerBound() {
+        let a = NTPDuration(.min + 1)
+        let b = NTPDuration(-2)
 
-    #expect(a + b == NTPDuration(.min))
-}
+        #expect(a + b == NTPDuration(.min))
+    }
 
-@Test func durationSubtractionSaturatesAtLowerBound() {
-    let a = NTPDuration(.min + 1)
-    let b = NTPDuration(2)
+    @Test func durationSubtractionSaturatesAtLowerBound() {
+        let a = NTPDuration(.min + 1)
+        let b = NTPDuration(2)
 
-    #expect(a - b == NTPDuration(.min))
-}
+        #expect(a - b == NTPDuration(.min))
+    }
 
-@Test func durationSubtractionSaturatesAtUpperBound() {
-    let a = NTPDuration(.max - 1)
-    let b = NTPDuration(-2)
+    @Test func durationSubtractionSaturatesAtUpperBound() {
+        let a = NTPDuration(.max - 1)
+        let b = NTPDuration(-2)
 
-    #expect(a - b == .max)
+        #expect(a - b == .max)
+    }
+
 }

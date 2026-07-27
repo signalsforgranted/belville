@@ -14,202 +14,205 @@ import Testing
 
 @testable import Sync
 
-func snapshot(
-    state: Vector<2>,
-    uncertainty: Matrix<2, 2>,
-    sourceUncertainty: Double,
-    index: ClockId = ClockId(0)
-) -> SourceSnapshot {
-    SourceSnapshot(
-        index: index,
-        state: KalmanState(
-            state: state,
-            uncertainty: uncertainty,
-            time: Timestamp64(0)
-        ),
-        wander: 0,
-        delay: 0,
-        period: nil,
-        sourceUncertainty: NTPDuration(seconds: sourceUncertainty),
-        sourceDelay: NTPDuration(seconds: 0.01),
-        leapIndicator: .normal,
-        lastUpdate: Timestamp64(0)
-    )
-}
-
-private func snapshot(leap: LeapIndicator) -> SourceSnapshot {
-    SourceSnapshot(
-        index: ClockId(0),
-        state: KalmanState(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            time: Timestamp64(0)
-        ),
-        wander: 0,
-        delay: 0,
-        period: nil,
-        sourceUncertainty: .zero,
-        sourceDelay: .zero,
-        leapIndicator: leap,
-        lastUpdate: Timestamp64(0)
-    )
-}
-
-@Test func emptyCombine() {
-    let kalmanConfig = KalmanConfig()
-    #expect(combine(selection: [], config: kalmanConfig) == nil)
-}
-
-@Test func singleCombine() {
-    let selected = [
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3
+struct CombineTests {
+    func snapshot(
+        state: Vector<2>,
+        uncertainty: Matrix<2, 2>,
+        sourceUncertainty: Double,
+        index: ClockId = ClockId(0)
+    ) -> SourceSnapshot {
+        SourceSnapshot(
+            index: index,
+            state: KalmanState(
+                state: state,
+                uncertainty: uncertainty,
+                time: Timestamp64(0)
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: NTPDuration(seconds: sourceUncertainty),
+            sourceDelay: NTPDuration(seconds: 0.01),
+            leapIndicator: .normal,
+            lastUpdate: Timestamp64(0)
         )
-    ]
+    }
 
-    let kalmanConfig = KalmanConfig()
-    let result = combine(selection: selected, config: kalmanConfig)
-    #expect(abs(result!.estimate.offsetVariance - 2e-6) < 1e-12)
+    private func snapshot(leap: LeapIndicator) -> SourceSnapshot {
+        SourceSnapshot(
+            index: ClockId(0),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                time: Timestamp64(0)
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: leap,
+            lastUpdate: Timestamp64(0)
+        )
+    }
 
-}
+    @Test func emptyCombine() {
+        let kalmanConfig = KalmanConfig()
+        #expect(combine(selection: [], config: kalmanConfig) == nil)
+    }
 
-// TODO: Enable testing once ``kalmanConfig`` has patterns to permit updating of
-// configuration values, presently all are `let`.
-func multiple() {
-    let selected = [
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3
-        ),
-        snapshot(
-            state: Vector<2>([1e-3, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3
-        ),
-    ]
+    @Test func singleCombine() {
+        let selected = [
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3
+            )
+        ]
 
-    let kalmanConfig = KalmanConfig()
-    var result = combine(selection: selected, config: kalmanConfig)!
-    #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
-    #expect(abs(result.estimate.frequency) < 1e-8)
-    #expect(abs(result.estimate.offsetVariance - 1e-6) < 1e-12)
-    #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
+        let kalmanConfig = KalmanConfig()
+        let result = combine(selection: selected, config: kalmanConfig)
+        #expect(abs(result!.estimate.offsetVariance - 2e-6) < 1e-12)
 
-    //kalmanConfig.ignoreServerDispersion = true
-    result = combine(selection: selected, config: kalmanConfig)!
-    #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
-    #expect(abs(result.estimate.frequency) < 1e-8)
-    #expect(abs(result.estimate.offsetVariance - 5e-7) < 1e-12)
-    #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
-}
+    }
 
-@Test func sortOrder() {
-    let kalmanConfig = KalmanConfig()
+    // TODO: Enable testing once ``kalmanConfig`` has patterns to permit updating of
+    // configuration values, presently all are `let`.
+    func multiple() {
+        let selected = [
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3
+            ),
+            snapshot(
+                state: Vector<2>([1e-3, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3
+            ),
+        ]
 
-    var selected = [
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(0)
-        ),
-        snapshot(
-            state: Vector<2>([1e-3, 0]),
-            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(1)
-        ),
-    ]
-    var result = combine(selection: selected, config: kalmanConfig)!
-    #expect(result.sources == [ClockId(0), ClockId(1)])
+        let kalmanConfig = KalmanConfig()
+        var result = combine(selection: selected, config: kalmanConfig)!
+        #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
+        #expect(abs(result.estimate.frequency) < 1e-8)
+        #expect(abs(result.estimate.offsetVariance - 1e-6) < 1e-12)
+        #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
 
-    selected = [
-        snapshot(
-            state: Vector<2>([1e-3, 0]),
-            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(0)
-        ),
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(1)
-        ),
-    ]
-    result = combine(selection: selected, config: kalmanConfig)!
-    #expect(result.sources == [ClockId(1), ClockId(0)])
-}
+        //kalmanConfig.ignoreServerDispersion = true
+        result = combine(selection: selected, config: kalmanConfig)!
+        #expect(abs(result.estimate.offset - 5e-4) < 1e-8)
+        #expect(abs(result.estimate.frequency) < 1e-8)
+        #expect(abs(result.estimate.offsetVariance - 5e-7) < 1e-12)
+        #expect(abs(result.estimate.frequencyVariance - 5e-13) < 1e-16)
+    }
 
-@Test func combineSortOrder() {
-    let kalmanConfig = KalmanConfig()
+    @Test func sortOrder() {
+        let kalmanConfig = KalmanConfig()
 
-    var selected = [
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(0)
-        ),
-        snapshot(
-            state: Vector<2>([1e-3, 0]),
-            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(1)
-        ),
-    ]
-    var result = combine(selection: selected, config: kalmanConfig)!
-    #expect(result.sources == [ClockId(0), ClockId(1)])
+        var selected = [
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(0)
+            ),
+            snapshot(
+                state: Vector<2>([1e-3, 0]),
+                uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(1)
+            ),
+        ]
+        var result = combine(selection: selected, config: kalmanConfig)!
+        #expect(result.sources == [ClockId(0), ClockId(1)])
 
-    selected = [
-        snapshot(
-            state: Vector<2>([1e-3, 0]),
-            uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(0)
-        ),
-        snapshot(
-            state: Vector<2>([0, 0]),
-            uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-            sourceUncertainty: 1e-3,
-            index: ClockId(1)
-        ),
-    ]
-    result = combine(selection: selected, config: kalmanConfig)!
-    #expect(result.sources == [ClockId(1), ClockId(0)])
-}
+        selected = [
+            snapshot(
+                state: Vector<2>([1e-3, 0]),
+                uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(0)
+            ),
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(1)
+            ),
+        ]
+        result = combine(selection: selected, config: kalmanConfig)!
+        #expect(result.sources == [ClockId(1), ClockId(0)])
+    }
 
-@Test func leapVote() {
-    let kalmanConfig = KalmanConfig()
+    @Test func combineSortOrder() {
+        let kalmanConfig = KalmanConfig()
 
-    var selected = [
-        snapshot(leap: .normal), snapshot(leap: .normal), snapshot(leap: .normal),
-    ]
-    #expect(
-        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .normal
-    )
+        var selected = [
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(0)
+            ),
+            snapshot(
+                state: Vector<2>([1e-3, 0]),
+                uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(1)
+            ),
+        ]
+        var result = combine(selection: selected, config: kalmanConfig)!
+        #expect(result.sources == [ClockId(0), ClockId(1)])
 
-    selected = [snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond)]
-    #expect(
-        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .subtractSecond
-    )
+        selected = [
+            snapshot(
+                state: Vector<2>([1e-3, 0]),
+                uncertainty: Matrix<2, 2>([[2e-6, 0], [0, 2e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(0)
+            ),
+            snapshot(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
+                sourceUncertainty: 1e-3,
+                index: ClockId(1)
+            ),
+        ]
+        result = combine(selection: selected, config: kalmanConfig)!
+        #expect(result.sources == [ClockId(1), ClockId(0)])
+    }
 
-    selected = [snapshot(leap: .addSecond), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
-    #expect(
-        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
-    )
+    @Test func leapVote() {
+        let kalmanConfig = KalmanConfig()
 
-    selected = [snapshot(leap: .addSecond), snapshot(leap: .subtractSecond)]
-    #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
+        var selected = [
+            snapshot(leap: .normal), snapshot(leap: .normal), snapshot(leap: .normal),
+        ]
+        #expect(
+            combine(selection: selected, config: kalmanConfig)!.leapIndicator == .normal
+        )
 
-    selected = [snapshot(leap: .normal), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
-    #expect(
-        combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
-    )
+        selected = [snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond), snapshot(leap: .subtractSecond)]
+        #expect(
+            combine(selection: selected, config: kalmanConfig)!.leapIndicator == .subtractSecond
+        )
 
-    selected = [snapshot(leap: .normal), snapshot(leap: .subtractSecond), snapshot(leap: .addSecond)]
-    #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
+        selected = [snapshot(leap: .addSecond), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
+        #expect(
+            combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
+        )
+
+        selected = [snapshot(leap: .addSecond), snapshot(leap: .subtractSecond)]
+        #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
+
+        selected = [snapshot(leap: .normal), snapshot(leap: .addSecond), snapshot(leap: .addSecond)]
+        #expect(
+            combine(selection: selected, config: kalmanConfig)!.leapIndicator == .addSecond
+        )
+
+        selected = [snapshot(leap: .normal), snapshot(leap: .subtractSecond), snapshot(leap: .addSecond)]
+        #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
+    }
+
 }

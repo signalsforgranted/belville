@@ -14,78 +14,81 @@ import Testing
 
 @testable import NTP
 
-// Except for the MAC extension field, extensions are not dependent on the rest of the packet,
-// and with `parseExtensionFields` being deliberately private, let's just boilerplate the rest
-// of the NTP packet.
-func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
-    NTPv5Packet(
-        leapIndicator: .unknown,
-        version: 5,
-        mode: .request,
-        stratum: 0,
-        poll: 0,
-        precision: 0,
-        rootDelay: Time32(0),
-        rootDispersion: Time32(0),
-        timescale: .UT1,
-        era: 0,
-        flags: NTPv5Flags([]),
-        serverCookie: 0,
-        clientCookie: 0,
-        receiveTimestamp: Timestamp64(0),
-        transmitTimestamp: Timestamp64(0),
-        extensions: extensions
-    )
-}
+struct NTPExtensionTests {
+    // Except for the MAC extension field, extensions are not dependent on the rest of the packet,
+    // and with `parseExtensionFields` being deliberately private, let's just boilerplate the rest
+    // of the NTP packet.
+    func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
+        NTPv5Packet(
+            leapIndicator: .unknown,
+            version: 5,
+            mode: .request,
+            stratum: 0,
+            poll: 0,
+            precision: 0,
+            rootDelay: Time32(0),
+            rootDispersion: Time32(0),
+            timescale: .UT1,
+            era: 0,
+            flags: NTPv5Flags([]),
+            serverCookie: 0,
+            clientCookie: 0,
+            receiveTimestamp: Timestamp64(0),
+            transmitTimestamp: Timestamp64(0),
+            extensions: extensions
+        )
+    }
 
-@Test func testPaddingExtension() async throws {
-    let packet = boilerplatePacket([NTPExtension.padding(20)])
-    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    try NTPEncoder.writePacket(packet, to: &buffer)
-    #expect(buffer.readableBytes == 72)
-
-    let parsed = try NTPParser.parseV5(buffer)
-    #expect(parsed.extensions![0] == NTPExtension.padding(20))
-}
-
-@Test func testExtensions() async throws {
-
-    let extensionTests: [NTPExtension] = [
-        NTPExtension.padding(20),
-        NTPExtension.referenceIdRequest(42),
-        NTPExtension.referenceIdResponse([0, 1, 2, 3]),
-        NTPExtension.serverInformation(NTPv5ServerInformation.ntpV4),
-        NTPExtension.secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234),
-    ]
-
-    for ext in extensionTests {
-        let packet = boilerplatePacket([ext])
+    @Test func testPaddingExtension() async throws {
+        let packet = boilerplatePacket([NTPExtension.padding(20)])
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        #expect(buffer.readableBytes > 48)
+        #expect(buffer.readableBytes == 72)
 
         let parsed = try NTPParser.parseV5(buffer)
-        #expect(parsed.extensions![0] == ext)
+        #expect(parsed.extensions![0] == NTPExtension.padding(20))
     }
-}
 
-@Test func draftVersionRemovesNullTermination() throws {
-    let packet = boilerplatePacket([
-        .draftIdentification("draft-grant-ntp-not-real\0\0")
-    ])
-    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    try NTPEncoder.writePacket(packet, to: &buffer)
-    let parsed = try NTPParser.parseV5(buffer)
-    #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
+    @Test func testExtensions() async throws {
 
-}
+        let extensionTests: [NTPExtension] = [
+            NTPExtension.padding(20),
+            NTPExtension.referenceIdRequest(42),
+            NTPExtension.referenceIdResponse([0, 1, 2, 3]),
+            NTPExtension.serverInformation(NTPv5ServerInformation.ntpV4),
+            NTPExtension.secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234),
+        ]
 
-@Test func serverIdentifier() throws {
-    let packet = boilerplatePacket([
-        .serverIdentifier("belville")
-    ])
-    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    try NTPEncoder.writePacket(packet, to: &buffer)
-    let parsed = try NTPParser.parseV5(buffer)
-    #expect(parsed.extensions![0] == .serverIdentifier("belville"))
+        for ext in extensionTests {
+            let packet = boilerplatePacket([ext])
+            var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+            try NTPEncoder.writePacket(packet, to: &buffer)
+            #expect(buffer.readableBytes > 48)
+
+            let parsed = try NTPParser.parseV5(buffer)
+            #expect(parsed.extensions![0] == ext)
+        }
+    }
+
+    @Test func draftVersionRemovesNullTermination() throws {
+        let packet = boilerplatePacket([
+            .draftIdentification("draft-grant-ntp-not-real\0\0")
+        ])
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTPEncoder.writePacket(packet, to: &buffer)
+        let parsed = try NTPParser.parseV5(buffer)
+        #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
+
+    }
+
+    @Test func serverIdentifier() throws {
+        let packet = boilerplatePacket([
+            .serverIdentifier("belville")
+        ])
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTPEncoder.writePacket(packet, to: &buffer)
+        let parsed = try NTPParser.parseV5(buffer)
+        #expect(parsed.extensions![0] == .serverIdentifier("belville"))
+    }
+
 }

@@ -31,6 +31,7 @@ let package = Package(
         .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/apple/swift-system", from: "1.6.0"),
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
         .package(url: "https://github.com/apple/swift-nio-ssl", from: "2.37.0"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
@@ -125,7 +126,10 @@ let package = Package(
         ),
         .testTarget(
             name: "NTPTests",
-            dependencies: ["NTP"],
+            dependencies: [
+                .target(name: "NTP"),
+                .product(name: "SystemPackage", package: "swift-system"),
+            ],
             resources: [
                 .copy("Fixtures")
             ]

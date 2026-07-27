@@ -18,36 +18,41 @@ import Testing
 
 @testable import NTPServer
 
-@Test func handlerProcessesRequest() throws {
-    let configProvider = MutableInMemoryProvider(initialValues: [
-        "host": "[::]",
-        "port": 123,
-        "stratum": 1,
-        "supported_version": 5,
-        "supported_timescale": "UTC",
-    ])
-    let config = ConfigReader(provider: configProvider)
-    let serverConfig = try NTPServerConfiguration(config: config)
+struct NTPServerHandlerTests {
 
-    let channel = EmbeddedChannel()
+    @Test("NTP server handles a simple request")
+    func handlerProcessesRequest() throws {
+        let configProvider = MutableInMemoryProvider(initialValues: [
+            "host": "[::]",
+            "port": 123,
+            "stratum": 1,
+            "supported_version": 5,
+            "supported_timescale": "UTC",
+        ])
+        let config = ConfigReader(provider: configProvider)
+        let serverConfig = try NTPServerConfiguration(config: config)
 
-    var logger = Logger(label: "NTPServerHandlerTests")
-    logger.logLevel = .critical
-    let handler = NTPServerHandler(config: serverConfig, logger: logger)
+        let channel = EmbeddedChannel()
 
-    try channel.pipeline.addHandler(handler).wait()
-    var buffer = channel.allocator.buffer(capacity: 1024)
+        var logger = Logger(label: "NTPServerHandlerTests")
+        logger.logLevel = .critical
+        let handler = NTPServerHandler(config: serverConfig, logger: logger)
 
-    try NTPEncoder.writePacket(NTPv5Packet.default, to: &buffer)
-    let socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
-    let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
-    try channel.writeInbound(envelope)
+        try channel.pipeline.addHandler(handler).wait()
+        var buffer = channel.allocator.buffer(capacity: 1024)
 
-    let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
-    let parsedOutput = try NTPParser.parseV5(output!.data)
-    #expect(parsedOutput.receiveTimestamp != .zero)
-    #expect(parsedOutput.transmitTimestamp != .zero)
-    #expect(parsedOutput.mode == .response)
+        try NTPEncoder.writePacket(NTPv5Packet.default, to: &buffer)
+        let socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
+        let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
+        try channel.writeInbound(envelope)
 
-    _ = try? channel.finish()
+        let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
+        let parsedOutput = try NTPParser.parseV5(output!.data)
+        #expect(parsedOutput.receiveTimestamp != .zero)
+        #expect(parsedOutput.transmitTimestamp != .zero)
+        #expect(parsedOutput.mode == .response)
+
+        _ = try? channel.finish()
+    }
+
 }

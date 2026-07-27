@@ -21,38 +21,40 @@ import Testing
 // can confirm any issues.
 //
 // * Sometimes this doesn't always happen in edge cases.
-@Test func testNTSParse() throws {
-    let request: [NTSRecord] = [
-        .ntsNPN(true, [.NTPv4, .NTPv5Draft]),
-        .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
-        .cookie(false, [0, 1, 2, 3, 4]),
-        .serverNegotiation(false, "test-server"),
-        .portNegotiation(false, 4460),
-        .ntpv5DraftVersion(false, "draft-belville-test"),
-        .unknownRecordType(false, UInt16(0xf09), [1, 2, 3, 4]),
-    ]
-    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    try NTSEncoder.writePacket(request, to: &buffer)
-    #expect(buffer.readableBytes > 31)
-    let got: [NTSRecord] = try NTSParser.parse(buffer)
-    #expect(got == request)
-}
+struct NTSEncoderTests {
+    @Test func testNTSParse() throws {
+        let request: [NTSRecord] = [
+            .ntsNPN(true, [.NTPv4, .NTPv5Draft]),
+            .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
+            .cookie(false, [0, 1, 2, 3, 4]),
+            .serverNegotiation(false, "test-server"),
+            .portNegotiation(false, 4460),
+            .ntpv5DraftVersion(false, "draft-belville-test"),
+            .unknownRecordType(false, UInt16(0xf09), [1, 2, 3, 4]),
+        ]
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket(request, to: &buffer)
+        #expect(buffer.readableBytes > 31)
+        let got: [NTSRecord] = try NTSParser.parse(buffer)
+        #expect(got == request)
+    }
 
-@Test func testEndOfMessage() throws {
-    let request: [NTSRecord] = [
-        .ntsNPN(true, [.NTPv4]),
-        .serverNegotiation(false, "test-server"),
-        .endOfMessage,
-        .portNegotiation(false, 4460),
-    ]
-    let expected: [NTSRecord] = [
-        .ntsNPN(true, [.NTPv4]),
-        .serverNegotiation(false, "test-server"),
-    ]
-    var buffer = ByteBufferAllocator().buffer(capacity: 1024)
-    try NTSEncoder.writePacket(request, to: &buffer)
-    #expect(buffer.readableBytes > 31)
-    let got: [NTSRecord] = try NTSParser.parse(buffer)
+    @Test func testEndOfMessage() throws {
+        let request: [NTSRecord] = [
+            .ntsNPN(true, [.NTPv4]),
+            .serverNegotiation(false, "test-server"),
+            .endOfMessage,
+            .portNegotiation(false, 4460),
+        ]
+        let expected: [NTSRecord] = [
+            .ntsNPN(true, [.NTPv4]),
+            .serverNegotiation(false, "test-server"),
+        ]
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket(request, to: &buffer)
+        #expect(buffer.readableBytes > 31)
+        let got: [NTSRecord] = try NTSParser.parse(buffer)
 
-    #expect(got == expected)
+        #expect(got == expected)
+    }
 }

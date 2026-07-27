@@ -18,19 +18,24 @@ import Testing
 /// These tests assumes that the system clock is configured and _roughly_ accurate to recent wall time.
 /// Environments where the clock is very out of date, reset, or unavailable will fail here. We test like this to confirm
 /// access to the lower level APIs works, which is depended on by higher-level code.
+struct ClockTests {
 
-@Test func get_timeIsAvailable() {
-    var timespec = Clock.TimeSpec()
-    let err = Clock.sys_clock_gettime(Clock.realtime, &timespec)
-    #expect(err == 0)
-    #expect(timespec.tv_sec > 1_277_078_400)  // Date of NTPv4 (RFC 5905) publication.
-}
-
-@Test func timeDeltaIsCorrect() throws {
-    let start = Clock.TimeSpec(tv_sec: 500, tv_nsec: 20)
-    let end = Clock.TimeSpec(tv_sec: 1000, tv_nsec: 40)
-    #expect(try Clock.timeDelta(start: start, end: end) == 500_000_000_020)
-    #expect(throws: ClockErrors.InvalidStartTime.self) {
-        let _ = try Clock.timeDelta(start: end, end: start)
+    @Test("clock_gettime binding is accessible and works")
+    func get_timeIsAvailable() {
+        var timespec = Clock.TimeSpec()
+        let err = Clock.sys_clock_gettime(Clock.realtime, &timespec)
+        #expect(err == 0)
+        #expect(timespec.tv_sec > 1_277_078_400)  // Date of NTPv4 (RFC 5905) publication.
     }
+
+    @Test("throws when start time is later than end time")
+    func timeDeltaIsCorrect() throws {
+        let start = Clock.TimeSpec(tv_sec: 500, tv_nsec: 20)
+        let end = Clock.TimeSpec(tv_sec: 1000, tv_nsec: 40)
+        #expect(try Clock.timeDelta(start: start, end: end) == 500_000_000_020)
+        #expect(throws: ClockErrors.InvalidStartTime.self) {
+            let _ = try Clock.timeDelta(start: end, end: start)
+        }
+    }
+
 }

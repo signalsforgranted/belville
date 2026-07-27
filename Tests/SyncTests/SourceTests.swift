@@ -89,7 +89,8 @@ struct SourceTests {
         )
     }
 
-    @Test("overlap requires both statistical and delay-based error to be considered") func weighing() {
+    @Test("overlap requires both statistical and delay-based error to be considered")
+    func weighing() {
         // There only is sufficient overlap in this set when both
         // statistical and delay based errors are considered.
         let sources = [
