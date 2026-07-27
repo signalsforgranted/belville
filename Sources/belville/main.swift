@@ -13,6 +13,7 @@ import ArgumentParser
 import Configuration
 import Logging
 import NTPServer
+import ServiceLifecycle
 import SystemPackage
 
 struct BelvilleArguments: ParsableCommand {
@@ -35,15 +36,28 @@ struct BelvilleArguments: ParsableCommand {
     var configFile: FilePath
 }
 
-let options = BelvilleArguments.parseOrExit()
-var logger = Logger(label: "belville")
-logger.logLevel = options.verbose ? .trace : .info
-let configReader = ConfigReader(
-    providers: [
-        EnvironmentVariablesProvider(),
-        try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
-    ]
-)
-let config = try NTPServerConfiguration(config: configReader)
-let server = NTPServer(config: config, logger: logger)
-try server.start()
+@main
+struct Belville {
+
+    static func main() async throws {
+        var logger = Logger(label: "belville")
+        let options = BelvilleArguments.parseOrExit()
+        logger.logLevel = options.verbose ? .trace : .info
+        let configReader = ConfigReader(
+            providers: [
+                EnvironmentVariablesProvider(),
+                try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
+            ]
+        )
+        let config = try NTPServerConfiguration(config: configReader)
+        let ntpServer = NTPServer(config: config, logger: logger)
+
+        let serviceGroup = ServiceGroup(
+            services: [ntpServer],
+            gracefulShutdownSignals: [.sigterm],
+            logger: logger
+        )
+        try await serviceGroup.run()
+
+    }
+}

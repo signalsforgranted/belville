@@ -13,13 +13,14 @@ import Logging
 import NIOCore
 import NIOPosix
 import NTP
+import ServiceLifecycle
 
 /// NTP Server
 ///
 /// Handle the setup, teardown and running of networking for the server. For most use cases, this is
 /// the user-friendly side of running a server with a given set of configuration.
 ///
-public struct NTPServer {
+public struct NTPServer: Service {
     public let config: NTPServerConfiguration
     private let referenceId: [UInt8]?
     private let logger: Logger
@@ -55,7 +56,7 @@ public struct NTPServer {
 extension NTPServer {
 
     /// Start the NTP service
-    public func start() throws {
+    public func run() async throws {
         let config = self.config
         let logger = self.logger
 
@@ -67,8 +68,8 @@ extension NTPServer {
                 channel.pipeline.addHandler(NTPServerHandler(config: config, logger: logger))
             }
 
-        let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
-        try channel.closeFuture.wait()
+        let channel = try await bootstrap.bind(host: config.host, port: config.port).get()
+        try await channel.closeFuture.get()
     }
 
     /// Stop the service
