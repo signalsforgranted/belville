@@ -35,17 +35,15 @@ struct BelvilleArguments: ParsableCommand {
     var configFile: FilePath
 }
 
-if #available(macOS 15.0, *) {
-    let options = BelvilleArguments.parseOrExit()
-    var logger = Logger(label: "belville")
-    logger.logLevel = options.verbose ? .trace : .info
-    let configReader = ConfigReader(
-        providers: [
-            EnvironmentVariablesProvider(),
-            try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
-        ]
-    )
-    let config = try NTPServerConfiguration(config: configReader)
-    let server = NTPServer(config: config, logger: logger)
-    try server.start()
-}
+let options = BelvilleArguments.parseOrExit()
+var logger = Logger(label: "belville")
+logger.logLevel = options.verbose ? .trace : .info
+let configReader = ConfigReader(
+    providers: [
+        EnvironmentVariablesProvider(),
+        try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
+    ]
+)
+let config = try NTPServerConfiguration(config: configReader)
+let server = NTPServer(config: config, logger: logger)
+try server.start()

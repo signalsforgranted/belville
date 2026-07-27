@@ -34,45 +34,43 @@ struct ArnoldArguments: ParsableCommand {
     var port: Int = 123
 }
 
-if #available(macOS 15.0, *) {
-    let options = ArnoldArguments.parseOrExit()
-    var logger = Logger(label: "arnold")
-    logger.logLevel = options.verbose ? .trace : .info
+let options = ArnoldArguments.parseOrExit()
+var logger = Logger(label: "arnold")
+logger.logLevel = options.verbose ? .trace : .info
 
-    let configReader = ConfigReader(
-        providers: [
-            EnvironmentVariablesProvider(),
-            InMemoryProvider(values: [
-                "server": ConfigValue(stringLiteral: options.server),
-                "port": ConfigValue(integerLiteral: options.port),
-            ]),
-        ]
-    )
+let configReader = ConfigReader(
+    providers: [
+        EnvironmentVariablesProvider(),
+        InMemoryProvider(values: [
+            "server": ConfigValue(stringLiteral: options.server),
+            "port": ConfigValue(integerLiteral: options.port),
+        ]),
+    ]
+)
 
-    var rng = RNG()
-    let cookie = rng.next()
-    let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
-    logger.info("Sending request to \(options.server):\(options.port)")
-    do {
-        let res = try await client.queryOnce(clientCookie: cookie)
-        let delta = try Clock.timeDelta(start: res.txTimestamp, end: res.rxTimestamp)
-        if !(cookie == res.data.clientCookie) {
-            logger.error("Response does not match request!")
-        }
-        logger.info(  // TODO: Clean up time representations - 8601? Something else?
-            """
-            Response Received:
-            Stratum: \(res.data.stratum)
-            Timescale: \(res.data.timescale)
-            Next Poll: \(res.data.poll) seconds
-            Transmit Time (T1):         \(res.txTimestamp)
-            Received Timestamp (T2):    \(res.data.receiveTimestamp)
-            Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
-            Received Time (T4):         \(res.rxTimestamp)
-            Duration: \(delta) ns
-            """
-        )
-    } catch {
-        logger.error("Request failed")  // TODO: Print to STDERR
+var rng = RNG()
+let cookie = rng.next()
+let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
+logger.info("Sending request to \(options.server):\(options.port)")
+do {
+    let res = try await client.queryOnce(clientCookie: cookie)
+    let delta = try Clock.timeDelta(start: res.txTimestamp, end: res.rxTimestamp)
+    if !(cookie == res.data.clientCookie) {
+        logger.error("Response does not match request!")
     }
+    logger.info(  // TODO: Clean up time representations - 8601? Something else?
+        """
+        Response Received:
+        Stratum: \(res.data.stratum)
+        Timescale: \(res.data.timescale)
+        Next Poll: \(res.data.poll) seconds
+        Transmit Time (T1):         \(res.txTimestamp)
+        Received Timestamp (T2):    \(res.data.receiveTimestamp)
+        Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
+        Received Time (T4):         \(res.rxTimestamp)
+        Duration: \(delta) ns
+        """
+    )
+} catch {
+    logger.error("Request failed")  // TODO: Print to STDERR
 }
