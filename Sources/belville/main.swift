@@ -29,8 +29,8 @@ struct BelvilleArguments: ParsableCommand {
     var verbose: Bool = false
 
     @Argument(
-        help: ArgumentHelp("Path to JSON configuration file"),
-        completion: .file(extensions: ["json"]),
+        help: ArgumentHelp("Path to YAML configuration file"),
+        completion: .file(extensions: ["yaml"]),
         transform: { str in FilePath(str) }
     )
     var configFile: FilePath
@@ -46,7 +46,7 @@ struct Belville {
         let configReader = ConfigReader(
             providers: [
                 EnvironmentVariablesProvider(),
-                try await FileProvider<JSONSnapshot>(filePath: options.configFile, allowMissing: true),
+                try await FileProvider<YAMLSnapshot>(filePath: options.configFile, allowMissing: true),
             ]
         )
         let config = try NTPServerConfiguration(config: configReader)
