@@ -244,9 +244,12 @@ actor KalmanClockController<C: NTPClock> {
             kalmanConfig: kalmanConfig,
             sources: candidates
         )
+        KalmanMetrics.selectionCandidates.record(candidates.count)
+        KalmanMetrics.selectionSelected.record(selection.count)
 
         guard let combined = combine(selection: selection, config: kalmanConfig) else {
             logger.info("No consensus on current time")
+            KalmanMetrics.combineQuorumFailures.increment()
             return InternalStateUpdate(timeSnapshot: timedata)
         }
 
@@ -324,6 +327,7 @@ actor KalmanClockController<C: NTPClock> {
                 logger.error(
                     "Unusually large clock step during startup phase, please verify clock and reference clock state!"
                 )
+                KalmanMetrics.clockStepThresholdExceeded.increment()
                 throw KalmanControllerError.clockStepThresholdExceeded
             }
         } else {
@@ -334,6 +338,7 @@ actor KalmanClockController<C: NTPClock> {
                 .map { timedata.accumulatedSteps <= $0 } ?? true
             guard withinSingleStep, withinAccumulated else {
                 logger.error("Unusually large clock step, please verify clock and reference clock state!")
+                KalmanMetrics.clockStepThresholdExceeded.increment()
                 throw KalmanControllerError.clockStepThresholdExceeded
             }
         }
@@ -343,6 +348,8 @@ actor KalmanClockController<C: NTPClock> {
         if Swift.abs(change) > kalmanConfig.stepThreshold {
             // Step the clock instantaneously.
             try checkOffsetSteer(change: change)
+            KalmanMetrics.clockSteps.increment()
+            KalmanMetrics.clockStepSize.record(Swift.abs(change))
             _ = try clock.stepClock(NTPDuration(seconds: change))
             for id in Array(sources.keys) {
                 guard var snapshot = sources[id]?.snapshot else { continue }
@@ -383,6 +390,8 @@ actor KalmanClockController<C: NTPClock> {
             .clamped(to: -kalmanConfig.maximumFrequencySteer...kalmanConfig.maximumFrequencySteer)
         let actualChange = (1 + newFreqOffset) / (1 + freqOffset) - 1
         freqOffset = newFreqOffset
+        KalmanMetrics.clockSlews.increment()
+        KalmanMetrics.clockFreqOffset.record(freqOffset)
 
         let freqUpdateTime = try clock.setFrequency(freqOffset)
         for id in Array(sources.keys) {
