@@ -13,8 +13,9 @@ import Logging
 import NIOCore
 import NIOPosix
 import NTS
+import ServiceLifecycle
 
-public struct NTSServer {
+public struct NTSServer: Service {
     public let config: NTSServerConfiguration
     private let logger: Logger
     private let group: MultiThreadedEventLoopGroup
@@ -29,8 +30,8 @@ public struct NTSServer {
 
 extension NTSServer {
 
-    // Start the NTS service
-    public func start() throws {
+    /// Start the NTS service
+    public func run() async throws {
         let config = self.config
         let logger = self.logger
 
@@ -40,8 +41,8 @@ extension NTSServer {
             .childChannelInitializer { channel in
                 channel.pipeline.addHandler(NTSServerHandler(config: config, logger: logger))
             }
-        let channel = try bootstrap.bind(host: config.host, port: config.port).wait()
-        try channel.closeFuture.wait()
+        let channel = try await bootstrap.bind(host: config.host, port: config.port).get()
+        try await channel.closeFuture.get()
     }
 
     /// Stop the service
