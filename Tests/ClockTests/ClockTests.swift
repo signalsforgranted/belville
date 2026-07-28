@@ -36,7 +36,7 @@ struct ClockTests {
 
         let startClamp = Clock.TimeSpec(tv_sec: 100, tv_nsec: 50)
         let endClamp = Clock.TimeSpec(tv_sec: 110, tv_nsec: 0)
-        #expect(endClamp - startClamp == 9999999950)
+        #expect(endClamp - startClamp == 9_999_999_950)
     }
 
 }
