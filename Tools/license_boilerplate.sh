@@ -7,7 +7,7 @@ FILE_PATTERN="*.swift"
 LICENSE_FILE="./LICENSE_HEADER.txt"
 
 help() {
-    echo "Add/update software license header to all files.\n\n    Usage:\n\n"
+    echo "Add/update software license header to all files.\n\n"
     exit 0;
 }
 
@@ -16,7 +16,6 @@ while getopts ":d:h:l:p" opt; do
         d) SRC_DIR="$OPTARG" ;;
         p) FILE_PATTERN="$OPTARG" ;;
         l) LICENSE_FILE="$OPTARG" ;;
-        h) help 0 ;;
     esac
 done
 

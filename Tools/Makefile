@@ -21,4 +21,4 @@ format:
 
 # Ensure all source files have license boilerplate included (and up to date!)
 license:
-	@./license_boilerplate.sh -h
+	@./license_boilerplate.sh
