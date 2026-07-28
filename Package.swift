@@ -20,6 +20,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Clock", targets: ["Clock"]),
+        .library(name: "ClockPlatform", targets: ["ClockPlatform"]),
         .library(name: "NTP", targets: ["NTP"]),
         .library(name: "NTPClient", targets: ["NTPClient"]),
         .library(name: "NTPServer", targets: ["NTPServer"]),
@@ -44,8 +45,10 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Clock"
+            name: "Clock",
+            dependencies: [.target(name: "ClockPlatform")]
         ),
+        .target(name: "ClockPlatform"),
         .target(
             name: "NTP",
             dependencies: [
