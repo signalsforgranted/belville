@@ -9,6 +9,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import ClockPlatform
+
 #if os(macOS)
 import Darwin
 #elseif canImport(Glibc)
@@ -43,6 +45,10 @@ public struct Clock: RawRepresentable {
     /// * `tv_sec` which is whole seconds
     /// * `tv_usec` microseconds
     public typealias TimeVal = timeval
+
+    /// `timex` data structure
+    ///
+    public typealias TimeX = timex
 
     public init(rawValue: ClockId) {
         self.rawValue = rawValue
@@ -93,6 +99,13 @@ extension Clock {
         _ oldDelta: UnsafeMutablePointer<Clock.TimeVal>
     ) -> CInt {
         adjtime(delta, oldDelta)
+    }
+
+    /// Adjust system time
+    ///
+    /// This function wraps ``adjtimex``.
+    public static func sys_adjtimex(_ buf: UnsafeMutablePointer<Clock.TimeX>) -> CInt {
+        adjtimex(buf)
     }
 }
 

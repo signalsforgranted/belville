@@ -24,7 +24,7 @@ public struct KalmanSourceMessage: Sendable {
     public init(_ inner: SourceSnapshot) { self.inner = inner }
 }
 
-public struct SourceConfig : Sendable{
+public struct SourceConfig: Sendable {
     public var pollIntervalLimits: PollIntervalLimits = .default
     public var initialPollInterval: PollInterval = PollIntervalLimits.default.min
     public init() {}
