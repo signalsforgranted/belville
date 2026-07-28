@@ -25,7 +25,7 @@ import Musl
 /// because two-way (NTP) sources carry a measured `NTPDuration` round-trip
 /// delay, while one-way (e.g. PPS) sources carry no delay information at
 /// all (`Void`).
-struct InternalMeasurement<Delay> {
+public struct InternalMeasurement<Delay> {
     public var delay: Delay
     public var offset: NTPDuration
     public var localtime: Timestamp64
@@ -67,7 +67,7 @@ public struct ObservableSourceTimedata {
 /// How a source estimates its own measurement noise. Two-way sources
 /// derive it from an `AveragingBuffer` of observed round-trip delays;
 /// one-way sources use a caller-supplied fixed estimate (`FixedMeasurementNoise`).
-protocol MeasurementNoiseEstimator {
+public protocol MeasurementNoiseEstimator {
     associatedtype MeasurementDelay
     mutating func update(_ delay: MeasurementDelay)
     func noiseEstimate() -> Double
@@ -541,7 +541,7 @@ enum SourceState<N: MeasurementNoiseEstimator> {
 
 extension SourceState: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
-protocol InternalSourceController {
+public protocol InternalSourceController {
     associatedtype ControllerMessage
     associatedtype SourceMessage
     associatedtype MeasurementDelay
@@ -554,7 +554,7 @@ protocol InternalSourceController {
 
 extension KalmanSourceController: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
-struct KalmanSourceController<N: MeasurementNoiseEstimator> {
+public struct KalmanSourceController<N: MeasurementNoiseEstimator> {
     let index: ClockId
     var state: SourceState<N>
     let period: Double?
@@ -576,8 +576,8 @@ struct KalmanSourceController<N: MeasurementNoiseEstimator> {
     }
 }
 
-typealias TwoWayKalmanSourceController = KalmanSourceController<AveragingBuffer>
-typealias OneWayKalmanSourceController = KalmanSourceController<FixedMeasurementNoise>
+public typealias TwoWayKalmanSourceController = KalmanSourceController<AveragingBuffer>
+public typealias OneWayKalmanSourceController = KalmanSourceController<FixedMeasurementNoise>
 
 extension KalmanSourceController: InternalSourceController {
     public typealias ControllerMessage = KalmanControllerMessage
@@ -611,7 +611,7 @@ extension KalmanSourceController: InternalSourceController {
             .map(KalmanSourceMessage.init)
     }
 
-    func desiredPollInterval() -> PollInterval {
+    public func desiredPollInterval() -> PollInterval {
         state.desiredPoll(limits: sourceConfig.pollIntervalLimits)
     }
 

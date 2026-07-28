@@ -12,7 +12,7 @@
 import NTP
 
 /// A representation of a source at a given point of measurement.
-struct SourceSnapshot: Equatable {
+public struct SourceSnapshot: Equatable, Sendable {
     var index: ClockId
     var state: KalmanState
     var wander: Double

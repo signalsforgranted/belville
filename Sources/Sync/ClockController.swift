@@ -19,19 +19,19 @@ public enum KalmanControllerMessage: Sendable {
 
 /// A source's filter snapshot, as sent to the clock controller after
 /// absorbing a measurement.
-struct KalmanSourceMessage {
+public struct KalmanSourceMessage: Sendable {
     public var inner: SourceSnapshot
     public init(_ inner: SourceSnapshot) { self.inner = inner }
 }
 
-struct SourceConfig {
+public struct SourceConfig : Sendable{
     public var pollIntervalLimits: PollIntervalLimits = .default
     public var initialPollInterval: PollInterval = PollIntervalLimits.default.min
     public init() {}
     public static let `default` = SourceConfig()
 }
 
-struct PollInterval: Equatable, Comparable, Sendable {
+public struct PollInterval: Equatable, Comparable, Sendable {
     public let exponent: Int8
 
     public init(exponent: Int8) { self.exponent = exponent }
@@ -58,7 +58,7 @@ struct PollInterval: Equatable, Comparable, Sendable {
 
 }
 
-struct PollIntervalLimits: Equatable {
+public struct PollIntervalLimits: Equatable, Sendable {
     public var min: PollInterval
     public var max: PollInterval
     public init(
@@ -71,9 +71,9 @@ struct PollIntervalLimits: Equatable {
     public static let `default` = PollIntervalLimits()
 }
 
-typealias TimeInterval = Double
+public typealias TimeInterval = Double
 
-struct TimeSnapshot {
+public struct TimeSnapshot: Sendable {
     public var rootDelay: NTPDuration = .zero
     public var rootVarianceBaseTime: Timestamp64 = Timestamp64(0)
     public var rootVarianceBase: Double = 0
@@ -99,7 +99,7 @@ struct TimeSnapshot {
 /// Minimal system-clock interface the controller steers.
 ///
 /// This is to allow for several implementations to aid in testing.
-protocol NTPClock {
+public protocol NTPClock {
     func now() throws -> Timestamp64
     func setFrequency(_ freq: Double) throws -> Timestamp64
     func getFrequency() throws -> Double
@@ -110,7 +110,7 @@ protocol NTPClock {
 }
 
 /// Return value of a clock-controller step: what (if anything) changed.
-struct InternalStateUpdate {
+public struct InternalStateUpdate: Sendable {
     public var sourceMessage: KalmanControllerMessage?
     public var timeSnapshot: TimeSnapshot?
     public var usedSources: [ClockId]?
@@ -129,12 +129,12 @@ struct InternalStateUpdate {
     }
 }
 
-enum KalmanControllerError: Error {
+public enum KalmanControllerError: Error {
     case clockStepThresholdExceeded
     case clockOperationFailed(Error)
 }
 
-actor KalmanClockController<C: NTPClock> {
+public actor KalmanClockController<C: NTPClock> {
     var sources: [ClockId: (snapshot: SourceSnapshot?, usable: Bool)] = [:]
     let clock: C
     private let synchronisationConfig: SynchronisationConfig

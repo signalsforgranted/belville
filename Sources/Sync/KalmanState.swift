@@ -50,7 +50,7 @@ struct MeasurementStats {
 }
 
 /// A unique identifier for each source, which may be removed and then re-spawned on the same address,
-struct ClockId: Hashable {
+public struct ClockId: Hashable, Sendable {
     let rawValue: UInt64
 
     init(_ rawValue: UInt64) {
