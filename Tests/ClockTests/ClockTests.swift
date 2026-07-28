@@ -28,14 +28,15 @@ struct ClockTests {
         #expect(timespec.tv_sec > 1_277_078_400)  // Date of NTPv4 (RFC 5905) publication.
     }
 
-    @Test("throws when start time is later than end time")
+    @Test("subtracting two Clock.Timespec values")
     func timeDeltaIsCorrect() throws {
         let start = Clock.TimeSpec(tv_sec: 500, tv_nsec: 20)
         let end = Clock.TimeSpec(tv_sec: 1000, tv_nsec: 40)
-        #expect(try Clock.timeDelta(start: start, end: end) == 500_000_000_020)
-        #expect(throws: ClockErrors.InvalidStartTime.self) {
-            let _ = try Clock.timeDelta(start: end, end: start)
-        }
+        #expect(end - start == 500_000_000_020)
+
+        let startClamp = Clock.TimeSpec(tv_sec: 100, tv_nsec: 50)
+        let endClamp = Clock.TimeSpec(tv_sec: 110, tv_nsec: 0)
+        #expect(endClamp - startClamp == 9999999950)
     }
 
 }

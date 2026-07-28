@@ -54,7 +54,7 @@ let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config
 logger.info("Sending request to \(options.server):\(options.port)")
 do {
     let res = try await client.queryOnce(clientCookie: cookie)
-    let delta = try Clock.timeDelta(start: res.txTimestamp, end: res.rxTimestamp)
+    let delta = res.rxTimestamp - res.txTimestamp
     if !(cookie == res.data.clientCookie) {
         logger.error("Response does not match request!")
     }

@@ -61,7 +61,7 @@ extension Timestamp64 {
         )
     }
 
-    /// Whole NTP seconds
+    /// Whole NTP seconds since NTP epoch
     public func toSeconds() -> UInt64 {
         (self.rawValue >> 32)
     }

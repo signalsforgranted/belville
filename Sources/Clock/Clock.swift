@@ -94,28 +94,20 @@ extension Clock {
     ) -> CInt {
         adjtime(delta, oldDelta)
     }
-
-    /// Calculate number of nanoseconds between two timestamps
-    ///
-    /// You should be using a timestamp generated with monotonic type, as others may be susceptible to
-    /// going backwards.
-    ///
-    /// - Parameters:
-    ///     - start: The earliest time
-    ///     - end: The ending time
-    /// - Returns: UInt64 with delta in nanoseconds
-    public static func timeDelta(start: Clock.TimeSpec, end: Clock.TimeSpec) throws -> UInt64 {
-        if start.tv_sec > end.tv_sec {
-            throw ClockErrors.InvalidStartTime()
-        }
-        let startTime: UInt64 = UInt64((start.tv_sec * 1_000_000_000) + start.tv_nsec)
-        let endTime: UInt64 = UInt64((end.tv_sec * 1_000_000_000) + end.tv_nsec)
-        return endTime - startTime
-    }
 }
 
-public protocol ClockError: Error, Equatable {}
+extension Clock.TimeSpec {
 
-public enum ClockErrors: Sendable {
-    public struct InvalidStartTime: ClockError {}
+    /// Subtract two ``Clock.TimeSpec`` values
+    ///
+    /// - Parameters:
+    ///   - left: Time further in the future
+    ///   - right: Time back in the past
+    /// - Returns: The delta in nanosecond resolution
+    /// - Note: This value will be clamped.
+    public static func - (left: Clock.TimeSpec, right: Clock.TimeSpec) -> UInt64 {
+        let leftNanos = Int64(left.tv_sec) * 1_000_000_000 + Int64(left.tv_nsec)
+        let rightNanos = Int64(right.tv_sec) * 1_000_000_000 + Int64(right.tv_nsec)
+        return UInt64(Swift.max(leftNanos - rightNanos, 0))
+    }
 }
