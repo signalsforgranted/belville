@@ -103,6 +103,7 @@ let package = Package(
             dependencies: [
                 .target(name: "NTP"),
                 .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .executableTarget(

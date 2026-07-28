@@ -9,12 +9,20 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Logging
 import NTP
 import Testing
 
 @testable import Sync
 
 struct KalmanClockControllerTests {
+
+    var logger = Logger(label: "KalmanClockControllerTests")
+
+    init() {
+        // Turn down logging for tests to avoid noisy output
+        self.logger.logLevel = .critical
+    }
 
     final class TestClock: NTPClock, @unchecked Sendable {
         var hasSteered = false
@@ -47,8 +55,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: self.logger
         )
 
         testClock.hasSteered = false  // ignore startup steer of frequency
@@ -103,8 +112,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: self.logger
         )
 
         await algo.setInStartupForTest(false)
@@ -125,8 +135,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: self.logger
         )
 
         await algo.setInStartupForTest(false)
@@ -144,8 +155,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
         )
 
         let snapshot0 = SourceSnapshot(
@@ -196,8 +208,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
         )
 
         let snapshot0 = SourceSnapshot(
@@ -237,8 +250,9 @@ struct KalmanClockControllerTests {
         let testClock = TestClock(currentTime: Timestamp64(0))
         let algo = try KalmanClockController(
             clock: testClock,
-            SynchronisationConfig: SynchronisationConfig,
-            KalmanConfig: KalmanConfig
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
         )
 
         var source = await algo.addSource(ClockId(0), sourceConfig: sourceConfig)

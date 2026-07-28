@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Logging
 import NTP
 
 public enum KalmanControllerMessage: Sendable {
@@ -136,23 +137,27 @@ enum KalmanControllerError: Error {
 actor KalmanClockController<C: NTPClock> {
     var sources: [ClockId: (snapshot: SourceSnapshot?, usable: Bool)] = [:]
     let clock: C
-    private let SynchronisationConfig: SynchronisationConfig
-    private let KalmanConfig: KalmanConfig
+    private let synchronisationConfig: SynchronisationConfig
+    private let kalmanConfig: KalmanConfig
     private var freqOffset: Double = 0
     var timedata = TimeSnapshot()
     private var desiredFreq: Double = 0
     var inStartup = true
 
+    private let logger: Logger
+
     public init(
         clock: C,
-        SynchronisationConfig: SynchronisationConfig,
-        KalmanConfig: KalmanConfig
+        synchronisationConfig: SynchronisationConfig,
+        kalmanConfig: KalmanConfig,
+        logger: Logger = Logger(label: "kalman-filter.controller")
     ) throws {
         self.clock = clock
-        self.SynchronisationConfig = SynchronisationConfig
-        self.KalmanConfig = KalmanConfig
+        self.synchronisationConfig = synchronisationConfig
+        self.kalmanConfig = kalmanConfig
         self.freqOffset = try clock.getFrequency()
-        self.timedata.accumulatedStepsThreshold = SynchronisationConfig.accumulatedStepPanicThreshold
+        self.timedata.accumulatedStepsThreshold = synchronisationConfig.accumulatedStepPanicThreshold
+        self.logger = logger
     }
 
     public func takeControl() throws {
@@ -164,7 +169,7 @@ actor KalmanClockController<C: NTPClock> {
         sources[id] = (nil, false)
         return KalmanSourceController(
             index: id,
-            KalmanConfig: KalmanConfig,
+            KalmanConfig: kalmanConfig,
             period: nil,
             sourceConfig: sourceConfig,
             noiseEstimator: AveragingBuffer()
@@ -197,8 +202,7 @@ actor KalmanClockController<C: NTPClock> {
         -> InternalStateUpdate
     {
         guard sources[id] != nil else {
-            // Rust logs an error here ("Update from non-existing source");
-            // do the same and return a no-op update.
+            logger.error("Internal error: update from non-existent source \(id)!")
             return InternalStateUpdate()
         }
         let time = message.inner.lastUpdate
@@ -236,14 +240,24 @@ actor KalmanClockController<C: NTPClock> {
 
         let candidates = sources.values.compactMap { $0.usable ? $0.snapshot : nil }
         let selection = SourceSelector.select(
-            syncConfig: SynchronisationConfig,
-            kalmanConfig: KalmanConfig,
+            syncConfig: synchronisationConfig,
+            kalmanConfig: kalmanConfig,
             sources: candidates
         )
 
-        guard let combined = combine(selection: selection, config: KalmanConfig) else {
+        guard let combined = combine(selection: selection, config: kalmanConfig) else {
+            logger.info("No consensus on current time")
             return InternalStateUpdate(timeSnapshot: timedata)
         }
+
+        logger.debug(
+            """
+            Offset: \(combined.estimate.offset * 1e3)±\
+            \(combined.estimate.offsetVariance.squareRoot() * 1e3)ms, \
+            frequency: \(combined.estimate.frequency * 1e6)±\
+            \(combined.estimate.frequencyVariance.squareRoot() * 1e6)ppm
+            """
+        )
 
         if inStartup {
             try clock.disableNtpAlgorithm()
@@ -256,7 +270,7 @@ actor KalmanClockController<C: NTPClock> {
 
         let nextUpdate: InternalStateUpdate
         if desiredFreq == 0
-            && Swift.abs(offsetDelta) > offsetUncertainty * KalmanConfig.steerOffsetThreshold
+            && Swift.abs(offsetDelta) > offsetUncertainty * kalmanConfig.steerOffsetThreshold
         {
             // offsetDelta is likely an extreme estimate right at the
             // threshold crossing, so only partially correct it here to
@@ -264,13 +278,13 @@ actor KalmanClockController<C: NTPClock> {
             // slewing starts, so it's corrected in full.
             nextUpdate = try steerOffset(
                 change: offsetDelta - offsetUncertainty
-                    * KalmanConfig.steerOffsetLeftover * offsetDelta.signum,
+                    * kalmanConfig.steerOffsetLeftover * offsetDelta.signum,
                 freqDelta: freqDelta
             )
-        } else if Swift.abs(freqDelta) > freqUncertainty * KalmanConfig.steerFrequencyThreshold {
+        } else if Swift.abs(freqDelta) > freqUncertainty * kalmanConfig.steerFrequencyThreshold {
             nextUpdate = try steerFrequency(
                 change: freqDelta - freqUncertainty
-                    * KalmanConfig.steerFrequencyLeftover * freqDelta.signum
+                    * kalmanConfig.steerFrequencyLeftover * freqDelta.signum
             )
         } else {
             nextUpdate = InternalStateUpdate()
@@ -281,7 +295,7 @@ actor KalmanClockController<C: NTPClock> {
         timedata.rootVarianceBase = combined.estimate.uncertainty.entry(0, 0)
         timedata.rootVarianceLinear = combined.estimate.uncertainty.entry(0, 1)
         timedata.rootVarianceQuadratic = combined.estimate.uncertainty.entry(1, 1)
-        timedata.rootVarianceCubic = selection.map(\.wander).max() ?? KalmanConfig.initialWander
+        timedata.rootVarianceCubic = selection.map(\.wander).max() ?? kalmanConfig.initialWander
 
         try clock.errorEstimateUpdate(
             estimatedError: timedata.rootDispersion(at: time),
@@ -306,23 +320,27 @@ actor KalmanClockController<C: NTPClock> {
     private func checkOffsetSteer(change: Double) throws {
         let change = NTPDuration(seconds: change)
         if inStartup {
-            guard SynchronisationConfig.startupStepPanicThreshold.isWithin(change) else {
+            guard synchronisationConfig.startupStepPanicThreshold.isWithin(change) else {
+                logger.error(
+                    "Unusually large clock step during startup phase, please verify clock and reference clock state!"
+                )
                 throw KalmanControllerError.clockStepThresholdExceeded
             }
         } else {
             timedata.accumulatedSteps += change.abs()
-            let withinSingleStep = SynchronisationConfig.singleStepPanicThreshold.isWithin(change)
+            let withinSingleStep = synchronisationConfig.singleStepPanicThreshold.isWithin(change)
             let withinAccumulated =
-                SynchronisationConfig.accumulatedStepPanicThreshold
+                synchronisationConfig.accumulatedStepPanicThreshold
                 .map { timedata.accumulatedSteps <= $0 } ?? true
             guard withinSingleStep, withinAccumulated else {
+                logger.error("Unusually large clock step, please verify clock and reference clock state!")
                 throw KalmanControllerError.clockStepThresholdExceeded
             }
         }
     }
 
     func steerOffset(change: Double, freqDelta: Double) throws -> InternalStateUpdate {
-        if Swift.abs(change) > KalmanConfig.stepThreshold {
+        if Swift.abs(change) > kalmanConfig.stepThreshold {
             // Step the clock instantaneously.
             try checkOffsetSteer(change: change)
             _ = try clock.stepClock(NTPDuration(seconds: change))
@@ -335,8 +353,8 @@ actor KalmanClockController<C: NTPClock> {
         } else {
             // Start (or continue) a slew towards the target offset.
             let freq = Swift.min(
-                KalmanConfig.slewMaximumFrequencyOffset,
-                Swift.abs(change) / KalmanConfig.slewMinimumDuration
+                kalmanConfig.slewMaximumFrequencyOffset,
+                Swift.abs(change) / kalmanConfig.slewMinimumDuration
             )
             let duration = Swift.abs(change) / freq
             let update = try changeDesiredFrequency(newFreq: -freq * change.signum, freqDelta: freqDelta)
@@ -362,7 +380,7 @@ actor KalmanClockController<C: NTPClock> {
 
     func steerFrequency(change: Double) throws -> InternalStateUpdate {
         let newFreqOffset = (((1 + freqOffset) * (1 + change)) - 1)
-            .clamped(to: -KalmanConfig.maximumFrequencySteer...KalmanConfig.maximumFrequencySteer)
+            .clamped(to: -kalmanConfig.maximumFrequencySteer...kalmanConfig.maximumFrequencySteer)
         let actualChange = (1 + newFreqOffset) / (1 + freqOffset) - 1
         freqOffset = newFreqOffset
 
@@ -377,7 +395,11 @@ actor KalmanClockController<C: NTPClock> {
             )
             sources[id]?.snapshot = snapshot
         }
-
+        if synchronisationConfig.warnOnJump {
+            logger.warning("Jumped offset by \(change * 1e3)ms. This might cause issues with other software.")
+        } else {
+            logger.info("Jumped offset by \(change * 1e3)ms")
+        }
         return InternalStateUpdate(
             sourceMessage: .freqChange(steer: actualChange, time: freqUpdateTime)
         )
