@@ -40,3 +40,12 @@ struct ClockTests {
     }
 
 }
+
+struct TimeXTests {
+    @Test("getFrequency is accessible")
+    func getFrequency() throws {
+        // We don't check the value because, well, who knows what your system is up to
+        // at the time of running the test.
+        let _ = try TimeX.getFrequency()
+    }
+}

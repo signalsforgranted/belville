@@ -46,10 +46,6 @@ public struct Clock: RawRepresentable {
     /// * `tv_usec` microseconds
     public typealias TimeVal = timeval
 
-    /// `timex` data structure
-    ///
-    public typealias TimeX = timex
-
     public init(rawValue: ClockId) {
         self.rawValue = rawValue
     }
@@ -100,13 +96,6 @@ extension Clock {
     ) -> CInt {
         adjtime(delta, oldDelta)
     }
-
-    /// Adjust system time
-    ///
-    /// This function wraps ``adjtimex``.
-    public static func sys_adjtimex(_ buf: UnsafeMutablePointer<Clock.TimeX>) -> CInt {
-        adjtimex(buf)
-    }
 }
 
 extension Clock.TimeSpec {
@@ -123,4 +112,167 @@ extension Clock.TimeSpec {
         let rightNanos = Int64(right.tv_sec) * 1_000_000_000 + Int64(right.tv_nsec)
         return UInt64(Swift.max(leftNanos - rightNanos, 0))
     }
+}
+
+/// `timex` data structure
+///
+/// Unlike ``Clock``, this code performs very simple NTP-specific logic, but also accesses low-level system calls.
+public typealias TimeX = timex
+
+extension TimeX {
+
+    public enum LeapSecondPending: Sendable {
+        case none
+        case insertSecond
+        case deleteSecond
+    }
+
+    /// Adjust system time
+    ///
+    /// This function wraps ``adjtimex``, exposed publicly for external users of this library.
+    public static func sys_adjtimex(_ buf: UnsafeMutablePointer<TimeX>) -> CInt {
+        adjtimex(buf)
+    }
+
+    /// Get the current system clock frequency
+    ///
+    /// - Throws: When `adjtimex()` returns a non-zero return value
+    /// - Returns: The current scaled frequency in ppm.
+    public static func getFrequency() throws -> Double {
+        var tx = TimeX()
+        tx.modes = 0
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.FrequencyGetError()
+        }
+        return Double(tx.freq) / 65536.0
+    }
+
+    /// Set the current system clock frequency
+    ///
+    /// - Parameter ppm:
+    /// - Throws: When `adjtimex()` returns a non-zero return value
+    /// - Returns: Current time set on the clock
+    public static func setFrequency(_ ppm: Double) throws -> Clock.TimeSpec {
+        var tx = TimeX()
+        // ADJ_NANO is required here to ensure correct resolution of tx.time.tv_usec,
+        // which may be silently set to a different order of magnitude by the operating
+        // system, subsequently causing issues in performing calculations.
+        tx.modes = UInt32(ADJ_FREQUENCY | ADJ_NANO)
+        tx.freq = Int(ppm * 65536.0)
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.FrequencySetError()
+        }
+        return Clock.TimeSpec(tv_sec: tx.time.tv_sec, tv_nsec: tx.time.tv_usec)
+    }
+
+    /// Disable NTP algorithm on the system.
+    ///
+    /// - Important: This function has a TOCTOU risk - it's possible another NTP client
+    ///              configured to synchronise the system clock running on the system at
+    ///              the same time could modify state between our check and update,
+    ///              leading to clashes between the two.
+    /// - Throws: If read or update system calls fail
+    public static func disableNtpAlgorithm() throws {
+        var tx = TimeX()
+        tx.modes = 0
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.StatusReadError()
+        }
+        tx.modes = UInt32(ADJ_STATUS)
+        tx.status |= STA_UNSYNC
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.StatusUpdateError()
+        }
+    }
+
+    /// Set a pending leap second to the system clock
+    ///
+    /// - Important: This function has a TOCTOU risk - in addition to clashing with
+    ///              another NTP client running on the same system, a call to this and
+    ///              another function like ``disableNtpAlgorithm()`` could have a race
+    ///              condition.
+    /// - Parameter adjustment: Either add, delete, or perform no change
+    /// - Throws: If read or update system calls fail
+    public static func setPendingLeapSecond(_ adjustment: LeapSecondPending) throws {
+        var tx = TimeX()
+        tx.modes = 0
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.StatusReadError()
+        }
+        tx.modes = UInt32(ADJ_STATUS)
+        tx.status &= ~Int32(STA_INS | STA_DEL)
+        switch adjustment {
+        case .none: break
+        case .insertSecond: tx.status |= STA_INS
+        case .deleteSecond: tx.status |= STA_DEL
+        }
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.StatusUpdateError()
+        }
+    }
+
+    /// Update the error estimation values
+    ///
+    /// - Parameters:
+    ///   - estimatedError:
+    ///   - maxError:
+    /// - Throws: If the update system call fails
+    public static func setErrorEstimations(estimatedError: Int, maxError: Int) throws {
+        var tx = TimeX()
+        tx.modes = UInt32(ADJ_ESTERROR | ADJ_MAXERROR)
+        tx.esterror = estimatedError
+        tx.maxerror = maxError
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.EstimationUpdateError()
+        }
+    }
+
+    /// Step the system clock
+    ///
+    /// - Parameter offsetNanoseconds: Offset from the current time
+    /// - Throws: If the system call fails
+    /// - Returns: Current time as reported by the system clock
+    public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
+        // Split and normalise whole seconds and nanoseconds
+        var seconds = offsetNanoseconds / 1_000_000_000
+        var nanoseconds = offsetNanoseconds % 1_000_000_000
+        if nanoseconds < 0 {
+            nanoseconds += 1_000_000_000
+            seconds -= 1
+        }
+
+        // Now adjust the clock, making a nonosecond adjustment
+        var tx = TimeX()
+        tx.modes = UInt32(ADJ_SETOFFSET | ADJ_NANO)
+        tx.time.tv_sec = Int(seconds)
+        tx.time.tv_usec = Int(nanoseconds)
+        guard sys_adjtimex(&tx) >= 0 else {
+            throw TimeXErrors.StepClockError()
+        }
+        return Clock.TimeSpec(tv_sec: tx.time.tv_sec, tv_nsec: tx.time.tv_usec)
+    }
+
+}
+
+public protocol TimeXError: Error {}
+
+public enum TimeXErrors: Sendable {
+
+    /// When attempting to get the current system clock frequency
+    public struct FrequencyGetError: TimeXError {}
+
+    /// Attempting to set frequency fails
+    public struct FrequencySetError: TimeXError {}
+
+    /// When reading the status fails
+    public struct StatusReadError: TimeXError {}
+
+    /// When attempting to update the status fails
+    public struct StatusUpdateError: TimeXError {}
+
+    /// Updating error estimations fails
+    public struct EstimationUpdateError: TimeXError {}
+
+    /// Unable to step the system clock
+    public struct StepClockError: TimeXError {}
 }
