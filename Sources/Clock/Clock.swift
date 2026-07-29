@@ -227,19 +227,28 @@ extension TimeX {
         }
     }
 
+    /// Normalise total nanoseconds
+    ///
+    /// Separated out to facilitate testing.
+    /// - Parameter totalNanoseconds:
+    /// - Returns: Separate adjusted seconds and nanoseconds
+    static func normaliseOffset(_ totalNanoseconds: Int64) -> (seconds: Int64, nanoseconds: Int64) {
+        var seconds = totalNanoseconds / 1_000_000_000
+        var nanoseconds = totalNanoseconds % 1_000_000_000
+        if nanoseconds < 0 {
+            nanoseconds += 1_000_000_000
+            seconds -= 1
+        }
+        return (seconds, nanoseconds)
+    }
+
     /// Step the system clock
     ///
     /// - Parameter offsetNanoseconds: Offset from the current time
     /// - Throws: If the system call fails
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
-        // Split and normalise whole seconds and nanoseconds
-        var seconds = offsetNanoseconds / 1_000_000_000
-        var nanoseconds = offsetNanoseconds % 1_000_000_000
-        if nanoseconds < 0 {
-            nanoseconds += 1_000_000_000
-            seconds -= 1
-        }
+        let (seconds, nanoseconds) = normaliseOffset(offsetNanoseconds)
 
         // Now adjust the clock, making a nonosecond adjustment
         var tx = TimeX()

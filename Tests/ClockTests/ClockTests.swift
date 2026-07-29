@@ -13,6 +13,19 @@ import Testing
 
 @testable import Clock
 
+// We have to import here as unistd.h and subsequently geteuid() needs to be loaded,
+// as to ensure tests are not being run as a privileged user which could mess with
+// the system clock.
+#if os(macOS)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#else
+#error("Unsupported platform!")
+#endif
+
 /// # Warning!
 ///
 /// These tests assumes that the system clock is configured and _roughly_ accurate to recent wall time.
@@ -47,5 +60,21 @@ struct TimeXTests {
         // We don't check the value because, well, who knows what your system is up to
         // at the time of running the test.
         let _ = try TimeX.getFrequency()
+    }
+
+    @Test("setFrequency fails without privileges", .enabled(if: geteuid() != 0))
+    func setFrequencyRequiresPrivileges() {
+        #expect(throws: TimeXErrors.FrequencySetError.self) {
+            _ = try TimeX.setFrequency(0.0)
+        }
+    }
+
+    @Test("normalisation of offset for stepping system clock rounds correctly")
+    func normalistionOffsetRounding() {
+        #expect(TimeX.normaliseOffset(0) == (0, 0), "Zero value")
+        #expect(TimeX.normaliseOffset(1_500_000_000) == (1, 500_000_000), "Positive value")
+        #expect(TimeX.normaliseOffset(-500_000_000) == (-1, 500_000_000), "Negative rollover")
+        #expect(TimeX.normaliseOffset(-277_078_400) == (-1, 722_921_600), "Negative rollover")
+        #expect(TimeX.normaliseOffset(-1_000_000_000) == (-1, 0), "Exact one second boundary")
     }
 }
