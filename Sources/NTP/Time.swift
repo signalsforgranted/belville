@@ -54,7 +54,7 @@ extension Timestamp64 {
     /// - Returns: A TimeSpec struct
     public func fromNTPUTCtoTimeSpec() -> Clock.TimeSpec {
         let seconds = (self.rawValue >> 32) - Timestamp64.NTPUnixOffset
-        let nseconds = (self.rawValue & 0xffff_ffff) * 1_000_000_000 / UInt64(UInt32.max)
+        let nseconds = (self.rawValue & 0xffff_ffff) * 1_000_000_000 / (1 << 32)
         return Clock.TimeSpec(
             tv_sec: Int(seconds),
             tv_nsec: Int(nseconds)
