@@ -1,0 +1,62 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
+import NTP
+
+public enum TwoWayMeasurement {
+
+    ///
+    /// ```
+    ///      Server         T2   T3
+    ///         ------------+----+--------
+    ///                    /      \
+    ///           request /        \ response       ---> time
+    ///                  /          \
+    ///         --------+------------+-----
+    ///      Client     T1           T4
+    /// ```
+    ///
+    /// - Parameters:
+    ///     - origin: Time when client sent the packet (aka T1)
+    ///     - receive: Time when server received the packet (T2)
+    ///     - transmit: Time when server sent the response (T3)
+    ///     - destination: Time response received by client (T4)
+    ///     - rootDelay:
+    ///     - rootDispersion:
+    ///     - leap: Leap second indicator
+    ///     - precision:
+    /// - Returns: The computed duration
+    public static func compute(
+        origin: Timestamp64,
+        receive: Timestamp64,
+        transmit: Timestamp64,
+        destination: Timestamp64,
+        rootDelay: NTPDuration,
+        rootDispersion: NTPDuration,
+        leap: LeapIndicator,
+        precision: Int8
+    ) -> InternalMeasurement<NTPDuration> {
+        let offset = ((receive - origin) + (transmit - destination)) / 2
+        let originToDestination = destination - origin
+        let receiveToTransmit = transmit - receive
+        let delay = originToDestination - receiveToTransmit
+
+        return InternalMeasurement(
+            delay: delay,
+            offset: offset,
+            localtime: destination,
+            rootDelay: rootDelay,
+            rootDispersion: rootDispersion,
+            leap: leap,
+            precision: precision
+        )
+    }
+}

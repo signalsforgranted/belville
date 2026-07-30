@@ -21,40 +21,6 @@ import Musl
 #error("Unsupported platform!")
 #endif
 
-/// A single incoming measurement from a source. Generic over `Delay`
-/// because two-way (NTP) sources carry a measured `NTPDuration` round-trip
-/// delay, while one-way (e.g. PPS) sources carry no delay information at
-/// all (`Void`).
-public struct InternalMeasurement<Delay> {
-    public var delay: Delay
-    public var offset: NTPDuration
-    public var localtime: Timestamp64
-    public var rootDelay: NTPDuration
-    public var rootDispersion: NTPDuration
-    public var leap: LeapIndicator
-    public var precision: Int8
-
-    public init(
-        delay: Delay,
-        offset: NTPDuration,
-        localtime: Timestamp64,
-        rootDelay: NTPDuration,
-        rootDispersion: NTPDuration,
-        leap: LeapIndicator,
-        precision: Int8
-    ) {
-        self.delay = delay
-        self.offset = offset
-        self.localtime = localtime
-        self.rootDelay = rootDelay
-        self.rootDispersion = rootDispersion
-        self.leap = leap
-        self.precision = precision
-    }
-}
-
-extension InternalMeasurement: Sendable where Delay: Sendable {}
-
 public struct ObservableSourceTimedata {
     public var offset: NTPDuration
     public var uncertainty: NTPDuration
@@ -540,17 +506,6 @@ enum SourceState<N: MeasurementNoiseEstimator> {
 }
 
 extension SourceState: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
-
-public protocol InternalSourceController {
-    associatedtype ControllerMessage
-    associatedtype SourceMessage
-    associatedtype MeasurementDelay
-
-    mutating func handle(message: ControllerMessage)
-    mutating func handle(measurement: InternalMeasurement<MeasurementDelay>) -> SourceMessage?
-    func desiredPollInterval() -> PollInterval
-    func observe() -> ObservableSourceTimedata
-}
 
 extension KalmanSourceController: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
