@@ -62,6 +62,7 @@ extension Timestamp64 {
     }
 
     /// Whole NTP seconds since NTP epoch
+    /// - Note: Sub-second resolution is lost in the returned value.
     public func toSeconds() -> UInt64 {
         (self.rawValue >> 32)
     }
@@ -213,8 +214,19 @@ extension NTPDuration {
         return overflow ? (self.rawValue > 0 ? .max : .min) : result
     }
 
+    /// Convert to a fractional number of seconds
+    ///
+    /// - Note: Unlike ``Timestamp64/toSeconds()``, sub-second information is preserved.
     public func toSeconds() -> Double {
-        Double(self.rawValue) / Double(UInt32.max)
+        Double(self.rawValue) / (Double(UInt32.max) + 1)
+    }
+
+    /// Convert value into a signed nanosecond count, using exact integer arithmetic
+    public func toNanoseconds() -> Int64 {
+        let seconds = self.rawValue >> 32
+        let fractionBits = UInt64(UInt32(truncatingIfNeeded: self.rawValue))
+        let fractionNanos = Int64((fractionBits * 1_000_000_000) / (UInt64(UInt32.max) + 1))
+        return seconds * 1_000_000_000 + fractionNanos
     }
 
     public func abs() -> NTPDuration {
