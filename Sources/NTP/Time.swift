@@ -186,6 +186,17 @@ public struct NTPDuration: Equatable, Comparable, Sendable {
             self.rawValue = .max
         }
     }
+
+    public init(nanoseconds: Int64) {
+        var seconds = nanoseconds / 1_000_000_000
+        var subsecNanos = nanoseconds % 1_000_000_000
+        if subsecNanos < 0 {
+            subsecNanos += 1_000_000_000
+            seconds -= 1
+        }
+        let fractionBits = (UInt64(subsecNanos) << 32) / 1_000_000_000
+        self.rawValue = (seconds << 32) | Int64(fractionBits)
+    }
 }
 
 extension NTPDuration {

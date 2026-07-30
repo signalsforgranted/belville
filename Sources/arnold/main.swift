@@ -53,7 +53,7 @@ let cookie = rng.next()
 let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
 logger.info("Sending request to \(options.server):\(options.port)")
 do {
-    let res = try await client.queryOnce(clientCookie: cookie)
+    let res = try await client.query(clientCookie: cookie)
     let delta = res.rxTimestamp - res.txTimestamp
     if !(cookie == res.data.clientCookie) {
         logger.error("Response does not match request!")

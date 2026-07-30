@@ -39,15 +39,15 @@ public enum TwoWayMeasurement {
         receive: Timestamp64,
         transmit: Timestamp64,
         destination: Timestamp64,
+        roundTripDelay: NTPDuration,
         rootDelay: NTPDuration,
         rootDispersion: NTPDuration,
         leap: LeapIndicator,
         precision: Int8
     ) -> InternalMeasurement<NTPDuration> {
         let offset = ((receive - origin) + (transmit - destination)) / 2
-        let originToDestination = destination - origin
-        let receiveToTransmit = transmit - receive
-        let delay = originToDestination - receiveToTransmit
+        let processingTime = transmit - receive
+        let delay = roundTripDelay - processingTime
 
         return InternalMeasurement(
             delay: delay,

@@ -17,7 +17,6 @@ import NTP
 
 /// Responses from servers include the payload that came back, as well as information about the duration
 ///
-/// Both the receive and transmit timestamps are
 public struct NTPClientResponse {
 
     /// Time the packet was transmitted
@@ -26,12 +25,21 @@ public struct NTPClientResponse {
     /// Time the packet was received
     public let rxTimestamp: Clock.TimeSpec
 
+    /// Total delay based on local monotonic source
+    public let roundTripDelay: NTPDuration
+
     /// Returned NTP packet
     public let data: NTPv5Packet
 
-    public init(txTimestamp: Clock.TimeSpec, rxTimestamp: Clock.TimeSpec, data: NTPv5Packet) {
+    public init(
+        txTimestamp: Clock.TimeSpec,
+        rxTimestamp: Clock.TimeSpec,
+        roundTripDelay: NTPDuration,
+        data: NTPv5Packet
+    ) {
         self.txTimestamp = txTimestamp
         self.rxTimestamp = rxTimestamp
+        self.roundTripDelay = roundTripDelay
         self.data = data
     }
 }
@@ -79,10 +87,14 @@ extension NTPClient {
 
     func getResponseFromStream(
         _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>,
-        txTimestamp: Clock.TimeSpec
+        txTimestamp: Clock.TimeSpec,
+        txMonotonic: Clock.TimeSpec
     ) async throws -> NTPClientResponse {
         var rxTimestamp = Clock.TimeSpec()
-        guard Clock.sys_clock_gettime(Clock.monotonic, &rxTimestamp) == 0 else {
+        var rxMonotonic = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp) == 0,
+            Clock.sys_clock_gettime(Clock.monotonic, &rxMonotonic) == 0
+        else {
             self.logger.error("Unable to get local system time!")
             throw NTPClientErrors.unableToAcquireLocalClock()
         }
@@ -91,19 +103,26 @@ extension NTPClient {
             response = message
             break
         }
+
         guard let response else {
             // TODO: Log/Metrics
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
-        return NTPClientResponse(txTimestamp: txTimestamp, rxTimestamp: rxTimestamp, data: response.data)
+        let roundTripDelay = NTPDuration(nanoseconds: Int64(rxMonotonic - txMonotonic))
+        return NTPClientResponse(
+            txTimestamp: txTimestamp,
+            rxTimestamp: rxTimestamp,
+            roundTripDelay: roundTripDelay,
+            data: response.data
+        )
     }
 
     /// Perform a single query to the configured server(s)
     ///
     /// - Returns: An ``NTPClientResponse`` on receiving a successful response
     /// - Throws: if local clock can't be acquired, or there is an error writing
-    public func queryOnce(clientCookie: UInt64) async throws -> NTPClientResponse {
+    public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
             .channelInitializer { channel in
@@ -131,15 +150,19 @@ extension NTPClient {
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
 
             var txTimestamp = Clock.TimeSpec()
-            guard Clock.sys_clock_gettime(Clock.monotonic, &txTimestamp) == 0 else {
+            var txMonotonic = Clock.TimeSpec()
+            guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0,
+                Clock.sys_clock_gettime(Clock.monotonic, &txMonotonic) == 0
+            else {
                 self.logger.error("Unable to get local system time!")
                 throw NTPClientErrors.unableToAcquireLocalClock()
             }
 
             try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
-            return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp)
+            return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
         }
     }
+
 }
 
 public protocol NTPClientError: Error, Equatable {}
