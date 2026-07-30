@@ -1,0 +1,70 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
+import Clock
+import NTP
+import Sync
+
+/// Access and update the system clock
+public struct SystemClock: NTPClock, Sendable {
+
+    public func now() throws -> Timestamp64 {
+        var now = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &now) >= 0 else {
+            throw SystemClockErrors.ClockQueryFailure()
+        }
+        return Timestamp64.fromTimeSpecToTimestamp64(now)
+    }
+
+    public func setFrequency(_ freq: Double) throws -> Timestamp64 {
+        let timestamp = try TimeX.setFrequency(freq)
+        return Timestamp64.fromTimeSpecToTimestamp64(timestamp)
+    }
+
+    public func getFrequency() throws -> Double {
+        try TimeX.getFrequency()
+    }
+
+    public func stepClock(_ offset: NTPDuration) throws -> Timestamp64 {
+        let result = try TimeX.stepClock(offset.toNanoseconds())
+        return Timestamp64.fromTimeSpecToTimestamp64(result)
+    }
+
+    public func disableNtpAlgorithm() throws {
+        try TimeX.disableNtpAlgorithm()
+    }
+
+    public func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws {
+        let estimatedMicroseconds = Int((estimatedError.toSeconds() * 1_000_000).rounded())
+        let maximumMicroseconds = Int((maximumError.toSeconds() * 1_000_000).rounded())
+        try TimeX.setErrorEstimations(estimatedError: estimatedMicroseconds, maxError: maximumMicroseconds)
+    }
+
+    public func statusUpdate(_ leap: LeapIndicator) throws {
+        // Only insertion and deletion can trigger a pending change, if value is LeapIndicator.unknown,
+        // we don't touch it.
+        let pendingLeap: TimeX.LeapSecondPending =
+            switch leap {
+            case .addSecond: .insertSecond
+            case .subtractSecond: .deleteSecond
+            default: .none
+            }
+        try TimeX.setPendingLeapSecond(pendingLeap)
+    }
+
+}
+
+public protocol SystemClockError: Error {}
+
+public enum SystemClockErrors: Sendable {
+    /// If accessing the current time fails
+    public struct ClockQueryFailure: SystemClockError {}
+}
