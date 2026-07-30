@@ -94,4 +94,13 @@ struct NTPTimeTests {
         #expect(a - b == .max)
     }
 
+    @Test("subtracting timestamps where result is negative doesn't crash")
+    func negativeHandledSubtractionOfTimestamp() {
+        let earlier = Timestamp64(UInt64(5) << 32)
+        let later = Timestamp64(UInt64(10) << 32)
+        let delta = earlier - later
+        #expect(delta == NTPDuration(Int64(-5) << 32))
+        #expect(delta.toSeconds() < 0)
+    }
+
 }

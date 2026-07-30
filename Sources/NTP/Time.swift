@@ -92,7 +92,7 @@ extension Timestamp64 {
     }
 
     public static func - (left: Timestamp64, right: Timestamp64) -> NTPDuration {
-        NTPDuration(Int64(left.rawValue &- right.rawValue))
+        NTPDuration(Int64(bitPattern: left.rawValue &- right.rawValue))
     }
 }
 
@@ -124,6 +124,12 @@ public struct Time32: Sendable, Equatable {
     public func toUInt32() -> UInt32 {
         (UInt32(self.seconds) << 28) | self.fraction
     }
+
+    public func toNTPDuration() -> NTPDuration {
+        let fractionBits = UInt64(self.fraction) << 4
+        let rawValue = (Int64(self.seconds) << 32 | Int64(fractionBits))
+        return NTPDuration(rawValue)
+    }
 }
 
 /// Short time is used in NTP version 4 to represent root dispersal and delay.
@@ -154,8 +160,7 @@ public struct ShortTime: Sendable, Equatable {
 
 /// Represents a duration of time between two NTP ``Timestamp64`` times.
 ///
-/// This type is not used on the wire, but is instead used when performing
-/// synchronisation functions.
+/// This type is not used on the wire, but is instead used when performing synchronisation functions.
 public struct NTPDuration: Equatable, Comparable, Sendable {
 
     var rawValue: Int64
@@ -203,6 +208,10 @@ extension NTPDuration {
 
     public static func += (left: inout NTPDuration, right: NTPDuration) { left = left + right }
     public static func -= (left: inout NTPDuration, right: NTPDuration) { left = left - right }
+
+    public static func / (left: NTPDuration, right: Int64) -> NTPDuration {
+        NTPDuration(left.rawValue / right)
+    }
 
     private func saturatingAdd(_ value: Int64) -> Int64 {
         let (result, overflow) = self.rawValue.addingReportingOverflow(value)
