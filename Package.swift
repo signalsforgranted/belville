@@ -61,6 +61,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Clock"),
                 .target(name: "NTP"),
+                .target(name: "Sync"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
@@ -142,6 +143,15 @@ let package = Package(
             ],
             resources: [
                 .copy("Fixtures")
+            ]
+        ),
+        .testTarget(
+            name: "NTPClientTests",
+            dependencies: [
+                .target(name: "NTP"),
+                .target(name: "NTPClient"),
+                .target(name: "Sync"),
+                .product(name: "NIOEmbedded", package: "swift-nio"),
             ]
         ),
         .testTarget(

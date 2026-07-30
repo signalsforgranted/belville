@@ -68,3 +68,28 @@ public enum SystemClockErrors: Sendable {
     /// If accessing the current time fails
     public struct ClockQueryFailure: SystemClockError {}
 }
+
+/// A read-only interface to the system clock
+///
+/// This is useful in scenarios where we need to test components or the system,
+/// or otherwise just run the client without affecting the system clock. Functions
+/// which require a return value will read the system time, but _never_ change anything.
+public struct QueryOnlyClock<Wrapped: NTPClock>: NTPClock, Sendable where Wrapped: Sendable {
+
+    let wrapped: Wrapped
+
+    public func now() throws -> NTP.Timestamp64 { try wrapped.now() }
+
+    public func getFrequency() throws -> Double { try wrapped.getFrequency() }
+
+    public func setFrequency(_ freq: Double) throws -> NTP.Timestamp64 { try wrapped.now() }
+
+    public func stepClock(_ offset: NTP.NTPDuration) throws -> NTP.Timestamp64 { try wrapped.now() }
+
+    public func disableNtpAlgorithm() throws {}
+
+    public func errorEstimateUpdate(estimatedError: NTP.NTPDuration, maximumError: NTP.NTPDuration) throws {}
+
+    public func statusUpdate(_ leap: NTP.LeapIndicator) throws {}
+
+}
