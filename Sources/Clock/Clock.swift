@@ -121,6 +121,7 @@ public typealias TimeX = timex
 
 extension TimeX {
 
+    /// If a leap second is upcoming (i.e. in the immediate future).
     public enum LeapSecondPending: Sendable {
         case none
         case insertSecond
@@ -147,9 +148,11 @@ extension TimeX {
         return Double(tx.freq) / 65536.0
     }
 
-    /// Set the current system clock frequency
+    /// Set the current system clock frequency offset
     ///
-    /// - Parameter ppm:
+    /// For Linux versions from 2.6.26, values are clamped to between -32768000 and  +32768000.
+    ///
+    /// - Parameter ppm: Frequency in ppm (parts per million)
     /// - Throws: When `adjtimex()` returns a non-zero return value
     /// - Returns: Current time set on the clock
     public static func setFrequency(_ ppm: Double) throws -> Clock.TimeSpec {
@@ -191,7 +194,7 @@ extension TimeX {
     ///              another NTP client running on the same system, a call to this and
     ///              another function like ``disableNtpAlgorithm()`` could have a race
     ///              condition.
-    /// - Parameter adjustment: Either add, delete, or perform no change
+    /// - Parameter adjustment: Either add, subtract, or perform no change
     /// - Throws: If read or update system calls fail
     public static func setPendingLeapSecond(_ adjustment: LeapSecondPending) throws {
         var tx = TimeX()

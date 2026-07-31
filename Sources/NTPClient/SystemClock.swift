@@ -14,6 +14,13 @@ import NTP
 import Sync
 
 /// Access and update the system clock
+///
+/// All functions may throw if the underlying system call fails, this may be because
+/// it's unsupported on the platform (and we failed to identify it during build), or
+/// because of permissions being restricted to the process.
+///
+/// - SeeAlso:
+/// ``TimeX`` for further descriptions of each of the functions
 public struct SystemClock: NTPClock, Sendable {
 
     public func now() throws -> Timestamp64 {
