@@ -51,35 +51,16 @@ public struct NTPClientResponse {
 ///         to maintain some sort of interoperability.
 public struct NTPClient: Sendable {
     private let logger: Logger
-    private let group: MultiThreadedEventLoopGroup
     private let config: NTPClientConfiguration
+    private let processor: NTPClientProcessor
 
-    private let presetExtensions: [NTPExtension]?
-
-    /// NTP version 5 introduces a padding extension type - this is done to make request packet sizes at least
-    /// match response sizes, which acts as a mitigation towards certain types of DDoS attacks.
-    public let defaultPadding: Int = 160
-
-    /// The specific draft version of NTP version 5 we support
-    public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"
+    private let group: MultiThreadedEventLoopGroup
 
     public init(logger: Logger, config: NTPClientConfiguration) {
         self.logger = logger
         self.config = config
+        self.processor = NTPClientProcessor(config: config)
         self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
-        self.presetExtensions = nil
-    }
-
-    /// For clients most of values we declare in extensions are fixed values, usually 0.
-    /// So to save recomputation on every single request, pre-define them.
-    ///
-    /// - Returns: a list with extensions
-    func setupV5Extensions() -> [NTPExtension] {
-        [
-            NTPExtension.padding(self.defaultPadding),
-            NTPExtension.serverInformation(NTPv5ServerInformation(rawValue: 0)),
-            NTPExtension.draftIdentification(self.supportedV5Draft),
-        ]
     }
 }
 
@@ -142,11 +123,7 @@ extension NTPClient {
             }
         return try await channel.executeThenClose { inbound, outbound in
             self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
-
-            var request = NTPv5Packet.default
-            request.clientCookie = clientCookie
-            request.extensions = setupV5Extensions()
-
+            let request = self.processor.buildV5Request(clientCookie: clientCookie)
             let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
 
             var txTimestamp = Clock.TimeSpec()
