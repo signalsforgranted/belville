@@ -273,7 +273,12 @@ public actor KalmanClockController<C: NTPClock> {
             }
             return InternalStateUpdate(sourceMessage: .step(steer: change))
         } else {
-            // Start (or continue) a slew towards the target offset.
+            // Start (or continue) a slew towards the target offset, unless change is zero, in which case
+            // we just end it here to prevent divide-by-zero further along.
+            guard change != 0 else {
+                logger.debug("Update is zero, not slewing the clock")
+                return InternalStateUpdate()
+            }
             let freq = Swift.min(
                 kalmanConfig.slewMaximumFrequencyOffset,
                 Swift.abs(change) / kalmanConfig.slewMinimumDuration

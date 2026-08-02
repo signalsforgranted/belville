@@ -276,4 +276,19 @@ struct KalmanClockControllerTests {
             _ = try await algo.sourceMessage(ClockId(0), message: sourceMessage)
         }
     }
+
+    @Test("A zero magnitude offset slew does not produce a NaN nextUpdate")
+    func zeroOffsetSlew() async throws {
+        let synchronisationConfig = SynchronisationConfig()
+        let kalmanConfig = KalmanConfig()
+        let testClock = TestClock(currentTime: Timestamp64(0))
+        let controller = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: synchronisationConfig,
+            kalmanConfig: kalmanConfig,
+            logger: logger
+        )
+        let update = try await controller.steerOffset(change: 0.0, freqDelta: 0.0)
+        #expect(update.nextUpdate == nil)
+    }
 }
