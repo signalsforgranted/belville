@@ -14,7 +14,7 @@ import NTP
 /// Minimal system-clock interface the controller steers.
 ///
 /// This is to allow for several implementations to aid in testing.
-public protocol NTPClock {
+public protocol NTPClock: Sendable {
     func now() throws -> Timestamp64
     func setFrequency(_ freq: Double) throws -> Timestamp64
     func getFrequency() throws -> Double
@@ -27,6 +27,7 @@ public protocol NTPClock {
 public struct SourceConfig: Sendable {
     public var pollIntervalLimits: PollIntervalLimits = .default
     public var initialPollInterval: PollInterval = PollIntervalLimits.default.min
+    public var pollRetryInterval: Duration = .seconds(3)
     public init() {}
     public static let `default` = SourceConfig()
 }

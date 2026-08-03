@@ -21,7 +21,7 @@ import Sync
 ///
 /// - SeeAlso:
 /// ``TimeX`` for further descriptions of each of the functions
-public struct SystemClock: NTPClock, Sendable {
+public struct SystemClock: NTPClock {
 
     public func now() throws -> Timestamp64 {
         var now = Clock.TimeSpec()
@@ -81,7 +81,7 @@ public enum SystemClockErrors: Sendable {
 /// This is useful in scenarios where we need to test components or the system,
 /// or otherwise just run the client without affecting the system clock. Functions
 /// which require a return value will read the system time, but _never_ change anything.
-public struct QueryOnlyClock<Wrapped: NTPClock>: NTPClock, Sendable where Wrapped: Sendable {
+public struct QueryOnlyClock<Wrapped: NTPClock>: NTPClock {
 
     let wrapped: Wrapped
 

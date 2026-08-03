@@ -66,7 +66,7 @@ public struct ClockId: Hashable, Sendable {
     /// hood, there is a guarantee that this number will be unique to this
     /// process. Given a space of 2^64-1, the chance of potential collision are
     /// low enough to not be a concern here.
-    static func next() -> ClockId {
+    package static func next() -> ClockId {
         ClockId(counter.wrappingAdd(1, ordering: .relaxed).oldValue)
     }
 }

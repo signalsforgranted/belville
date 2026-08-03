@@ -63,6 +63,7 @@ let package = Package(
                 .target(name: "NTP"),
                 .target(name: "Sync"),
                 .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
             ]

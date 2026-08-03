@@ -104,7 +104,7 @@ public struct KalmanConfig: Sendable {
     /// Threshold for detecting external clock meddling.
     var meddlingThreshold: NTPDuration = NTPDuration(seconds: 5.0)
 
-    init() {}
+    public init() {}
 
     // TODO: Put in ConfigReader based init() instead
 

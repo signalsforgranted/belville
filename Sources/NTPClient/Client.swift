@@ -14,6 +14,8 @@ import Logging
 import NIOCore
 import NIOPosix
 import NTP
+import ServiceLifecycle
+import Sync
 
 /// Responses from servers include the payload that came back, as well as information about the duration
 ///
@@ -52,7 +54,7 @@ public struct NTPClientResponse {
 public struct NTPClient: Sendable {
     private let logger: Logger
     private let config: NTPClientConfiguration
-    private let processor: NTPClientProcessor
+    let processor: NTPClientProcessor
 
     private let group: MultiThreadedEventLoopGroup
 
@@ -138,6 +140,30 @@ extension NTPClient {
             try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
             return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
         }
+    }
+
+    // TODO: Refactor a little
+    public func synchroniser(setClock: Bool = false, sourceConfig: SourceConfig = .default) throws -> any Service {
+        if setClock {
+            return try makeSynchroniser(clock: SystemClock(), sourceConfig: sourceConfig)
+        } else {
+            return try makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()), sourceConfig: sourceConfig)
+        }
+    }
+
+    private func makeSynchroniser<C: NTPClock>(clock: C, sourceConfig: SourceConfig) throws -> any Service {
+        let controller = try KalmanClockController(
+            clock: clock,
+            synchronisationConfig: .default,
+            kalmanConfig: KalmanConfig(),
+            logger: self.logger
+        )
+        return NTPSynchroniser(
+            client: self,
+            controller: controller,
+            logger: self.logger,
+            sourceConfig: sourceConfig
+        )
     }
 
 }
