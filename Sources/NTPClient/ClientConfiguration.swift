@@ -11,32 +11,45 @@
 
 import Configuration
 import NTP
+import Yams
 
-/// Each set of servers the client wishes to connect to
-public struct NTPServerEndpoint: Sendable {
+/// Represents an individual server to synchronise to.
+public struct NTPServerEndpoint: Sendable, Decodable {
 
     /// Hostname - either DNS or IP address
     public let host: String
 
-    /// Port number of server
+    /// Port number of server - by default, NTP's allocated port is assumed
     public let port: Int
 
     /// Starting polling interval.
     ///
     /// Servers may return with a value to inform the client to adjust its interval.
     /// The default is 64 seconds, as this is the recommendation for internet based NTP.
-    public let pollInterval: Int = 64
+    public let pollInterval: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case host, port, pollInterval
+    }
 
     // TODO: NTS
+    // TODO: Any other tuning parameters
+    public init(host: String, port: Int = 123, pollInterval: Int = 64) {
+        self.host = host
+        self.port = port
+        self.pollInterval = pollInterval
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.host = try container.decode(String.self, forKey: .host)
+        self.port = try container.decode(Int.self, forKey: .port)
+        self.pollInterval = try container.decodeIfPresent(Int.self, forKey: .pollInterval) ?? 64
+    }
 }
 
-/// NTP Client Configuration
-///
-public struct NTPClientConfiguration: Sendable {
-
-    // TODO: Support multiple servers
-    public var server: NTPServerEndpoint
-
+/// General configuration options for the NTP Client.
+public struct NTPClientOptions: Sendable {
     /// Supported NTP version
     public let supportedVersion: Int
 
@@ -46,21 +59,64 @@ public struct NTPClientConfiguration: Sendable {
     /// Maximum threads for the client to use
     public let maxThreads: Int
 
-    // TODO: NTS support
+    public init(
+        supportedVersion: Int = 5,
+        supportedTimescale: NTPv5Timescale = .UTC,
+        maxThreads: Int = 1
+    ) {
+        self.supportedVersion = supportedVersion
+        self.supportedTimescale = supportedTimescale
+        self.maxThreads = maxThreads
+    }
+}
+
+/// NTP Client Configuration
+///
+public struct NTPClientConfiguration: Sendable {
+
+    /// List of servers to use as time source
+    public var servers: [NTPServerEndpoint]
+
+    /// Supported NTP version
+    public let options: NTPClientOptions
+
+    /// - Parameters:
+    ///     - servers: List of NTP servers to synchronise from
+    ///     - options: Configuration options for the client
+    /// - Throws: if the server details fail validation
+    public init(
+        servers: [NTPServerEndpoint],
+        options: NTPClientOptions
+    ) throws {
+        try Self.validate(servers)
+        self.servers = servers
+        self.options = options
+    }
 
     /// - Parameters:
     ///     - config: A ConfigReader with all required keys set
     /// - Throws: when required configuration keys are not present
     public init(config: ConfigReader) throws {
-        try self.server = NTPServerEndpoint(
-            host: config.requiredString(forKey: "server"),
-            port: config.requiredInt(forKey: "port")
+        let serversYAML: String = try config.requiredString(forKey: "servers")
+        let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
+        let options = NTPClientOptions(
+            supportedVersion: config.int(forKey: "supported_version", default: 5),
+            supportedTimescale: NTPv5Timescale(timescale: config.string(forKey: "supported_timescale", default: "UTC")),
+            maxThreads: config.int(forKey: "max_threads", default: 1)
         )
-        self.supportedVersion = config.int(forKey: "supported_version", default: 5)
-        self.supportedTimescale = NTPv5Timescale(
-            timescale: config.string(forKey: "supported_timescale", default: "UTC")
-        )
-        self.maxThreads = config.int(forKey: "max_threads", default: 1)
+        try self.init(servers: servers, options: options)
     }
 
+    private static func validate(_ servers: [NTPServerEndpoint]) throws {
+        guard !servers.isEmpty else { throw NTPClientConfigurationErrors.NoServersConfigured() }
+        // TODO: other validations, host is mandatory
+    }
+
+}
+
+public protocol NTPClientConfigurationError: Error {}
+
+public enum NTPClientConfigurationErrors: Sendable {
+    /// The user has not supplied any servers, we need at least one!
+    public struct NoServersConfigured: NTPClientConfigurationError {}
 }

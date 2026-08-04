@@ -18,7 +18,7 @@ import Sync
 /// with logic.
 public struct NTPClientProcessor: Sendable {
 
-    let config: NTPClientConfiguration
+    let options: NTPClientOptions
 
     /// NTP version 5 introduces a padding extension type - this is done to make request packet sizes at least
     /// match response sizes, which acts as a mitigation towards certain types of DDoS attacks.
@@ -28,8 +28,8 @@ public struct NTPClientProcessor: Sendable {
     // TODO: Conform to draft -09
     public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"
 
-    public init(config: NTPClientConfiguration) {
-        self.config = config
+    public init(options: NTPClientOptions) {
+        self.options = options
     }
 }
 

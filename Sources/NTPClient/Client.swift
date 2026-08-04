@@ -53,16 +53,17 @@ public struct NTPClientResponse {
 ///         to maintain some sort of interoperability.
 public struct NTPClient: Sendable {
     private let logger: Logger
-    private let config: NTPClientConfiguration
+    public let options: NTPClientOptions
+    public let server: NTPServerEndpoint
     let processor: NTPClientProcessor
-
     private let group: MultiThreadedEventLoopGroup
 
-    public init(logger: Logger, config: NTPClientConfiguration) {
+    public init(logger: Logger, options: NTPClientOptions, server: NTPServerEndpoint) {
         self.logger = logger
-        self.config = config
-        self.processor = NTPClientProcessor(config: config)
-        self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
+        self.options = options
+        self.server = server
+        self.processor = NTPClientProcessor(options: options)
+        self.group = MultiThreadedEventLoopGroup(numberOfThreads: options.maxThreads)
     }
 }
 
@@ -109,13 +110,13 @@ extension NTPClient {
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
             .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPClientHandler(config: config, logger: logger))
+                channel.pipeline.addHandler(NTPClientHandler(logger: logger))
             }
 
         let channel: NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn> =
             try await bootstrap.connect(
-                host: config.server.host,
-                port: config.server.port
+                host: server.host,
+                port: server.port
             ) { channel in
                 channel.eventLoop.makeCompletedFuture {
                     try NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn>(
@@ -124,9 +125,9 @@ extension NTPClient {
                 }
             }
         return try await channel.executeThenClose { inbound, outbound in
-            self.logger.debug("Sending time request to \(config.server.host):\(config.server.port)")
+            self.logger.debug("Sending time request to \(server.host):\(server.port)")
             let request = self.processor.buildV5Request(clientCookie: clientCookie)
-            let remoteAddress = try SocketAddress.makeAddressResolvingHost(config.server.host, port: config.server.port)
+            let remoteAddress = try SocketAddress.makeAddressResolvingHost(server.host, port: server.port)
 
             var txTimestamp = Clock.TimeSpec()
             var txMonotonic = Clock.TimeSpec()

@@ -21,11 +21,9 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     typealias OutboundIn = AddressedEnvelope<NTPv5Packet>
     typealias OutboundOut = AddressedEnvelope<ByteBuffer>
 
-    private let config: NTPClientConfiguration
     private let logger: Logger
 
-    internal init(config: NTPClientConfiguration, logger: Logger) {
-        self.config = config
+    internal init(logger: Logger) {
         self.logger = logger
     }
 

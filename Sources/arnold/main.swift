@@ -20,7 +20,7 @@ import Sync
 struct ArnoldArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "arnold is an NTP client",
-        usage: "arnold <server> [port]",
+        usage: "arnold <host> [port]",
         discussion: """
             By default arnold won't set your local clock, only returning the response from server.
             """
@@ -29,7 +29,7 @@ struct ArnoldArguments: ParsableCommand {
     var verbose: Bool = false
 
     @Argument(help: ArgumentHelp("Server name to connect to"))
-    var server: String
+    var host: String
 
     @Argument(help: ArgumentHelp("UDP port to use"))
     var port: Int = 123
@@ -42,23 +42,23 @@ struct ArnoldArguments: ParsableCommand {
 }
 
 let options = ArnoldArguments.parseOrExit()
+let configReader = ConfigReader(providers: [EnvironmentVariablesProvider()])
 var logger = Logger(label: "arnold")
-logger.logLevel = options.verbose ? .trace : .info
+logger.logLevel = configReader.bool(forKey: "verbose", default: options.verbose) ? .trace : .info
 
-let configReader = ConfigReader(
-    providers: [
-        EnvironmentVariablesProvider(),
-        InMemoryProvider(values: [
-            "server": ConfigValue(stringLiteral: options.server),
-            "port": ConfigValue(integerLiteral: options.port),
-        ]),
-    ]
+let client = NTPClient(
+    logger: logger,
+    options: NTPClientOptions(),
+    server: NTPServerEndpoint(
+        host: configReader.string(forKey: "host", default: options.host),
+        port: configReader.int(forKey: "port", default: options.port)
+    )
 )
 
-let client = try NTPClient(logger: logger, config: NTPClientConfiguration(config: configReader))
-
-if options.sync {
-    let synchroniser = try client.synchroniser(setClock: options.setClock)
+if configReader.bool(forKey: "sync", default: options.sync) {
+    let synchroniser = try client.synchroniser(
+        setClock: configReader.bool(forKey: "setClock", default: options.setClock)
+    )
     try await ServiceGroup(
         services: [synchroniser],
         gracefulShutdownSignals: [.sigterm],
@@ -68,7 +68,7 @@ if options.sync {
     var rng = RNG()
     let cookie = rng.next()
 
-    logger.info("Sending one-shot request to \(options.server):\(options.port)")
+    logger.info("Sending one-shot request to \(client.server.host):\(client.server.port)")
     do {
         let res = try await client.query(clientCookie: cookie)
         let delta = res.rxTimestamp - res.txTimestamp
