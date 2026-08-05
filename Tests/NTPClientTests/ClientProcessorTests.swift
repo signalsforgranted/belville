@@ -21,7 +21,7 @@ struct ClientProcessorTests {
 
     @Test("Version 5 request construction sets cookie and extensions")
     func buildV5RequestSetsValues() throws {
-        let processor = NTPClientProcessor(options: NTPClientOptions())
+        let processor = NTPClientProcessor(NTPClientOptions())
         let cookie: UInt64 = 0x5554_4330
         let request = processor.buildV5Request(clientCookie: cookie)
         #expect(request.clientCookie == cookie)
@@ -48,7 +48,7 @@ struct ClientProcessorTests {
             data: packet
         )
 
-        let processor = NTPClientProcessor(options: NTPClientOptions())
+        let processor = NTPClientProcessor(NTPClientOptions())
         let measurement = processor.internalMeasurement(response)
 
         #expect(measurement.rootDelay == rootDelay.toNTPDuration())

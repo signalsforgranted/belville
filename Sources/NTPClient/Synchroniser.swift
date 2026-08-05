@@ -17,7 +17,7 @@ import Sync
 
 public struct NTPSynchroniser<C: NTPClock>: Service {
 
-    private let client: NTPClient
+    private let connection: NTPConnection
     private let processor: NTPClientProcessor
     private let controller: KalmanClockController<C>
     private let logger: Logger
@@ -27,13 +27,13 @@ public struct NTPSynchroniser<C: NTPClock>: Service {
     private let sourceConfig: SourceConfig
 
     public init(
-        client: NTPClient,
+        connection: NTPConnection,
         controller: KalmanClockController<C>,
         logger: Logger,
         sourceConfig: SourceConfig = .default
     ) {
-        self.client = client
-        self.processor = client.processor
+        self.connection = connection
+        self.processor = connection.processor
         self.controller = controller
         self.logger = logger
 
@@ -46,7 +46,6 @@ public struct NTPSynchroniser<C: NTPClock>: Service {
 /// and then decides on the next period to poll for an update, before sleeping.
 extension NTPSynchroniser {
     public func run() async throws {
-        try await controller.takeControl()
         await cancelWhenGracefulShutdown {
 
             // Initialise the random number generator for NTPv5 cookies
@@ -72,7 +71,7 @@ extension NTPSynchroniser {
                     }
 
                     if now >= nextPoll {
-                        let response = try await client.query(clientCookie: rng.next())
+                        let response = try await connection.query(clientCookie: rng.next())
                         let measurement = processor.internalMeasurement(response)
                         if let message = sourceController.handle(measurement: measurement) {
                             let update = try await controller.sourceMessage(self.sourceId, message: message)

@@ -28,7 +28,7 @@ public struct NTPClientProcessor: Sendable {
     // TODO: Conform to draft -09
     public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"
 
-    public init(options: NTPClientOptions) {
+    public init(_ options: NTPClientOptions) {
         self.options = options
     }
 }

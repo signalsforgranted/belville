@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import AsyncDNSResolver
 import Clock
 import Logging
 import NIOCore
@@ -48,26 +49,219 @@ public struct NTPClientResponse {
 
 /// NTP Client
 ///
-///
-/// - Note: Much of this code is inspired by Apple's [swift-ntp](https://github.com/apple/swift-ntp) library,
-///         to maintain some sort of interoperability.
 public struct NTPClient: Sendable {
     private let logger: Logger
-    public let options: NTPClientOptions
-    public let server: NTPServerEndpoint
-    let processor: NTPClientProcessor
+    public let config: NTPClientConfiguration
+    private let resolver: AsyncDNSResolver
     private let group: MultiThreadedEventLoopGroup
 
-    public init(logger: Logger, options: NTPClientOptions, server: NTPServerEndpoint) {
+    /// - Parameters:
+    ///   - logger: Logger to output debug messaging to
+    ///   - config: An ``NTPClientConfiguation`` with servers and options
+    /// - Throws: If the DNS resolver is unable to instantiate
+    public init(logger: Logger, config: NTPClientConfiguration) throws {
         self.logger = logger
-        self.options = options
-        self.server = server
-        self.processor = NTPClientProcessor(options: options)
-        self.group = MultiThreadedEventLoopGroup(numberOfThreads: options.maxThreads)
+        self.config = config
+        self.resolver = try AsyncDNSResolver()
+        self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.options.maxThreads)
     }
 }
 
 extension NTPClient {
+
+    /// Perform a single NTP query
+    ///
+    /// - Parameter clientCookie:
+    /// - Throws: If resolving host fails or the connection fails
+    /// - Returns: Time information returned by the server
+    public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
+        guard config.servers.count == 1, let server = config.servers.first else {
+            throw NTPClientErrors.onlyOneServerAllowed()
+        }
+        let addresses = try await resolve(server)
+
+        // We just use the first address that comes back.
+        // TODO: Consider implementing "fallback" where we use subsequent addresses until success or exhaustion.
+        guard let address = addresses.first else {
+            throw NTPClientErrors.noHostsResolved()
+        }
+
+        let connection = NTPConnection(
+            logger: self.logger,
+            options: config.options,
+            server: server,
+            address: address,
+            group: self.group
+        )
+
+        return try await connection.query(clientCookie: clientCookie)
+    }
+
+    /// Perform DNS queries on the given host name
+    ///
+    /// By default we do a AAAA and A record lookup (in that order), and return IPv6 addresses before IPv4.
+    /// - Parameter server: The `NTPServerEndpoint` with host name set.
+    /// - Returns: An array of `SocketAddress` on completion, which may be empty if DNS queries fail
+    ///            or no hosts were found.
+    private func resolve(_ server: NTPServerEndpoint) async throws -> [SocketAddress] {
+        // If we were already given an IP address, just return that
+        if let literal = try? SocketAddress(ipAddress: server.host, port: server.port) {
+            return [literal]
+        }
+        async let ipv6 = self.resolver.queryAAAA(name: server.host)
+        async let ipv4 = self.resolver.queryA(name: server.host)
+        let (aaaa, a) = try await (ipv6, ipv4)
+        let addresses =
+            try (aaaa.map { try SocketAddress(ipAddress: $0.address.description, port: server.port) })
+            + (a.map { try SocketAddress(ipAddress: $0.address.description, port: server.port) })
+        guard !addresses.isEmpty else { throw NTPClientErrors.noHostsResolved() }
+        return addresses
+    }
+
+    public func synchroniser(
+        setClock: Bool = false,
+        sourceConfig: SourceConfig = .default
+    ) async throws -> any Service {
+        if setClock {
+            return try await makeSynchroniser(clock: SystemClock(), sourceConfig: sourceConfig)
+        } else {
+            return try await makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()), sourceConfig: sourceConfig)
+        }
+    }
+
+    private func makeSynchroniser<C: NTPClock>(clock: C, sourceConfig: SourceConfig) async throws -> any Service {
+        var connections: [NTPConnection] = []
+        for server in config.servers {
+            do {
+                let addresses = try await resolve(server)
+                connections += addresses.map {
+                    NTPConnection(
+                        logger: self.logger,
+                        options: config.options,
+                        server: server,
+                        address: $0,
+                        group: self.group
+                    )
+                }
+            } catch {
+                self.logger.warning("Skipping \(server.host): \(error)")
+            }
+        }
+
+        guard !connections.isEmpty else {
+            self.logger.error("\(config.servers.count) servers provided, but none could be resolved or used!")
+            throw NTPClientErrors.noHostsResolved()
+        }
+
+        let controller = try KalmanClockController(
+            clock: clock,
+            synchronisationConfig: .default,
+            kalmanConfig: KalmanConfig(),
+            logger: self.logger
+        )
+        try await controller.takeControl()
+
+        let synchronisers: [any Service] = connections.map {
+            NTPSynchroniser(connection: $0, controller: controller, logger: self.logger, sourceConfig: sourceConfig)
+        }
+        return ServiceGroup(services: synchronisers, logger: self.logger)
+    }
+
+}
+
+public protocol NTPClientError: Error, Equatable {}
+
+public enum NTPClientErrors: Sendable {
+
+    /// When a user requested more than one server be requested against in a one-shot context
+    public struct onlyOneServerAllowed: NTPClientError {}
+
+    /// When no hosts provided could be resolved
+    public struct noHostsResolved: NTPClientError {}
+
+    /// We're unable to get time from the local clock
+    public struct unableToAcquireLocalClock: NTPClientError {}
+
+    /// When the client receives an insufficient amount of data in response
+    public struct notEnoughBytes: NTPClientError {}
+}
+
+/// Represents an NTP connection
+///
+/// We use the word "connection" loosely here as this is UDP where connections don't really exist.
+public struct NTPConnection: Sendable {
+
+    /// Logging instance to use
+    private let logger: Logger
+
+    /// NTP Client configuration options
+    private let options: NTPClientOptions
+
+    /// Server configuration details
+    private let server: NTPServerEndpoint
+
+    /// The specific IP address to connect to, as a DNS record contained in ``server`` may return multiple.
+    private let address: SocketAddress
+
+    private let group: MultiThreadedEventLoopGroup
+    let processor: NTPClientProcessor
+
+    public init(
+        logger: Logger,
+        options: NTPClientOptions,
+        server: NTPServerEndpoint,
+        address: SocketAddress,
+        group: MultiThreadedEventLoopGroup
+    ) {
+        self.logger = logger
+        self.options = options
+        self.server = server
+        self.address = address
+        self.group = group
+        self.processor = NTPClientProcessor(options)
+    }
+}
+
+extension NTPConnection {
+
+    /// Perform a single query to the configured server(s)
+    ///
+    /// - Returns: An ``NTPClientResponse`` on receiving a successful response
+    /// - Throws: if local clock can't be acquired, or there is an error writing
+    public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
+        // TODO: Timeout support
+        let bootstrap = DatagramBootstrap(group: self.group)
+            .channelInitializer { channel in
+                channel.pipeline.addHandler(NTPClientHandler(logger: self.logger))
+            }
+
+        let channel: NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn> =
+            try await bootstrap.connect(
+                to: self.address
+            ) { channel in
+                channel.eventLoop.makeCompletedFuture {
+                    try NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn>(
+                        wrappingChannelSynchronously: channel
+                    )
+                }
+            }
+        return try await channel.executeThenClose { inbound, outbound in
+            self.logger.debug("Sending time request to \(server.host):\(server.port)")
+            let request = self.processor.buildV5Request(clientCookie: clientCookie)
+
+            var txTimestamp = Clock.TimeSpec()
+            var txMonotonic = Clock.TimeSpec()
+            guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0,
+                Clock.sys_clock_gettime(Clock.monotonic, &txMonotonic) == 0
+            else {
+                self.logger.error("Unable to get local system time!")
+                throw NTPClientErrors.unableToAcquireLocalClock()
+            }
+
+            try await outbound.write(AddressedEnvelope(remoteAddress: self.address, data: request))
+            return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
+        }
+    }
 
     func getResponseFromStream(
         _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>,
@@ -89,7 +283,6 @@ extension NTPClient {
         }
 
         guard let response else {
-            // TODO: Log/Metrics
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
@@ -101,81 +294,4 @@ extension NTPClient {
             data: response.data
         )
     }
-
-    /// Perform a single query to the configured server(s)
-    ///
-    /// - Returns: An ``NTPClientResponse`` on receiving a successful response
-    /// - Throws: if local clock can't be acquired, or there is an error writing
-    public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
-        // TODO: Timeout support
-        let bootstrap = DatagramBootstrap(group: self.group)
-            .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPClientHandler(logger: logger))
-            }
-
-        let channel: NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn> =
-            try await bootstrap.connect(
-                host: server.host,
-                port: server.port
-            ) { channel in
-                channel.eventLoop.makeCompletedFuture {
-                    try NIOAsyncChannel<NTPClientHandler.InboundOut, NTPClientHandler.OutboundIn>(
-                        wrappingChannelSynchronously: channel
-                    )
-                }
-            }
-        return try await channel.executeThenClose { inbound, outbound in
-            self.logger.debug("Sending time request to \(server.host):\(server.port)")
-            let request = self.processor.buildV5Request(clientCookie: clientCookie)
-            let remoteAddress = try SocketAddress.makeAddressResolvingHost(server.host, port: server.port)
-
-            var txTimestamp = Clock.TimeSpec()
-            var txMonotonic = Clock.TimeSpec()
-            guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0,
-                Clock.sys_clock_gettime(Clock.monotonic, &txMonotonic) == 0
-            else {
-                self.logger.error("Unable to get local system time!")
-                throw NTPClientErrors.unableToAcquireLocalClock()
-            }
-
-            try await outbound.write(AddressedEnvelope(remoteAddress: remoteAddress, data: request))
-            return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
-        }
-    }
-
-    // TODO: Refactor a little
-    public func synchroniser(setClock: Bool = false, sourceConfig: SourceConfig = .default) throws -> any Service {
-        if setClock {
-            return try makeSynchroniser(clock: SystemClock(), sourceConfig: sourceConfig)
-        } else {
-            return try makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()), sourceConfig: sourceConfig)
-        }
-    }
-
-    private func makeSynchroniser<C: NTPClock>(clock: C, sourceConfig: SourceConfig) throws -> any Service {
-        let controller = try KalmanClockController(
-            clock: clock,
-            synchronisationConfig: .default,
-            kalmanConfig: KalmanConfig(),
-            logger: self.logger
-        )
-        return NTPSynchroniser(
-            client: self,
-            controller: controller,
-            logger: self.logger,
-            sourceConfig: sourceConfig
-        )
-    }
-
-}
-
-public protocol NTPClientError: Error, Equatable {}
-
-public enum NTPClientErrors: Sendable {
-
-    /// We're unable to get time from the local clock
-    public struct unableToAcquireLocalClock: NTPClientError {}
-
-    /// When the client receives an insufficient amount of data in response
-    public struct notEnoughBytes: NTPClientError {}
 }

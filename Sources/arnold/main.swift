@@ -46,17 +46,21 @@ let configReader = ConfigReader(providers: [EnvironmentVariablesProvider()])
 var logger = Logger(label: "arnold")
 logger.logLevel = configReader.bool(forKey: "verbose", default: options.verbose) ? .trace : .info
 
-let client = NTPClient(
+let client = try NTPClient(
     logger: logger,
-    options: NTPClientOptions(),
-    server: NTPServerEndpoint(
-        host: configReader.string(forKey: "host", default: options.host),
-        port: configReader.int(forKey: "port", default: options.port)
+    config: NTPClientConfiguration(
+        servers: [
+            NTPServerEndpoint(
+                host: configReader.string(forKey: "host", default: options.host),
+                port: configReader.int(forKey: "port", default: options.port)
+            )
+        ],
+        options: NTPClientOptions()
     )
 )
 
 if configReader.bool(forKey: "sync", default: options.sync) {
-    let synchroniser = try client.synchroniser(
+    let synchroniser = try await client.synchroniser(
         setClock: configReader.bool(forKey: "setClock", default: options.setClock)
     )
     try await ServiceGroup(
@@ -68,7 +72,9 @@ if configReader.bool(forKey: "sync", default: options.sync) {
     var rng = RNG()
     let cookie = rng.next()
 
-    logger.info("Sending one-shot request to \(client.server.host):\(client.server.port)")
+    logger.info(
+        "Sending one-shot request to \(String(describing: client.config.servers.first?.host)):\(String(describing: client.config.servers.first?.port))"
+    )
     do {
         let res = try await client.query(clientCookie: cookie)
         let delta = res.rxTimestamp - res.txTimestamp
