@@ -32,7 +32,7 @@ struct ArnoldArguments: ParsableCommand {
     var host: String
 
     @Argument(help: ArgumentHelp("UDP port to use"))
-    var port: Int = 123
+    var port: Int?
 
     @Flag(help: ArgumentHelp("Continuously synchronise instead of a single one-shot query"))
     var sync: Bool = false
@@ -42,27 +42,28 @@ struct ArnoldArguments: ParsableCommand {
 }
 
 let options = ArnoldArguments.parseOrExit()
-let configReader = ConfigReader(providers: [EnvironmentVariablesProvider()])
+let envConfig = ConfigReader(providers: [EnvironmentVariablesProvider()]).scoped(to: "arnold")
+
+let (verbose, port, sync, setClock) = (
+    options.verbose || envConfig.bool(forKey: "verbose", default: false),
+    options.port ?? envConfig.int(forKey: "port", default: 123),
+    options.sync || envConfig.bool(forKey: "sync", default: false),
+    options.setClock || envConfig.bool(forKey: "setClock", default: false)
+)
+
 var logger = Logger(label: "arnold")
-logger.logLevel = configReader.bool(forKey: "verbose", default: options.verbose) ? .trace : .info
+logger.logLevel = verbose ? .trace : .info
 
 let client = try NTPClient(
     logger: logger,
     config: NTPClientConfiguration(
-        servers: [
-            NTPServerEndpoint(
-                host: configReader.string(forKey: "host", default: options.host),
-                port: configReader.int(forKey: "port", default: options.port)
-            )
-        ],
+        servers: [NTPServerEndpoint(host: options.host, port: port)],
         options: NTPClientOptions()
     )
 )
 
-if configReader.bool(forKey: "sync", default: options.sync) {
-    let synchroniser = try await client.synchroniser(
-        setClock: configReader.bool(forKey: "setClock", default: options.setClock)
-    )
+if sync {
+    let synchroniser = try await client.synchroniser(setClock: setClock)
     try await ServiceGroup(
         services: [synchroniser],
         gracefulShutdownSignals: [.sigterm],
