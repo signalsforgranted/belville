@@ -6,13 +6,7 @@ This project is named after Ruth Belville, otherwise known as the Greenwich Time
 
 ## Testing and Development
 
-### Benchmarking
-
-A basic set of benchmarks are provided to observe performance and measure any changes, it can be run simply with the following command from in the Benchmarks folder:
-
-```bash
-swift package benchmark
-```
+Unit tests are present and coverage is monitored but not strongly enforced. These tests must not require network connectivity or send/receive packets.
 
 ### Fuzzing
 
