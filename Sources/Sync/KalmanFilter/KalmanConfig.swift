@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Configuration
 import NTP
 
 /// Tuning parameters for the Kalman Filter.
@@ -106,6 +107,107 @@ public struct KalmanConfig: Sendable {
 
     public init() {}
 
-    // TODO: Put in ConfigReader based init() instead
+    public init(config: ConfigReader) {
+        self.precisionLowProbability = config.double(
+            forKey: "kalman.precision_low_probability",
+            default: KalmanConfig.default.precisionLowProbability
+        )
+        self.precisionHighProbability = config.double(
+            forKey: "kalman.precision_high_probability",
+            default: KalmanConfig.default.precisionHighProbability
+        )
+        self.precisionHysteresis = config.int(
+            forKey: "kalman.precision_hysteresis",
+            default: KalmanConfig.default.precisionHysteresis
+        )
+        self.precisionMinimumWeight = config.double(
+            forKey: "kalman.precision_minimum_weight",
+            default: KalmanConfig.default.precisionMinimumWeight
+        )
+        self.pollIntervalLowWeight = config.double(
+            forKey: "kalman.poll_interval_low_weight",
+            default: KalmanConfig.default.pollIntervalLowWeight
+        )
+        self.pollIntervalHighWeight = config.double(
+            forKey: "kalman.poll_interval_high_weight",
+            default: KalmanConfig.default.pollIntervalHighWeight
+        )
+        self.pollIntervalHysteresis = config.int(
+            forKey: "kalman.poll_interval_hysteresis",
+            default: KalmanConfig.default.pollIntervalHysteresis
+        )
+        self.pollIntervalStepThreshold = config.double(
+            forKey: "kalman.poll_interval_step_threshold",
+            default: KalmanConfig.default.pollIntervalStepThreshold
+        )
+        self.delayOutlierThreshold = config.double(
+            forKey: "kalman.delay_outlier_threshold",
+            default: KalmanConfig.default.delayOutlierThreshold
+        )
+        self.initialWander = config.double(
+            forKey: "kalman.initial_wander",
+            default: KalmanConfig.default.initialWander
+        )
+        self.initialFrequencyUncertainty = config.double(
+            forKey: "kalman.initial_frequency_uncertainty",
+            default: KalmanConfig.default.initialFrequencyUncertainty
+        )
+        self.maximumSourceUncertainty = config.double(
+            forKey: "kalman.maximum_source_uncertainty",
+            default: KalmanConfig.default.maximumSourceUncertainty
+        )
+        self.rangeStatisticalWeight = config.double(
+            forKey: "kalman.range_statistical_weight",
+            default: KalmanConfig.default.rangeStatisticalWeight
+        )
+        self.rangeDelayWeight = config.double(
+            forKey: "kalman.range_delay_weight",
+            default: KalmanConfig.default.rangeDelayWeight
+        )
+        self.steerOffsetThreshold = config.double(
+            forKey: "kalman.steer_offset_threshold",
+            default: KalmanConfig.default.steerOffsetThreshold
+        )
+        self.steerOffsetLeftover = config.double(
+            forKey: "kalman.steer_offset_leftover",
+            default: KalmanConfig.default.steerOffsetLeftover
+        )
+        self.steerFrequencyThreshold = config.double(
+            forKey: "kalman.steer_frequency_threshold",
+            default: KalmanConfig.default.steerFrequencyThreshold
+        )
+        self.steerFrequencyLeftover = config.double(
+            forKey: "kalman.steer_frequency_leftover",
+            default: KalmanConfig.default.steerFrequencyLeftover
+        )
+        self.stepThreshold = config.double(
+            forKey: "kalman.step_threshold",
+            default: KalmanConfig.default.stepThreshold
+        )
+        self.slewMaximumFrequencyOffset = config.double(
+            forKey: "kalman.slew_maximum_frequency_offset",
+            default: KalmanConfig.default.slewMaximumFrequencyOffset
+        )
+        self.slewMinimumDuration = config.double(
+            forKey: "kalman.slew_minimum_duration",
+            default: KalmanConfig.default.slewMinimumDuration
+        )
+        self.maximumFrequencySteer = config.double(
+            forKey: "kalman.maximum_frequency_steer",
+            default: KalmanConfig.default.maximumFrequencySteer
+        )
+        self.ignoreServerDispersion = config.bool(
+            forKey: "kalman.ignore_server_dispersion",
+            default: KalmanConfig.default.ignoreServerDispersion
+        )
+        self.meddlingThreshold = NTPDuration(
+            seconds: config.double(
+                forKey: "kalman.meddling_threshold",
+                default: KalmanConfig.default.meddlingThreshold.toSeconds()
+            )
+        )
+    }
+
+    public static let `default` = KalmanConfig()
 
 }

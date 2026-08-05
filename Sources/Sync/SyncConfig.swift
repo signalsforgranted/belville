@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Configuration
 import NTP
 
 public struct SynchronisationConfig: Sendable {
@@ -17,13 +18,41 @@ public struct SynchronisationConfig: Sendable {
     var singleStepPanicThreshold = StepThreshold()
     var accumulatedStepPanicThreshold: NTPDuration?
     var warnOnJump: Bool = true
+
     public init() {}
+
+    public init(config: ConfigReader) {
+        self.minimumAgreeingSources = config.int(
+            forKey: "synchronisation.minimum_agreeing_sources",
+            default: SynchronisationConfig.default.minimumAgreeingSources
+        )
+        self.startupStepPanicThreshold = StepThreshold(
+            config: config.scoped(to: "synchronisation.startup_step_panic_threshold")
+        )
+        self.singleStepPanicThreshold = StepThreshold(
+            config: config.scoped(to: "synchronisation.single_step_panic_threshold")
+        )
+        self.accumulatedStepPanicThreshold = config.double(
+            forKey: "synchronisation.accumulated_step_panic_threshold_seconds"
+        ).map { NTPDuration(seconds: $0) }
+        self.warnOnJump = config.bool(
+            forKey: "synchronisation.warn_on_jump",
+            default: SynchronisationConfig.default.warnOnJump
+        )
+    }
+
     public static let `default` = SynchronisationConfig()
 }
 
 public struct StepThreshold: Sendable {
     var forward: NTPDuration?
     var backward: NTPDuration?
+
+    public init(config: ConfigReader) {
+        self.forward = config.double(forKey: "forward_seconds").map { NTPDuration(seconds: $0) }
+        self.backward = config.double(forKey: "backward_seconds").map { NTPDuration(seconds: $0) }
+    }
+
     public init(forward: NTPDuration? = nil, backward: NTPDuration? = nil) {
         self.forward = forward
         self.backward = backward

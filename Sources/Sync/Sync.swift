@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Configuration
 import NTP
 
 /// Minimal system-clock interface the controller steers.
@@ -24,18 +25,61 @@ public protocol NTPClock: Sendable {
     func statusUpdate(_ leap: LeapIndicator) throws
 }
 
+/// Configuration specific to the polling of each time source
 public struct SourceConfig: Sendable {
+
+    /// Minimum and maximum polling intervals
     public var pollIntervalLimits: PollIntervalLimits = .default
+
+    /// Initial polling interval
     public var initialPollInterval: PollInterval = PollIntervalLimits.default.min
+
+    /// Retry interval
     public var pollRetryInterval: Duration = .seconds(3)
+
     public init() {}
+
+    public init(config: ConfigReader) {
+        self.pollIntervalLimits = PollIntervalLimits(
+            min: PollInterval(
+                exponent: Int8(
+                    config.int(
+                        forKey: "source.poll_interval_min",
+                        default: Int(SourceConfig.default.pollIntervalLimits.min.exponent)
+                    )
+                )
+            ),
+            max: PollInterval(
+                exponent: Int8(
+                    config.int(
+                        forKey: "source.poll_interval_max",
+                        default: Int(SourceConfig.default.pollIntervalLimits.max.exponent)
+                    )
+                )
+            )
+        )
+        self.initialPollInterval = PollInterval(
+            exponent: Int8(
+                config.int(
+                    forKey: "source.initial_poll_interval",
+                    default: Int(SourceConfig.default.initialPollInterval.exponent)
+                )
+            )
+        )
+        self.pollRetryInterval = .seconds(
+            config.int(
+                forKey: "poll_retry_interval",
+                default: Int(SourceConfig.default.pollRetryInterval.components.seconds)
+            )
+        )
+    }
+
     public static let `default` = SourceConfig()
 }
 
 /// A single incoming measurement from a source. Generic over `Delay`
 /// because two-way (NTP) sources carry a measured `NTPDuration` round-trip
-/// delay, while one-way (e.g. PPS) sources carry no delay information at
-/// all (`Void`).
+/// delay, while one-way (e.g. PPS) sources carry no delay information.
 public struct InternalMeasurement<Delay> {
     public var delay: Delay
     public var offset: NTPDuration
