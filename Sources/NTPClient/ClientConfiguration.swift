@@ -11,6 +11,7 @@
 
 import Configuration
 import NTP
+import Sync
 import Yams
 
 /// Represents an individual server to synchronise to.
@@ -80,31 +81,54 @@ public struct NTPClientConfiguration: Sendable {
     /// Supported NTP version
     public let options: NTPClientOptions
 
+    /// Configuration applied to sources
+    public let sourceConfig: SourceConfig
+
+    /// Kalman Filter specific configuration
+    public let kalmanConfig: KalmanConfig
+
+    /// High-level synchronisation configuration
+    public let synchronisationConfig: SynchronisationConfig
+
     /// - Parameters:
     ///     - servers: List of NTP servers to synchronise from
     ///     - options: Configuration options for the client
     /// - Throws: if the server details fail validation
     public init(
         servers: [NTPServerEndpoint],
-        options: NTPClientOptions
+        options: NTPClientOptions,
+        sourceConfig: SourceConfig = .default,
+        kalmanConfig: KalmanConfig = .default,
+        synchronisationConfig: SynchronisationConfig = .default
     ) throws {
         try Self.validate(servers)
         self.servers = servers
         self.options = options
+        self.sourceConfig = sourceConfig
+        self.kalmanConfig = kalmanConfig
+        self.synchronisationConfig = synchronisationConfig
     }
 
     /// - Parameters:
     ///     - config: A ConfigReader with all required keys set
     /// - Throws: when required configuration keys are not present
     public init(config: ConfigReader) throws {
-        let serversYAML: String = try config.requiredString(forKey: "servers")
+        let serversYAML: String = try config.requiredString(forKey: "ntp_client.servers")
         let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
         let options = NTPClientOptions(
-            supportedVersion: config.int(forKey: "supported_version", default: 5),
-            supportedTimescale: NTPv5Timescale(timescale: config.string(forKey: "supported_timescale", default: "UTC")),
-            maxThreads: config.int(forKey: "max_threads", default: 1)
+            supportedVersion: config.int(forKey: "ntp_client.supported_version", default: 5),
+            supportedTimescale: NTPv5Timescale(
+                timescale: config.string(forKey: "ntp_client.supported_timescale", default: "UTC")
+            ),
+            maxThreads: config.int(forKey: "ntp_client.max_threads", default: 1)
         )
-        try self.init(servers: servers, options: options)
+        try self.init(
+            servers: servers,
+            options: options,
+            sourceConfig: SourceConfig(config: config),
+            kalmanConfig: KalmanConfig(config: config),
+            synchronisationConfig: SynchronisationConfig(config: config)
+        )
     }
 
     private static func validate(_ servers: [NTPServerEndpoint]) throws {

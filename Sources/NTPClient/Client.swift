@@ -118,18 +118,15 @@ extension NTPClient {
         return addresses
     }
 
-    public func synchroniser(
-        setClock: Bool = false,
-        sourceConfig: SourceConfig = .default
-    ) async throws -> any Service {
+    public func synchroniser(setClock: Bool = false) async throws -> any Service {
         if setClock {
-            return try await makeSynchroniser(clock: SystemClock(), sourceConfig: sourceConfig)
+            return try await makeSynchroniser(clock: SystemClock())
         } else {
-            return try await makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()), sourceConfig: sourceConfig)
+            return try await makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()))
         }
     }
 
-    private func makeSynchroniser<C: NTPClock>(clock: C, sourceConfig: SourceConfig) async throws -> any Service {
+    private func makeSynchroniser<C: NTPClock>(clock: C) async throws -> any Service {
         var connections: [NTPConnection] = []
         for server in config.servers {
             do {
@@ -155,14 +152,14 @@ extension NTPClient {
 
         let controller = try KalmanClockController(
             clock: clock,
-            synchronisationConfig: .default,
-            kalmanConfig: KalmanConfig(),
+            synchronisationConfig: config.synchronisationConfig,
+            kalmanConfig: config.kalmanConfig,
             logger: self.logger
         )
         try await controller.takeControl()
 
         let synchronisers: [any Service] = connections.map {
-            NTPSynchroniser(connection: $0, controller: controller, logger: self.logger, sourceConfig: sourceConfig)
+            NTPSynchroniser(connection: $0, controller: controller, logger: self.logger)
         }
         return ServiceGroup(services: synchronisers, logger: self.logger)
     }
