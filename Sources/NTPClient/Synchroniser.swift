@@ -15,11 +15,12 @@ import NTP
 import ServiceLifecycle
 import Sync
 
-public struct NTPSynchroniser<C: NTPClock>: Service {
+public struct NTPSynchroniser<C: NTPClock, Clk: _Concurrency.Clock>: Service where Clk.Duration == Duration {
 
-    private let connection: NTPConnection
+    private let connection: any NTPQuerier
     private let processor: NTPClientProcessor
     private let controller: KalmanClockController<C>
+    private let clock: Clk
     private let logger: Logger
 
     // TODO: To change next with multi-service support
@@ -27,14 +28,17 @@ public struct NTPSynchroniser<C: NTPClock>: Service {
     private let sourceConfig: SourceConfig
 
     public init(
-        connection: NTPConnection,
+        connection: any NTPQuerier,
         controller: KalmanClockController<C>,
+        options: NTPClientOptions,
+        clock: Clk,
         logger: Logger,
         sourceConfig: SourceConfig = .default
     ) {
         self.connection = connection
-        self.processor = connection.processor
+        self.processor = NTPClientProcessor(options)
         self.controller = controller
+        self.clock = clock
         self.logger = logger
 
         self.sourceId = ClockId.next()
@@ -54,20 +58,18 @@ extension NTPSynchroniser {
                 self.sourceId,
                 sourceConfig: self.sourceConfig
             )
-
-            let clock = ContinuousClock()
-            var nextPoll = clock.now
-            var nextTimeUpdate: ContinuousClock.Instant?
+            var nextPoll = self.clock.now
+            var nextTimeUpdate: Clk.Instant?
 
             while !Task.isCancelled {
                 do {
                     let wakeAt = [nextPoll, nextTimeUpdate].compactMap { $0 }.min()!
-                    try await clock.sleep(until: wakeAt)
-                    let now = clock.now
+                    try await self.clock.sleep(until: wakeAt, tolerance: nil)
+                    let now = self.clock.now
 
                     if let due = nextTimeUpdate, now >= due {
                         let update = try await controller.timeUpdate()
-                        nextTimeUpdate = Self.deadline(from: update.nextUpdate, clock: clock)
+                        nextTimeUpdate = Self.deadline(from: update.nextUpdate, clock: self.clock)
                     }
 
                     if now >= nextPoll {
@@ -75,12 +77,12 @@ extension NTPSynchroniser {
                         let measurement = processor.internalMeasurement(response)
                         if let message = sourceController.handle(measurement: measurement) {
                             let update = try await controller.sourceMessage(self.sourceId, message: message)
-                            if let deadline = Self.deadline(from: update.nextUpdate, clock: clock) {
+                            if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
                                 nextTimeUpdate = deadline
                             }
                         }
                         let pollSeconds = sourceController.desiredPollInterval().asDuration().toSeconds()
-                        nextPoll = clock.now.advanced(by: .seconds(pollSeconds))
+                        nextPoll = self.clock.now.advanced(by: .seconds(pollSeconds))
                     }
                 } catch is CancellationError {
                     break
@@ -93,7 +95,7 @@ extension NTPSynchroniser {
 
     }
 
-    private static func deadline(from interval: TimeInterval?, clock: ContinuousClock) -> ContinuousClock.Instant? {
+    private static func deadline(from interval: TimeInterval?, clock: Clk) -> Clk.Instant? {
         guard let interval, interval.isFinite, interval > 0 else { return nil }
         return clock.now.advanced(by: .seconds(interval))
     }

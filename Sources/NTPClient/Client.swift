@@ -120,13 +120,13 @@ extension NTPClient {
 
     public func synchroniser(setClock: Bool = false) async throws -> any Service {
         if setClock {
-            return try await makeSynchroniser(clock: SystemClock())
+            return try await makeSynchroniser(disciplinedClock: SystemClock())
         } else {
-            return try await makeSynchroniser(clock: QueryOnlyClock(wrapped: SystemClock()))
+            return try await makeSynchroniser(disciplinedClock: QueryOnlyClock(wrapped: SystemClock()))
         }
     }
 
-    private func makeSynchroniser<C: NTPClock>(clock: C) async throws -> any Service {
+    private func makeSynchroniser<C: NTPClock>(disciplinedClock: C) async throws -> any Service {
         var connections: [NTPConnection] = []
         for server in config.servers {
             do {
@@ -151,7 +151,7 @@ extension NTPClient {
         }
 
         let controller = try KalmanClockController(
-            clock: clock,
+            clock: disciplinedClock,
             synchronisationConfig: config.synchronisationConfig,
             kalmanConfig: config.kalmanConfig,
             logger: self.logger
@@ -159,7 +159,13 @@ extension NTPClient {
         try await controller.takeControl()
 
         let synchronisers: [any Service] = connections.map {
-            NTPSynchroniser(connection: $0, controller: controller, logger: self.logger)
+            NTPSynchroniser(
+                connection: $0,
+                controller: controller,
+                options: config.options,
+                clock: ContinuousClock(),
+                logger: self.logger
+            )
         }
         return ServiceGroup(services: synchronisers, logger: self.logger)
     }
@@ -182,6 +188,13 @@ public enum NTPClientErrors: Sendable {
     /// When the client receives an insufficient amount of data in response
     public struct notEnoughBytes: NTPClientError {}
 }
+
+// Only to make testing easier and more accessible
+public protocol NTPQuerier: Sendable {
+    func query(clientCookie: UInt64) async throws -> NTPClientResponse
+}
+
+extension NTPConnection: NTPQuerier {}
 
 /// Represents an NTP connection
 ///
