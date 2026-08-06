@@ -43,6 +43,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log", from: "1.14.0"),
         .package(url: "https://github.com/apple/swift-metrics.git", "1.0.0"..<"3.0.0"),
 
+        .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0"),
     ],
     targets: [
@@ -157,6 +158,7 @@ let package = Package(
                 .target(name: "NTPClient"),
                 .target(name: "Sync"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
+                .product(name: "Clocks", package: "swift-clocks"),
             ]
         ),
         .testTarget(

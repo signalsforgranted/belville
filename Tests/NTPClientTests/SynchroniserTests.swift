@@ -9,12 +9,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Clock
+import Clocks
+import Logging
+import NTP
+import Sync
 import Testing
 
 @testable import NTPClient
 
 struct SynchroniserTests {
 
+    /// A simplified mock class for handling the interactions between Synchroniser and connectivity
     final class TestQuerier: NTPQuerier, @unchecked Sendable {
 
         var responses: [Result<NTPClientResponse, any Error>] = []
@@ -29,4 +35,90 @@ struct SynchroniserTests {
         }
     }
 
+    static func cannedResponse() -> NTPClientResponse {
+        NTPClientResponse(
+            txTimestamp: Clock.TimeSpec(),
+            rxTimestamp: Clock.TimeSpec(),
+            roundTripDelay: NTPDuration(seconds: 0.01),
+            data: NTPv5Packet.default
+        )
+    }
+
+    var logger = Logger(label: "SynchroniserTests")
+    let queryier = TestQuerier()
+    let testClock = TestClock()
+    let sourceConfig = SourceConfig()
+    let synchroniser: NTPSynchroniser<QueryOnlyClockTests.TestClock, Clocks.TestClock<Duration>>
+
+    init() async throws {
+        self.logger.logLevel = .critical
+        let systemClock = QueryOnlyClockTests.TestClock(currentTime: Timestamp64(0))
+        let controller = try KalmanClockController(
+            clock: systemClock,
+            synchronisationConfig: .default,
+            kalmanConfig: KalmanConfig(),
+            logger: logger
+        )
+        try await controller.takeControl()
+
+        self.synchroniser = NTPSynchroniser(
+            connection: self.queryier,
+            controller: controller,
+            options: NTPClientOptions(),
+            clock: self.testClock,
+            logger: self.logger
+        )
+    }
+
+
+    @Test("Successful poll reschedules using the desired poll interval")
+    func successfulPollReescheules() async throws {
+        queryier.responses = [.success(Self.cannedResponse())]
+
+        let task = Task { try await synchroniser.run() }
+        defer { task.cancel() }
+
+        await testClock.advance(by: .zero)
+        #expect(queryier.callCount == 1)
+
+        let expectInterval = sourceConfig.pollIntervalLimits.min.asDuration().toSeconds()
+        await testClock.advance(by: .seconds(expectInterval - 1))
+        #expect(queryier.callCount == 1)
+
+        await testClock.advance(by: .seconds(2))
+        #expect(queryier.callCount == 2)
+    }
+
+    @Test("Failed poll reschedules using the retry interval")
+    func failedPollRescheduled() async throws {
+        queryier.responses = [.failure(NTPClientErrors.notEnoughBytes())]
+
+        let task = Task { try await synchroniser.run() }
+        defer { task.cancel() }
+
+        // First attempt fails immediately
+        await testClock.advance(by: .zero)
+        #expect(queryier.callCount == 1)
+
+        // Fail as it's just short of interval
+        await testClock.advance(by: sourceConfig.pollRetryInterval - .seconds(1))
+        #expect(queryier.callCount == 1)
+
+        // Retry
+        await testClock.advance(by: .seconds(2))
+        #expect(queryier.callCount == 2)
+    }
+
+    @Test("Cancellation breaks the loop cleanly")
+    func cancellationCleanBreak() async throws {
+        queryier.responses = [.success(Self.cannedResponse())]
+
+        let task: Task<(), any Error> = Task { try await synchroniser.run() }
+
+        await testClock.advance(by: .zero)
+        #expect(queryier.callCount == 1)
+        
+        task.cancel()
+        try await task.value
+    }
 }
