@@ -39,8 +39,9 @@ extension NTPServerProcessor {
     // TODO: Telemetry on failure types here?
     public func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet? {
 
+        // TODO: Switch to receive timestamps (see below for tx timestamps, same problem)
         var rxTimestamp = Clock.TimeSpec()
-        let _ = Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp)
+        guard Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp) == 0 else { return nil }
 
         // First match the version
         if req.version != self.config.supportedVersion { return nil }
@@ -60,9 +61,10 @@ extension NTPServerProcessor {
         // In an ideal world, we would not be setting the transmission timestamp at this point,
         // but instead set the value as late as possible just before packet transmission.
         // This may impact potential accuracy,
+        // TODO: Switch to using timestamping upstream (requires changes to swift-nio)
         var txTimestamp = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0 else { return nil }
 
-        let _ = Clock.sys_clock_gettime(Clock.realtime, &txTimestamp)  // TODO: Check return value
         res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
         res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
