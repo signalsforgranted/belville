@@ -16,8 +16,8 @@ enum KalmanMetrics {
     /// How many usable sources were candidates for this update, versus how many of
     /// the selection algorithm actually accepted. If the selected amount sits below
     /// ``SynchronisationConfig.minimumAgreeingSources``, the chance of losing sync is high.
-    static let selectionCandidates = Gauge(label: "kalman)selection_candidates")
-    static let selectionSelected = Gauge(label: "kalman.selection_candidates")
+    static let selectionCandidates = Gauge(label: "kalman.selection_candidates")
+    static let selectionSelected = Gauge(label: "kalman.selection_selected")
 
     /// Incremented whenever ``combine(selection:algorithmConfig:)`` returns `nil`
     /// — there weren't enough agreeing sources to produce a combined estimate at all,
