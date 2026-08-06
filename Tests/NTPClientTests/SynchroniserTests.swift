@@ -70,7 +70,6 @@ struct SynchroniserTests {
         )
     }
 
-
     @Test("Successful poll reschedules using the desired poll interval")
     func successfulPollReescheules() async throws {
         queryier.responses = [.success(Self.cannedResponse())]
@@ -117,7 +116,7 @@ struct SynchroniserTests {
 
         await testClock.advance(by: .zero)
         #expect(queryier.callCount == 1)
-        
+
         task.cancel()
         try await task.value
     }
