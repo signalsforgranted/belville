@@ -281,4 +281,7 @@ public enum NTPErrors: Sendable {
 
     /// When the length of an extension field is less than 4 bytes
     public struct ExtensionFieldTooShort: NTPError {}
+
+    /// When an unknown version 5 timescale is set
+    public struct UnknownTimescale: NTPError {}
 }

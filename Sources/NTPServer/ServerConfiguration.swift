@@ -57,7 +57,7 @@ public struct NTPServerConfiguration: Sendable {
         self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 123)
         self.supportedVersion = config.int(forKey: "supported_version", default: 5)
-        self.supportedTimescale = NTPv5Timescale(
+        self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "supported_timescale", default: "UTC")
         )
         let stratum = config.int(forKey: "stratum", default: 1)

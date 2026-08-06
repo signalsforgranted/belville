@@ -117,7 +117,7 @@ public struct NTPClientConfiguration: Sendable {
         let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
         let options = NTPClientOptions(
             supportedVersion: config.int(forKey: "ntp_client.supported_version", default: 5),
-            supportedTimescale: NTPv5Timescale(
+            supportedTimescale: try NTPv5Timescale(
                 timescale: config.string(forKey: "ntp_client.supported_timescale", default: "UTC")
             ),
             maxThreads: config.int(forKey: "ntp_client.max_threads", default: 1)
