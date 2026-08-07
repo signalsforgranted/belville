@@ -165,7 +165,18 @@ extension TimeX {
         guard sys_adjtimex(&tx) >= 0 else {
             throw TimeXErrors.FrequencySetError()
         }
+
+        #if os(macOS)  // TODO: use anyAppleOS?
+        // Darwin's timex struct has no `time` memeber, ntp_adjtime() doesn't return
+        // current time the same was Linux's adjtimex() does.
+        var ts = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
+            throw TimeXErrors.FrequencySetError()
+        }
+        return ts
+        #else
         return Clock.TimeSpec(tv_sec: tx.time.tv_sec, tv_nsec: tx.time.tv_usec)
+        #endif
     }
 
     /// Disable NTP algorithm on the system.
@@ -251,6 +262,23 @@ extension TimeX {
     /// - Throws: If the system call fails
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
+        #if os(macOS)  // TODO: use anyAppleOS?
+        // macOS has no ADJ_SETOFFSET - nts_adjtime can't atomically step the clock by a given delta,
+        // so instead we step it manually by reading the current time, add the offset, set the absolute
+        // sum of those values.
+        var ts = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
+            throw TimeXErrors.StepClockError()
+        }
+        let totalNanoseconds = Int64(ts.tv_sec) * 1_000_000_000 + Int64(ts.tv_nsec) + offsetNanoseconds
+        let (seconds, nanoseconds) = normaliseOffset(totalNanoseconds)
+        var newTs = Clock.TimeSpec(tv_sec: Int(seconds), tv_nsec: Int(nanoseconds))
+        guard Clock.sys_clock_settime(Clock.realtime, &newTs) == 0 else {
+            throw TimeXErrors.StepClockError()
+        }
+        return newTs
+
+        #else
         let (seconds, nanoseconds) = normaliseOffset(offsetNanoseconds)
 
         // Now adjust the clock, making a nonosecond adjustment
@@ -262,6 +290,7 @@ extension TimeX {
             throw TimeXErrors.StepClockError()
         }
         return Clock.TimeSpec(tv_sec: tx.time.tv_sec, tv_nsec: tx.time.tv_usec)
+        #endif
     }
 
 }

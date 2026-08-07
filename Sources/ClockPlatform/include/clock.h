@@ -17,9 +17,9 @@
 #include <sys/timex.h>
 
 #if defined(__APPLE__)
-#define adjtimex ntp_adjtimex
+#define adjtimex ntp_adjtime
 #define ADJ_FREQUENCY MOD_FREQUENCY
-#define ADJ_STATU MOD_STATUS
+#define ADJ_STATUS MOD_STATUS
 #define ADJ_ESTERROR MOD_ESTERROR
 #define ADJ_MAXERROR MOD_MAXERROR
 #define ADJ_NANO MOD_NANO
