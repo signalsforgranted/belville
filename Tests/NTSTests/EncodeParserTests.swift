@@ -22,7 +22,8 @@ import Testing
 //
 // * Sometimes this doesn't always happen in edge cases.
 struct NTSEncoderTests {
-    @Test func testNTSParse() throws {
+    @Test("NTS payload parses successfully")
+    func testNTSParse() throws {
         let request: [NTSRecord] = [
             .ntsNPN(true, [.NTPv4, .NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
@@ -39,7 +40,8 @@ struct NTSEncoderTests {
         #expect(got == request)
     }
 
-    @Test func testEndOfMessage() throws {
+    @Test("NTS end-of-message type premature stops all further parsing")
+    func testEndOfMessage() throws {
         let request: [NTSRecord] = [
             .ntsNPN(true, [.NTPv4]),
             .serverNegotiation(false, "test-server"),

@@ -13,10 +13,20 @@ import Configuration
 import NTP
 
 public struct SynchronisationConfig: Sendable {
+
+    /// Minimum number of selected sources required for consensus
     var minimumAgreeingSources: Int = 3
+
+    /// Panic threshold at start up of synchronisation
     var startupStepPanicThreshold = StepThreshold()
+
+    /// Panic threshold for a single adjustment step
     var singleStepPanicThreshold = StepThreshold()
+
+    /// Accumulative panic threshold
     var accumulatedStepPanicThreshold: NTPDuration?
+
+    /// Log and alert when large clock jumps will occur
     var warnOnJump: Bool = true
 
     public init() {}

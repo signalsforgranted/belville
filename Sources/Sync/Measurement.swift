@@ -11,18 +11,20 @@
 
 import NTP
 
+/// Calculation of the standard NTP two-way measurement
+///
+/// ```
+///      Server         T2   T3
+///         ------------+----+--------
+///                    /      \
+///           request /        \ response       ---> time
+///                  /          \
+///         --------+------------+-----
+///      Client     T1           T4
+/// ```
 public enum TwoWayMeasurement {
 
-    ///
-    /// ```
-    ///      Server         T2   T3
-    ///         ------------+----+--------
-    ///                    /      \
-    ///           request /        \ response       ---> time
-    ///                  /          \
-    ///         --------+------------+-----
-    ///      Client     T1           T4
-    /// ```
+    /// Calculate the offset and delay of a time request
     ///
     /// - Parameters:
     ///     - origin: Time when client sent the packet (aka T1)
@@ -33,7 +35,7 @@ public enum TwoWayMeasurement {
     ///     - rootDispersion:
     ///     - leap: Leap second indicator
     ///     - precision:
-    /// - Returns: The computed duration
+    /// - Returns: An `InternalMeasurement` wrapping the offset, delay, and other parameters
     public static func compute(
         origin: Timestamp64,
         receive: Timestamp64,

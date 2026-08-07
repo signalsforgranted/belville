@@ -163,6 +163,7 @@ public struct PollIntervalLimits: Equatable, Sendable {
 
 public typealias TimeInterval = Double
 
+/// Represents a sample of time and various values related to it
 public struct TimeSnapshot: Sendable {
     public var rootDelay: NTPDuration = .zero
     public var rootVarianceBaseTime: Timestamp64 = Timestamp64(0)
@@ -175,6 +176,10 @@ public struct TimeSnapshot: Sendable {
     public var accumulatedStepsThreshold: NTPDuration?
     public init() {}
 
+    /// Calcilate the root dispersion
+    ///
+    /// - Parameter time: The time of sample
+    /// - Returns: Computed root dispersion
     public func rootDispersion(at time: Timestamp64) -> NTPDuration {
         let dt = (time - rootVarianceBaseTime).toSeconds()
         let variance =

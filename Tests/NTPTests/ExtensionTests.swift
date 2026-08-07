@@ -39,7 +39,8 @@ struct NTPExtensionTests {
         )
     }
 
-    @Test func testPaddingExtension() async throws {
+    @Test("NTP padding extension")
+    func testPaddingExtension() async throws {
         let packet = boilerplatePacket([NTPExtension.padding(20)])
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
@@ -49,7 +50,8 @@ struct NTPExtensionTests {
         #expect(parsed.extensions![0] == NTPExtension.padding(20))
     }
 
-    @Test func testExtensions() async throws {
+    @Test("Various NTP extensions")
+    func testExtensions() async throws {
 
         let extensionTests: [NTPExtension] = [
             NTPExtension.padding(20),
@@ -70,7 +72,8 @@ struct NTPExtensionTests {
         }
     }
 
-    @Test func draftVersionRemovesNullTermination() throws {
+    @Test("Null termination removed from draft-identifier extension")
+    func draftVersionRemovesNullTermination() throws {
         let packet = boilerplatePacket([
             .draftIdentification("draft-grant-ntp-not-real\0\0")
         ])

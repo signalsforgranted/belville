@@ -34,7 +34,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         do {
             parsedRequest = try NTPParser.parseV5(request.data)
         } catch {
-            // TODO: Log & Metrics when packets fail to parse
+            // TODO: Metrics when packets fail to parse
             self.logger.warning("Parsing of incoming packet failed")
             return
         }

@@ -15,7 +15,8 @@ import Testing
 @testable import NTP
 
 struct NTPTimeTests {
-    @Test func testNewTimestamp64() {
+    @Test("Timestam64 instantiation and conversion")
+    func testNewTimestamp64() {
         let wireFormat = UInt64(17_072_852_848_556_718_998)
         let unixTime = Clock.TimeSpec(tv_sec: 1_766_094_517, tv_nsec: 737_262_462)
 
@@ -31,7 +32,8 @@ struct NTPTimeTests {
         #expect(got.toSeconds() == 3_975_083_317)
     }
 
-    @Test func testTime32() {
+    @Test("Time32 instantiation")
+    func testTime32() {
         let time32: UInt32 = 2_130_706_433  // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
         let got = Time32(time32)
         #expect(got.seconds == 7)
@@ -45,7 +47,8 @@ struct NTPTimeTests {
         }
     }
 
-    @Test func testShortTime() {
+    @Test("ShortTime handling")
+    func testShortTime() {
         let shortTime: UInt32 = 2_130_706_433
         let got = ShortTime(shortTime)
         #expect(got.seconds == 32512)
@@ -53,41 +56,47 @@ struct NTPTimeTests {
         #expect(got.toUInt32() == shortTime)
     }
 
-    @Test func durationAdditionWithinRange() {
+    @Test("NTPDuration addition")
+    func durationAdditionWithinRange() {
         let a = NTPDuration(5)
         let b = NTPDuration(2)
         #expect(a + b == NTPDuration(7))
         #expect(b < a)
     }
 
-    @Test func durationToSeconds() {
+    @Test("NTPDuration converstion to seconds")
+    func durationToSeconds() {
         let a = NTPDuration(seconds: 3.14)
         #expect(abs((a.toSeconds() - 3.14)) < 1e-9)
         #expect(NTPDuration.zero.toSeconds() == 0.0)
     }
 
-    @Test func durationAdditionSaturatesAtUpperBound() {
+    @Test("NTPDuration saturation")
+    func durationAdditionSaturatesAtUpperBound() {
         let a = NTPDuration((.max - 1))
         let b = NTPDuration(2)
 
         #expect(a + b == .max)
     }
 
-    @Test func durationAdditionSaturatesAtLowerBound() {
+    @Test("NTPDuration addition at lower bound")
+    func durationAdditionSaturatesAtLowerBound() {
         let a = NTPDuration(.min + 1)
         let b = NTPDuration(-2)
 
         #expect(a + b == NTPDuration(.min))
     }
 
-    @Test func durationSubtractionSaturatesAtLowerBound() {
+    @Test("NTPDuration subtraction at lower bound")
+    func durationSubtractionSaturatesAtLowerBound() {
         let a = NTPDuration(.min + 1)
         let b = NTPDuration(2)
 
         #expect(a - b == NTPDuration(.min))
     }
 
-    @Test func durationSubtractionSaturatesAtUpperBound() {
+    @Test("NTPDuration subtraction at upper bound")
+    func durationSubtractionSaturatesAtUpperBound() {
         let a = NTPDuration(.max - 1)
         let b = NTPDuration(-2)
 

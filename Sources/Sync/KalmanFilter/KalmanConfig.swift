@@ -16,7 +16,6 @@ import NTP
 ///
 /// All values here have defaults defined, in typical non-test running scenarios
 /// these are not likely to be changed.
-///
 public struct KalmanConfig: Sendable {
 
     /// Probability bound below which we start moving towards decreasing
