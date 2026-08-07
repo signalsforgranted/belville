@@ -25,11 +25,13 @@ public struct NTPServer: Service {
     private let referenceId: [UInt8]?
     private let logger: Logger
     private let group: MultiThreadedEventLoopGroup
+    private let upstreamSource: (any UpstreamSyncSource)?
 
     // TODO: Is this necessary?
-    public init(config: NTPServerConfiguration, logger: Logger) {
+    public init(config: NTPServerConfiguration, logger: Logger, upstreamSource: (any UpstreamSyncSource)? = nil) {
         self.config = config
         self.logger = logger
+        self.upstreamSource = upstreamSource
         self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
 
         // ## Reference Identifiers
@@ -60,7 +62,7 @@ extension NTPServer {
     public func run() async throws {
         let config = self.config
         let logger = self.logger
-        let processor = NTPServerProcessor(config: config)
+        let processor = NTPServerProcessor(config: config, upstreamSource: self.upstreamSource)
 
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
         do {
@@ -85,7 +87,7 @@ extension NTPServer {
                                 }
                         try await asyncChannel.executeThenClose { inbound, outbound in
                             for try await request in inbound.cancelOnGracefulShutdown() {
-                                guard let response = processor.handleRequest(request.data) else {
+                                guard let response = await processor.handleRequest(request.data) else {
                                     logger.warning("Invalid request, ignoring...")
                                     continue
                                 }

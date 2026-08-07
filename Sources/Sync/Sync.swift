@@ -176,7 +176,7 @@ public struct TimeSnapshot: Sendable {
     public var accumulatedStepsThreshold: NTPDuration?
     public init() {}
 
-    /// Calcilate the root dispersion
+    /// Calculate the root dispersion
     ///
     /// - Parameter time: The time of sample
     /// - Returns: Computed root dispersion

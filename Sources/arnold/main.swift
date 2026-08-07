@@ -63,9 +63,9 @@ let client = try NTPClient(
 )
 
 if sync {
-    let synchroniser = try await client.synchroniser(setClock: setClock)
+    let synchronisation = try await client.synchroniser(setClock: setClock)
     try await ServiceGroup(
-        services: [synchroniser],
+        services: [synchronisation.service],
         gracefulShutdownSignals: [.sigterm],
         logger: logger
     ).run()

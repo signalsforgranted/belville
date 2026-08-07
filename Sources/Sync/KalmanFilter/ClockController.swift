@@ -99,6 +99,8 @@ public actor KalmanClockController<C: NTPClock> {
         sources[id]?.usable = usable
     }
 
+    public func currentSnapshot() -> TimeSnapshot { self.timedata }
+
     // MARK: - Test support
 
     func setInStartupForTest(_ value: Bool) {
@@ -131,7 +133,7 @@ public actor KalmanClockController<C: NTPClock> {
         try changeDesiredFrequency(newFreq: 0, freqDelta: 0)
     }
 
-    // MARK: - Core steering algorithm (kalman/mod.rs's `update_clock` et al.)
+    // MARK: - Core steering algorithm
 
     private func updateClock(time: Timestamp64) throws -> InternalStateUpdate {
         // Don't move backward relative to any source's own filter time.

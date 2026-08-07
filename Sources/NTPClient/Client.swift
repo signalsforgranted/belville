@@ -118,7 +118,7 @@ extension NTPClient {
         return addresses
     }
 
-    public func synchroniser(setClock: Bool = false) async throws -> any Service {
+    public func synchroniser(setClock: Bool = false) async throws -> NTPSynchronisation {
         if setClock {
             return try await makeSynchroniser(disciplinedClock: SystemClock())
         } else {
@@ -126,7 +126,7 @@ extension NTPClient {
         }
     }
 
-    private func makeSynchroniser<C: NTPClock>(disciplinedClock: C) async throws -> any Service {
+    private func makeSynchroniser<C: NTPClock>(disciplinedClock: C) async throws -> NTPSynchronisation {
         var connections: [NTPConnection] = []
         for server in config.servers {
             do {
@@ -158,6 +158,10 @@ extension NTPClient {
         )
         try await controller.takeControl()
 
+        let currentSnapshot: @Sendable () async -> TimeSnapshot = {
+            await controller.currentSnapshot()
+        }
+
         let synchronisers: [any Service] = connections.map {
             NTPSynchroniser(
                 connection: $0,
@@ -167,7 +171,10 @@ extension NTPClient {
                 logger: self.logger
             )
         }
-        return ServiceGroup(services: synchronisers, logger: self.logger)
+        return NTPSynchronisation(
+            service: ServiceGroup(services: synchronisers, logger: self.logger),
+            currentSnapshot: currentSnapshot
+        )
     }
 
 }
@@ -187,6 +194,11 @@ public enum NTPClientErrors: Sendable {
 
     /// When the client receives an insufficient amount of data in response
     public struct notEnoughBytes: NTPClientError {}
+}
+
+public struct NTPSynchronisation: Sendable {
+    public let service: any Service
+    public let currentSnapshot: @Sendable () async -> TimeSnapshot
 }
 
 // Only to make testing easier and more accessible

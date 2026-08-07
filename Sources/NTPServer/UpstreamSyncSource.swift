@@ -10,11 +10,9 @@
 //============================================================================//
 
 import NTP
-import Sync
-import Synchronization
 
 public protocol UpstreamSyncSource: Sendable {
-    var rootDelay: NTPDuration { get }
-    var leapIndicator: LeapIndicator { get }
-    func rootDispersion(at time: Timestamp64) -> NTPDuration
+    var rootDelay: NTPDuration { get async }
+    var leapIndicator: LeapIndicator { get async }
+    func rootDispersion(at time: Timestamp64) async -> NTPDuration
 }

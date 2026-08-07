@@ -19,10 +19,11 @@ public struct NTPServerProcessor: Sendable {
     let config: NTPServerConfiguration
     let serverInformationExt: NTPv5ServerInformation
     let draftVersionExt: String
+    let upstreamSource: (any UpstreamSyncSource)?
 
-    public init(config: NTPServerConfiguration) {
+    public init(config: NTPServerConfiguration, upstreamSource: (any UpstreamSyncSource)? = nil) {
         self.config = config
-
+        self.upstreamSource = upstreamSource
         // Extension values
         // TODO: set these based on configuration
         self.serverInformationExt = .ntpV5
@@ -37,7 +38,7 @@ extension NTPServerProcessor {
     ///     - req: The incoming NTP packet
     /// - Returns: An ``NTPv5Packet`` on success, or ``nil`` if a check failed
     // TODO: Telemetry on failure types here?
-    public func handleRequest(_ req: NTPv5Packet) -> NTPv5Packet? {
+    public func handleRequest(_ req: NTPv5Packet) async -> NTPv5Packet? {
 
         // TODO: Switch to receive timestamps (see below for tx timestamps, same problem)
         var rxTimestamp = Clock.TimeSpec()
@@ -68,7 +69,13 @@ extension NTPServerProcessor {
         res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
         res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
-        res.leapIndicator = .unknown
+        if let upstreamSource {
+            res.rootDelay = await upstreamSource.rootDelay.toTime32()
+            res.rootDispersion = await upstreamSource.rootDispersion(at: res.receiveTimestamp).toTime32()
+            res.leapIndicator = await upstreamSource.leapIndicator
+        } else {
+            res.leapIndicator = .unknown
+        }
         return res
     }
 

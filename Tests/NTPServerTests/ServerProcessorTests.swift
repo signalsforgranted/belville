@@ -39,7 +39,7 @@ struct NTPServerProcessorTests {
     }
 
     @Test("requests for unsupported features/versions are ignored")
-    func testNTPRequestChecks() throws {
+    func testNTPRequestChecks() async throws {
         let req = NTPv5Packet.default
         let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
         let tests: [NTPv5Packet] = [
@@ -49,16 +49,16 @@ struct NTPServerProcessorTests {
         ]
 
         for t in tests {
-            #expect(processor.handleRequest(t) == nil)
+            #expect(await processor.handleRequest(t) == nil)
         }
 
     }
 
     @Test("the NTP server processor does set time fields correctly")
-    func timestampsSet() throws {
+    func timestampsSet() async throws {
         let req = NTPv5Packet.default
         let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
-        let res = processor.handleRequest(req)
+        let res = await processor.handleRequest(req)
         #expect(res != nil)
         #expect(res!.receiveTimestamp > .zero)
         #expect(res!.transmitTimestamp > .zero)
