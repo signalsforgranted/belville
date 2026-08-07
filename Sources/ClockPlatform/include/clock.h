@@ -15,4 +15,14 @@
 
 #if __has_include(<sys/timex.h>)
 #include <sys/timex.h>
-#endif
+
+#if defined(__APPLE__)
+#define adjtimex ntp_adjtimex
+#define ADJ_FREQUENCY MOD_FREQUENCY
+#define ADJ_STATU MOD_STATUS
+#define ADJ_ESTERROR MOD_ESTERROR
+#define ADJ_MAXERROR MOD_MAXERROR
+#define ADJ_NANO MOD_NANO
+#endif // defined(__APPLE__)
+
+#endif // __has_include(<sys/timex.h>)
