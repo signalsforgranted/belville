@@ -59,6 +59,8 @@ public struct NTPServer: Service {
 extension NTPServer {
 
     /// Start the NTP service and serve requests
+    ///
+    /// - Throws: When bootstrap fails, for example configuration failure
     public func run() async throws {
         let config = self.config
         let logger = self.logger

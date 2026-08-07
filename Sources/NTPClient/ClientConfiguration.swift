@@ -41,6 +41,7 @@ public struct NTPServerEndpoint: Sendable, Decodable {
         self.pollInterval = pollInterval
     }
 
+    /// Interface for initialisation when reading from YAML configuration
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.host = try container.decode(String.self, forKey: .host)

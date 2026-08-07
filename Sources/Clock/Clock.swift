@@ -23,7 +23,7 @@ import Musl
 
 /// Provide interfacing between lower level operating system clock and time types
 ///
-/// - Note: This code does not perform any logic or work that is specific to NTP.
+/// - Note: This does not perform any logic or work that is specific to NTP.
 public struct Clock: RawRepresentable {
 
     public var rawValue: ClockId
@@ -263,7 +263,7 @@ extension TimeX {
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
         #if os(macOS)  // TODO: use anyAppleOS?
-        // macOS has no ADJ_SETOFFSET - nts_adjtime can't atomically step the clock by a given delta,
+        // Darwin has no ADJ_SETOFFSET - nts_adjtime can't atomically step the clock by a given delta,
         // so instead we step it manually by reading the current time, add the offset, set the absolute
         // sum of those values.
         var ts = Clock.TimeSpec()

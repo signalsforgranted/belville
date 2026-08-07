@@ -196,7 +196,7 @@ extension NTPExtension {
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
     ///     - buffer: The `ByteBuffer` to write to
-    /// - Throws: whenever the buffer cannot be written to
+    /// - Throws: Whenever the buffer cannot be written to
     public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
         var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
 
@@ -273,15 +273,15 @@ public enum NTPErrors: Sendable {
     /// Reading the MAC extension field failed
     public struct MacReadFailure: NTPError {}
 
-    /// When encoding a packet and stumble upon an Extension that is unsupported
+    /// Encoding a packet and stumble upon an Extension that is unsupported
     public struct UnsupportedExtension: NTPError {}
 
-    /// When the reported length of an extension field is too long
+    /// The reported length of an extension field is too long
     public struct ExtensionFieldTooLong: NTPError {}
 
-    /// When the length of an extension field is less than 4 bytes
+    /// The length of an extension field is less than 4 bytes
     public struct ExtensionFieldTooShort: NTPError {}
 
-    /// When an unknown version 5 timescale is set
+    /// An unknown version 5 timescale is set
     public struct UnknownTimescale: NTPError {}
 }

@@ -20,6 +20,8 @@ public struct NTPHeader {
     let mode: UInt8
 }
 
+/// Parse an NTP packet
+///
 /// There's two ways to use this struct:
 ///
 /// If you know that packets are going to always be a specific version, call the parse function

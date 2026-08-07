@@ -71,7 +71,7 @@ extension NTPClient {
 
     /// Perform a single NTP query
     ///
-    /// - Parameter clientCookie:
+    /// - Parameter clientCookie: Random bytes included to match response with request
     /// - Throws: If resolving host fails or the connection fails
     /// - Returns: Time information returned by the server
     public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
@@ -103,6 +103,7 @@ extension NTPClient {
     /// - Parameter server: The `NTPServerEndpoint` with host name set.
     /// - Returns: An array of `SocketAddress` on completion, which may be empty if DNS queries fail
     ///            or no hosts were found.
+    /// - Throws: When there are DNS failures (but not timeout), or invalid addresses
     private func resolve(_ server: NTPServerEndpoint) async throws -> [SocketAddress] {
         // If we were already given an IP address, just return that
         if let literal = try? SocketAddress(ipAddress: server.host, port: server.port) {
@@ -118,6 +119,11 @@ extension NTPClient {
         return addresses
     }
 
+    /// Bootstrap the clients to query and synchronise the clock.
+    ///
+    /// - Parameter setClock: If the underlying synchroniser can make clock adjustments to the system.
+    /// - Throws: If any of the servers have DNS resolving issues
+    /// - Returns: An `NTPSynchronisation` which can read (and potentially update) the system clock.
     public func synchroniser(setClock: Bool = false) async throws -> NTPSynchronisation {
         if setClock {
             return try await makeSynchroniser(disciplinedClock: SystemClock())
