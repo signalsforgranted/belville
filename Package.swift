@@ -131,6 +131,7 @@ let package = Package(
         .executableTarget(
             name: "belville",
             dependencies: [
+                .target(name: "NTPClient"),
                 .target(name: "NTPServer"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),

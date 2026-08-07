@@ -12,9 +12,23 @@
 import ArgumentParser
 import Configuration
 import Logging
+import NTP
+import NTPClient
 import NTPServer
 import ServiceLifecycle
+import Sync
 import SystemPackage
+
+// Required for exit()
+#if os(macOS)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#else
+#error("Unsupported platform!")
+#endif
 
 struct BelvilleArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -36,6 +50,21 @@ struct BelvilleArguments: ParsableCommand {
     var configFile: FilePath
 }
 
+struct ClientSyncSource: UpstreamSyncSource {
+    let currentSnapshot: @Sendable () async -> TimeSnapshot
+    var rootDelay: NTPDuration {
+        get async { await currentSnapshot().rootDelay }
+    }
+
+    var leapIndicator: LeapIndicator {
+        get async { await currentSnapshot().leapIndicator }
+    }
+
+    func rootDispersion(at time: Timestamp64) async -> NTPDuration {
+        await currentSnapshot().rootDispersion(at: time)
+    }
+}
+
 @main
 struct Belville {
 
@@ -50,14 +79,31 @@ struct Belville {
             ]
         )
         let config = try NTPServerConfiguration(config: configReader)
-        let ntpServer = NTPServer(config: config, logger: logger)
+        var services: [any Service] = []
+        var upstreamSource: (any UpstreamSyncSource)?
 
+        if let clientConfig = try? NTPClientConfiguration(config: configReader) {
+            do {
+                let ntpClient = try NTPClient(logger: logger, config: clientConfig)
+                // TODO: allow config to disable this, even if it feels backwards
+                let synchronisation = try await ntpClient.synchroniser(setClock: true)
+                services.append(synchronisation.service)
+                upstreamSource = ClientSyncSource(currentSnapshot: synchronisation.currentSnapshot)
+            } catch {
+                logger.critical("Unable to initialise upstream synchronisation: \(error)")
+                exit(1)
+            }
+        } else {
+            logger.warning("No upstream configuration found, local clock will not be synchronised!")
+        }
+
+        let ntpServer = NTPServer(config: config, logger: logger, upstreamSource: upstreamSource)
+        services.append(ntpServer)
         let serviceGroup = ServiceGroup(
-            services: [ntpServer],
+            services: services,
             gracefulShutdownSignals: [.sigterm],
             logger: logger
         )
         try await serviceGroup.run()
-
     }
 }
