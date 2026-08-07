@@ -42,6 +42,7 @@ public struct NTPServer: Service {
         // In NTPv5, the reference ID is 120 bits sourced from either:
         // * The first 120 bits of an MD5 of a non-NTP time-source (if stratum 1)
         // * Random bunch of bits, if using NTP as an upstream (stratum > 1)
+        // TODO: NTPv4 and reference ID support
         if config.supportedVersion == 4 {
 
         } else if config.supportedVersion == 5 {
@@ -55,33 +56,54 @@ public struct NTPServer: Service {
 
 extension NTPServer {
 
-    /// Start the NTP service
+    /// Start the NTP service and serve requests
     public func run() async throws {
         let config = self.config
         let logger = self.logger
+        let processor = NTPServerProcessor(config: config)
 
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
-        let bootstrap = DatagramBootstrap(group: self.group)
-            // We don't actually support multicast, so keeping this here is questionable
-            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
-            .channelInitializer { channel in
-                channel.pipeline.addHandler(NTPServerHandler(config: config, logger: logger))
-            }
-
-        let channel = try await bootstrap.bind(host: config.host, port: config.port).get()
-        try await channel.closeFuture.get()
-    }
-
-    /// Stop the service
-    ///
-    /// - Note: This is currently synchronous as it appears asynchronous handling is only available
-    ///         on macOS.
-    public func stop() {
         do {
-            try self.group.syncShutdownGracefully()
-        } catch let e {
-            self.logger.error("Error attempting to shutdown - \(e)")
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for eventLoop in self.group.makeIterator() {
+                    group.addTask {
+                        let bootstrap = DatagramBootstrap(group: eventLoop)
+                            // Enable SO_REUSEADDR and SO_REUSEPORT so that multiple handlers can listen in.
+                            // This is not perfect, a client which consistently uses the same source port and IP
+                            // will always (at least on Linux) hit the same handler.
+                            .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
+                            .channelOption(ChannelOptions.socketOption(.init(rawValue: SO_REUSEPORT)), value: 1)
+                            .channelInitializer { channel in
+                                channel.pipeline.addHandler(NTPServerHandler(logger: logger))
+                            }
+                        let asyncChannel:
+                            NIOAsyncChannel<AddressedEnvelope<NTPv5Packet>, AddressedEnvelope<NTPv5Packet>> =
+                                try await bootstrap.bind(host: config.host, port: config.port) { channel in
+                                    channel.eventLoop.makeCompletedFuture {
+                                        try NIOAsyncChannel(wrappingChannelSynchronously: channel)
+                                    }
+                                }
+                        try await asyncChannel.executeThenClose { inbound, outbound in
+                            for try await request in inbound.cancelOnGracefulShutdown() {
+                                guard let response = processor.handleRequest(request.data) else {
+                                    logger.warning("Invalid request, ignoring...")
+                                    continue
+                                }
+                                try await outbound.write(
+                                    AddressedEnvelope(remoteAddress: request.remoteAddress, data: response)
+                                )
+                            }
+
+                        }
+                    }
+                }
+                try await group.waitForAll()
+            }
+        } catch {
+            try? await self.group.shutdownGracefully()
+            throw error
         }
+        try await self.group.shutdownGracefully()
     }
 
 }

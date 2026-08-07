@@ -9,7 +9,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
-import Configuration
 import Logging
 import NIOCore
 import NIOEmbedded
@@ -20,39 +19,45 @@ import Testing
 
 struct NTPServerHandlerTests {
 
-    @Test("NTP server handles a simple request")
-    func handlerProcessesRequest() throws {
-        let configProvider = MutableInMemoryProvider(initialValues: [
-            "host": "[::]",
-            "port": 123,
-            "stratum": 1,
-            "supported_version": 5,
-            "supported_timescale": "UTC",
-        ])
-        let config = ConfigReader(provider: configProvider)
-        let serverConfig = try NTPServerConfiguration(config: config)
+    var logger = Logger(label: "NTPServerHandlerTests")
+    let channel = EmbeddedChannel()
+    let socket: SocketAddress
 
-        let channel = EmbeddedChannel()
+    init() throws {
+        self.logger.logLevel = .critical
+        try self.channel.pipeline.addHandler(NTPServerHandler(logger: self.logger)).wait()
 
-        var logger = Logger(label: "NTPServerHandlerTests")
-        logger.logLevel = .critical
-        let handler = NTPServerHandler(config: serverConfig, logger: logger)
+        // I've been assured that under the hood this doesn't actully touch the filesystem,
+        // and that it justs constructs an in-memory `sockaddr_un`.
+        self.socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
+    }
 
-        try channel.pipeline.addHandler(handler).wait()
+    @Test("Handler decodes valid request")
+    func decodesValidRequest() throws {
         var buffer = channel.allocator.buffer(capacity: 1024)
-
         try NTPEncoder.writePacket(NTPv5Packet.default, to: &buffer)
-        let socket = try SocketAddress(unixDomainSocketPath: "/tmp/ignored")
-        let envelope = AddressedEnvelope(remoteAddress: socket, data: buffer)
-        try channel.writeInbound(envelope)
+        try channel.writeInbound(AddressedEnvelope(remoteAddress: self.socket, data: buffer))
 
-        let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
-        let parsedOutput = try NTPParser.parseV5(output!.data)
-        #expect(parsedOutput.receiveTimestamp != .zero)
-        #expect(parsedOutput.transmitTimestamp != .zero)
-        #expect(parsedOutput.mode == .response)
-
+        let decoded = try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self)
+        #expect(decoded?.data.mode == .request)
         _ = try? channel.finish()
+    }
+
+    @Test("Malformed inbound data is dropped")
+    func malformedRequest() throws {
+        var buffer = channel.allocator.buffer(capacity: 4)
+        buffer.writeBytes([0xff, 0xff, 0xff, 0xff])
+        try channel.writeInbound(AddressedEnvelope(remoteAddress: self.socket, data: buffer))
+        #expect(try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self) == nil)
+        _ = try? channel.finish()
+    }
+
+    @Test("Outbound packets are correctly encoded")
+    func encodeResponse() throws {
+        try channel.writeOutbound(AddressedEnvelope(remoteAddress: self.socket, data: NTPv5Packet.default))
+        let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
+        let parsed = try NTPParser.parseV5(output!.data)
+        #expect(parsed.mode == .request)
     }
 
 }
