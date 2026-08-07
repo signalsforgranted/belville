@@ -86,8 +86,8 @@ public struct NTPv4Packet: Sendable, Equatable {
         stratum: UInt8,
         poll: Int8,
         precision: Int8,
-        rootDelay: UInt32,  // TODO: time32 support
-        rootDispersion: UInt32,
+        rootDelay: ShortTime,
+        rootDispersion: ShortTime,
         referenceId: UInt32,  // TODO: Use the `ReferenceID` type, but also support IPv4 and 0 values
         referenceTimestamp: Timestamp64,
         originTimestamp: Timestamp64,
@@ -117,8 +117,8 @@ public struct NTPv4Packet: Sendable, Equatable {
     public var stratum: UInt8
     public var poll: Int8
     public var precision: Int8
-    public var rootDelay: UInt32
-    public var rootDispersion: UInt32
+    public var rootDelay: ShortTime
+    public var rootDispersion: ShortTime
     public var referenceId: UInt32
     public var referenceTimestamp: Timestamp64
     public var originTimestamp: Timestamp64
@@ -135,8 +135,8 @@ extension NTPv4Packet: NTPPacket {
         stratum: 15,
         poll: 0,
         precision: 0,
-        rootDelay: 0,
-        rootDispersion: 0,
+        rootDelay: ShortTime(.zero),
+        rootDispersion: ShortTime(.zero),
         referenceId: 0,
         referenceTimestamp: Timestamp64(0),
         originTimestamp: Timestamp64(0),
