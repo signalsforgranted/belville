@@ -17,6 +17,9 @@
 #include <sys/timex.h>
 
 #if defined(__APPLE__)
+static inline int adjtimex(struct timex *buf) {
+    return ntp_adjtime(buf);
+}
 #define adjtimex ntp_adjtime
 #define ADJ_FREQUENCY MOD_FREQUENCY
 #define ADJ_STATUS MOD_STATUS
