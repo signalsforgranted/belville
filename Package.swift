@@ -26,6 +26,7 @@ let package = Package(
         .library(name: "NTPServer", targets: ["NTPServer"]),
         .library(name: "NTS", targets: ["NTS"]),
         .library(name: "NTSClient", targets: ["NTSClient"]),
+        .library(name: "NTSCrypto", targets: ["NTSCrypto"]),
         .library(name: "NTSServer", targets: ["NTSServer"]),
         .library(name: "Sync", targets: ["Sync"]),
         .executable(name: "arnold", targets: ["arnold"]),
@@ -37,11 +38,12 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-system", from: "1.6.0"),
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
         .package(url: "https://github.com/apple/swift-nio-ssl", from: "2.37.0"),
-        .package(url: "https://github.com/swift-server/swift-service-lifecycle.git", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-crypto.git", "1.0.0"..<"5.0.0"),
+        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
         .package(url: "https://github.com/apple/swift-configuration", from: "1.2.0", traits: [.defaults, "YAML"]),
         .package(url: "https://github.com/apple/swift-log", from: "1.14.0"),
-        .package(url: "https://github.com/apple/swift-metrics.git", "1.0.0"..<"3.0.0"),
+        .package(url: "https://github.com/apple/swift-metrics", "1.0.0"..<"3.0.0"),
 
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0"),
@@ -97,6 +99,14 @@ let package = Package(
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
+            ]
+        ),
+        .target(
+            name: "NTSCrypto",
+            dependencies: [
+                .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "CryptoExtras", package: "swift-crypto"),
+
             ]
         ),
         .target(
@@ -173,6 +183,10 @@ let package = Package(
         .testTarget(
             name: "NTSTests",
             dependencies: ["NTS"]
+        ),
+        .testTarget(
+            name: "NTSCryptoTests",
+            dependencies: ["NTSCrypto"]
         ),
         .testTarget(
             name: "NTSServerTests",
