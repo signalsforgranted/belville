@@ -12,9 +12,11 @@
 import Logging
 import NIOCore
 import NIOPosix
+import NIOSSL
 import NTS
 import ServiceLifecycle
 
+/// An Network Time Security Key Establishment (NTS-KE) server.
 public struct NTSServer: Service {
     public let config: NTSServerConfiguration
     private let logger: Logger
@@ -34,26 +36,42 @@ extension NTSServer {
     public func run() async throws {
         let config = self.config
         let logger = self.logger
+        let sslContext = try NIOSSLContext(configuration: config.tlsConfig)
 
-        logger.info("Starting NTS server on \(self.config.host):\(self.config.port)")
-        let bootstrap = ServerBootstrap(group: self.group)
-            .serverChannelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_REUSEADDR), value: 1)
-            .childChannelInitializer { channel in
-                channel.pipeline.addHandler(NTSServerHandler(config: config, logger: logger))
+        logger.info("Starting NTS-KE server on \(self.config.host):\(self.config.port)")
+        let server = try await ServerBootstrap(group: self.group)
+            .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
+            .bind(host: config.host, port: config.port) { channel in
+                channel.eventLoop.makeCompletedFuture {
+                    try channel.pipeline.syncOperations.addHandler(NIOSSLServerHandler(context: sslContext))
+                    try channel.pipeline.syncOperations.addHandler(NTSServerHandler(logger: logger))
+                    return try NIOAsyncChannel<[NTSRecord], [NTSRecord]>(wrappingChannelSynchronously: channel)
+                }
             }
-        let channel = try await bootstrap.bind(host: config.host, port: config.port).get()
-        try await channel.closeFuture.get()
-    }
 
-    /// Stop the service
-    ///
-    /// - Note: This is currently synchronous as it appears asynchronous handling is only available
-    ///         on macOS.
-    public func stop() {
         do {
-            try self.group.syncShutdownGracefully()
-        } catch let e {
-            self.logger.error("Error attempting to shutdown - \(e)")
+            try await withThrowingDiscardingTaskGroup { group in
+                try await server.executeThenClose { inbound in
+                    for try await connection in inbound.cancelOnGracefulShutdown() {
+                        group.addTask {
+                            do {
+                                try await connection.executeThenClose { connectionInbound, connectionOutbound in
+                                    for try await _ in connectionInbound.cancelOnGracefulShutdown() {
+                                        // TODO: Add negotiation logic here
+                                        try await connectionOutbound.write([.endOfMessage])
+                                    }
+                                }
+                            } catch {
+                                logger.warning("NTS-KE connection failed - \(error)")
+                            }
+                        }
+                    }
+                }
+            }
+        } catch {
+            try? await self.group.shutdownGracefully()
+            throw error
         }
+        try await self.group.shutdownGracefully()
     }
 }

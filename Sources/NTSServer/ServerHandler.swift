@@ -15,52 +15,47 @@ import NIOPosix
 import NTS
 
 /// NTS Server Handler
-internal final class NTSServerHandler: ChannelInboundHandler, Sendable {
-    typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias InboundOut = AddressedEnvelope<[NTSRecord]>
-    typealias OutboundIn = AddressedEnvelope<[NTSRecord]>
-    typealias OutboundOut = AddressedEnvelope<ByteBuffer>
+internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
+    typealias InboundIn = ByteBuffer
+    typealias InboundOut = [NTSRecord]
+    typealias OutboundIn = [NTSRecord]
+    typealias OutboundOut = ByteBuffer
 
-    private let config: NTSServerConfiguration
-    private let processor: NTSServerProcessor
     private let logger: Logger
 
-    internal init(config: NTSServerConfiguration, logger: Logger) {
-        self.config = config
-        self.processor = NTSServerProcessor(config: config)
+    internal init(logger: Logger) {
         self.logger = logger
     }
 
+    func channelActive(context: ChannelHandlerContext) {
+        self.logger.info("NTS-KE connection from \(context.remoteAddress?.description ?? "unknown")")
+        context.fireChannelActive()
+    }
+
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-        let request = unwrapInboundIn(data)
-        self.logger.trace("Received request from \(request.remoteAddress)")
-        let parsedRequest: [NTSRecord]
+        let buffer = unwrapInboundIn(data)
         do {
-            parsedRequest = try NTSParser.parse(request.data)
-        } catch let error {
-            // TODO: Add metrics when this happens
-            self.logger.warning("Unable to parse incoming request! - \(error)")
-            return
-        }
-        let response = self.processor.handleRequest(parsedRequest)
-
-        var responseBuffer = context.channel.allocator.buffer(capacity: 1024)
-        do {
-            try NTSEncoder.writePacket(response, to: &responseBuffer)
+            let records = try NTSParser.parse(buffer)
+            context.fireChannelRead(wrapInboundOut(records))
         } catch {
-            self.logger.warning("Unable to write NTS packet to buffer")
+            self.logger.warning("Unable to parse incoming NTS-KE request - \(error)")
+        }
+    }
+
+    func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
+        let records = unwrapOutboundIn(data)
+        var buffer = context.channel.allocator.buffer(capacity: 1024)
+        do {
+            try NTSEncoder.writePacket(records, to: &buffer)
+        } catch {
+            self.logger.warning("Unable to encode NTS-KE response - \(error)")
             return
         }
-
-        self.logger.trace("Sending response to \(request.remoteAddress)")
-        context.writeAndFlush(
-            wrapOutboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: responseBuffer)),
-            promise: nil
-        )
+        context.writeAndFlush(wrapOutboundOut(buffer), promise: promise)
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: any Error) {
-        // TODO: Log
+        self.logger.warning("Error caught in NTS-KE handling - \(error)")
         context.close(promise: nil)
     }
 }

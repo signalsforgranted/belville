@@ -11,6 +11,7 @@
 
 import Configuration
 import NIOSSL
+import NTS
 
 public struct NTSServerConfiguration: Sendable {
 
@@ -27,16 +28,26 @@ public struct NTSServerConfiguration: Sendable {
     private let alpn: String
 
     /// TLS Configuration comprising of the certification chain and private key
-    private let tlsConfig: TLSConfiguration
+    let tlsConfig: TLSConfiguration
 
     /// Maximum threads to allocate
     public let maxThreads: Int = 1
+
+    /// Next Protocols the server supports
+    public let supportedProtocols: [NTSNPN]
+
+    /// AEAD algorithms this server supports
+    public let supportedAlgorithms: [AEADNegotiationAlgorithm]
 
     /// - Throws: If the TLS certificate configuration is not set or invalids
     public init(config: ConfigReader) throws {
         self.host = config.string(forKey: "host", default: "[::]")
         self.port = config.int(forKey: "port", default: 4460)
         self.alpn = config.string(forKey: "alpn", default: "ntske/1")
+
+        // TODO: Make these configurable from ConfigReader()
+        self.supportedProtocols = [.NTPv5Draft]
+        self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
 
         let certChain = try config.requiredString(forKey: "cert_file")
         let priKey = try config.requiredString(forKey: "key_file")
@@ -61,6 +72,8 @@ public struct NTSServerConfiguration: Sendable {
         self.port = config.int(forKey: "port", default: 4460)
         self.alpn = config.string(forKey: "alpn", default: "ntske/1")
         self.tlsConfig = tlsConfig
+        self.supportedProtocols = [.NTPv5Draft]
+        self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
     }
 
 }
