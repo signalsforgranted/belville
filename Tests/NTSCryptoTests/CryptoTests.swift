@@ -44,6 +44,20 @@ struct NTSCryptoTests {
         #expect(S2V.pad(data) == expected)
     }
 
+    @Test("Invalid key size throws exception")
+    func invalidKeySize() {
+        let wonkyKey = SymmetricKey(data: [0xff])
+        let plaintext: [UInt8] = [0x62, 0x65, 0x6c, 0x6c, 0x76, 0x69, 0x6c, 0x6c, 0x65]
+        let ad: [UInt8] = [0x67, 0x72, 0x65, 0x65, 0x6e, 0x77, 0x69, 0x63, 0x68]
+        #expect(throws: SIVErrors.InvalidKeySize.self) {
+            _ = try AESSIVCMAC256.seal(key: wonkyKey, plaintext: plaintext, associatedData: [ad])
+        }
+
+        #expect(throws: SIVErrors.InvalidKeySize.self) {
+            _ = try AESSIVCMAC256.open(key: wonkyKey, tag: ad, ciphertext: plaintext)
+        }
+    }
+
     @Test("S2V computation matches RFC 5297 Appendix A.1")
     func s2vComputeMatches() throws {
         let key = SymmetricKey(data: hex("fffefdfc fbfaf9f8 f7f6f5f4 f3f2f1f0 f0f1f2f3 f4f5f6f7 f8f9fafb fcfdfeff"))
@@ -65,11 +79,10 @@ struct NTSCryptoTests {
         #expect(throws: SIVErrors.AuthenticationFailure.self) {
             try AESSIVCMAC256.open(key: key, tag: tamperedTag, ciphertext: ciphertext, associatedData: [])
         }
-
     }
 
     @Test("Open recovers original plaintext from seal")
-    func SivRoundTrip() throws {
+    func sivRoundTrip() throws {
         let key = SymmetricKey(size: .bits256)
         let plaintext: [UInt8] = [0x62, 0x65, 0x6c, 0x6c, 0x76, 0x69, 0x6c, 0x6c, 0x65]
         let ad: [UInt8] = [0x67, 0x72, 0x65, 0x65, 0x6e, 0x77, 0x69, 0x63, 0x68]
