@@ -74,10 +74,10 @@ public struct NTSParser {
                 throw NTSParseErrors.InvalidPayloadSize()
             }
             for _ in 1...(length / 2) {
-                if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                    guard let proto = NTSNPN(rawValue: npn) else {
-                        return .ntsNPN(crit, protocols)
-                    }
+                guard let npn = buffer.readInteger(endianness: .big, as: UInt16.self) else {
+                    throw NTSParseErrors.InvalidPayloadSize()
+                }
+                if let proto = NTSNPN(rawValue: npn) {
                     protocols.append(proto)
                 }
             }
@@ -95,19 +95,20 @@ public struct NTSParser {
             }
 
         case 3:  // Warning
-            if length != 2 {
+            guard length == 2, let warning = buffer.readInteger(endianness: .big, as: UInt16.self) else {
                 throw NTSParseErrors.InvalidWarning()
             }
+            return .ntsWarning(crit, warning)
         case 4:  // AEAD Negotiation
             var algorithms: [AEADNegotiationAlgorithm] = []
             if length < 2 {
                 throw NTSParseErrors.InvalidPayloadSize()
             }
             for _ in 1...(length / 2) {
-                if let npn = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                    guard let algorithm = AEADNegotiationAlgorithm(rawValue: npn) else {
-                        return .aeadAlgorithmNegotiation(crit, algorithms)
-                    }
+                guard let aead = buffer.readInteger(endianness: .big, as: UInt16.self) else {
+                    throw NTSParseErrors.InvalidPayloadSize()
+                }
+                if let algorithm = AEADNegotiationAlgorithm(rawValue: aead) {
                     algorithms.append(algorithm)
                 }
             }
