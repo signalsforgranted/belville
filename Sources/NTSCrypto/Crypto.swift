@@ -202,6 +202,7 @@ enum S2V {
         return result
     }
 
+    /// Pad a byte array to set length to 16 bytes total.
     static func pad(_ x: [UInt8]) -> [UInt8] {
         var result = x
         result.append(0x80)
