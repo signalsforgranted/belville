@@ -29,7 +29,7 @@ struct SourceTests {
             state: KalmanState(
                 state: Vector<2>([center, 0.0]),
                 uncertainty: Matrix<2, 2>([[sqr(uncertainty), 0], [0, 10e-12]]),
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: delay,
@@ -37,7 +37,7 @@ struct SourceTests {
             sourceUncertainty: NTPDuration(seconds: 0.01),
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
     }
 

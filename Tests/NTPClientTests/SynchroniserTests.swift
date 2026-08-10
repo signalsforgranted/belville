@@ -52,7 +52,7 @@ struct SynchroniserTests {
 
     init() async throws {
         self.logger.logLevel = .critical
-        let systemClock = QueryOnlyClockTests.TestClock(currentTime: Timestamp64(0))
+        let systemClock = QueryOnlyClockTests.TestClock(currentTime: .zero)
         let controller = try KalmanClockController(
             clock: systemClock,
             synchronisationConfig: .default,

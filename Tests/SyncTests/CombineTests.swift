@@ -26,7 +26,7 @@ struct CombineTests {
             state: KalmanState(
                 state: state,
                 uncertainty: uncertainty,
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: 0,
@@ -34,7 +34,7 @@ struct CombineTests {
             sourceUncertainty: NTPDuration(seconds: sourceUncertainty),
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
     }
 
@@ -44,7 +44,7 @@ struct CombineTests {
             state: KalmanState(
                 state: Vector<2>([0, 0]),
                 uncertainty: Matrix<2, 2>([[1e-6, 0], [0, 1e-12]]),
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: 0,
@@ -52,7 +52,7 @@ struct CombineTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: leap,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
     }
 

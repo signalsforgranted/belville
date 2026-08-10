@@ -166,7 +166,7 @@ public typealias TimeInterval = Double
 /// Represents a sample of time and various values related to it
 public struct TimeSnapshot: Sendable {
     public var rootDelay: NTPDuration = .zero
-    public var rootVarianceBaseTime: Timestamp64 = Timestamp64(0)
+    public var rootVarianceBaseTime: Timestamp64 = .zero
     public var rootVarianceBase: Double = 0
     public var rootVarianceLinear: Double = 0
     public var rootVarianceQuadratic: Double = 0

@@ -578,7 +578,7 @@ extension KalmanSourceController: InternalSourceController {
                 delay: .max,
                 remoteDelay: .max,
                 remoteUncertainty: .max,
-                lastUpdate: Timestamp64(0)
+                lastUpdate: .zero
             )
     }
 }

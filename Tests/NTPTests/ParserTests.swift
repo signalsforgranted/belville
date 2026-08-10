@@ -52,7 +52,7 @@ struct NTPParserTests {
         #expect(packet.version == 5)
         #expect(packet.mode == .request)
         #expect(!packet.flags.contains(.synchronized))
-        #expect(packet.receiveTimestamp == Timestamp64(0))
+        #expect(packet.receiveTimestamp == .zero)
         #expect(packet.extensions![0] == .serverInformation(NTPv5ServerInformation(rawValue: 0)))
         let draftVersion = "draft-ietf-ntp-ntpv5-07"
         #expect(packet.extensions![4] == .draftIdentification(draftVersion))

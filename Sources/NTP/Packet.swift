@@ -138,10 +138,10 @@ extension NTPv4Packet: NTPPacket {
         rootDelay: ShortTime(.zero),
         rootDispersion: ShortTime(.zero),
         referenceId: 0,
-        referenceTimestamp: Timestamp64(0),
-        originTimestamp: Timestamp64(0),
-        receiveTimestamp: Timestamp64(0),
-        transmitTimestamp: Timestamp64(0),
+        referenceTimestamp: Timestamp64(.zero),
+        originTimestamp: Timestamp64(.zero),
+        receiveTimestamp: Timestamp64(.zero),
+        transmitTimestamp: Timestamp64(.zero),
         extensions: []
     )
 }
@@ -300,8 +300,8 @@ extension NTPv5Packet {
         flags: NTPv5Flags([]),
         serverCookie: 0,
         clientCookie: 0,
-        receiveTimestamp: Timestamp64(0),
-        transmitTimestamp: Timestamp64(0),
+        receiveTimestamp: Timestamp64(.zero),
+        transmitTimestamp: Timestamp64(.zero),
         extensions: []
     )
 }

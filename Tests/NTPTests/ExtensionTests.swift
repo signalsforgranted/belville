@@ -33,8 +33,8 @@ struct NTPExtensionTests {
             flags: NTPv5Flags([]),
             serverCookie: 0,
             clientCookie: 0,
-            receiveTimestamp: Timestamp64(0),
-            transmitTimestamp: Timestamp64(0),
+            receiveTimestamp: .zero,
+            transmitTimestamp: .zero,
             extensions: extensions
         )
     }

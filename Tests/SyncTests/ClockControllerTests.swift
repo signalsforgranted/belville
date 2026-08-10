@@ -52,7 +52,7 @@ struct KalmanClockControllerTests {
         let KalmanConfig = KalmanConfig()
         let sourceConfig = SourceConfig()
 
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -109,7 +109,7 @@ struct KalmanClockControllerTests {
         var KalmanConfig = KalmanConfig()
         KalmanConfig.stepThreshold = 1800.0
 
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -132,7 +132,7 @@ struct KalmanClockControllerTests {
         SynchronisationConfig.accumulatedStepPanicThreshold = NTPDuration(seconds: 1800.0)
 
         let KalmanConfig = KalmanConfig()
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -152,7 +152,7 @@ struct KalmanClockControllerTests {
     func jumpsUpdateState() async throws {
         let SynchronisationConfig = SynchronisationConfig()
         let KalmanConfig = KalmanConfig()
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -165,7 +165,7 @@ struct KalmanClockControllerTests {
             state: KalmanState(
                 state: Vector<2>([0, 0]),
                 uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: 0,
@@ -173,14 +173,14 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
         let snapshot1 = SourceSnapshot(
             index: ClockId(1),
             state: KalmanState(
                 state: Vector<2>([0, 0]),
                 uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: 0,
@@ -188,7 +188,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
         await algo.setSourceForTest(ClockId(1), snapshot: snapshot1, usable: true)
@@ -198,14 +198,14 @@ struct KalmanClockControllerTests {
         let sources = await algo.sources
         #expect(sources[ClockId(0)]?.snapshot?.state.offset == -100.0)
         #expect(sources[ClockId(1)]?.snapshot?.state.offset == -1.0)
-        #expect(sources[ClockId(0)]?.snapshot?.state.time == Timestamp64(0) + NTPDuration(seconds: 100.0))
+        #expect(sources[ClockId(0)]?.snapshot?.state.time == Timestamp64(.zero) + NTPDuration(seconds: 100.0))
     }
 
     @Test("a frequency steer updates all sources' state")
     func freqsteerUpdateState() async throws {
         let SynchronisationConfig = SynchronisationConfig()
         let KalmanConfig = KalmanConfig()
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -218,7 +218,7 @@ struct KalmanClockControllerTests {
             state: KalmanState(
                 state: Vector<2>([0, 0]),
                 uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: Timestamp64(0)
+                time: .zero
             ),
             wander: 0,
             delay: 0,
@@ -226,7 +226,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
-            lastUpdate: Timestamp64(0)
+            lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
 
@@ -247,7 +247,7 @@ struct KalmanClockControllerTests {
 
         let KalmanConfig = KalmanConfig()
         let sourceConfig = SourceConfig()
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let algo = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: SynchronisationConfig,
@@ -281,7 +281,7 @@ struct KalmanClockControllerTests {
     func zeroOffsetSlew() async throws {
         let synchronisationConfig = SynchronisationConfig()
         let kalmanConfig = KalmanConfig()
-        let testClock = TestClock(currentTime: Timestamp64(0))
+        let testClock = TestClock(currentTime: .zero)
         let controller = try KalmanClockController(
             clock: testClock,
             synchronisationConfig: synchronisationConfig,

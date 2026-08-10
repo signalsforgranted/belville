@@ -44,7 +44,7 @@ struct KalmanSourceTests {
         noiseEstimator: N,
         delay: N.MeasurementDelay
     ) {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
 
         var source1 = SourceState.stable(
             SourceFilter(
@@ -171,7 +171,7 @@ struct KalmanSourceTests {
 
     @Test("offset steering wraps around the source's period")
     func offsetSteeringPeriodic() {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceState.stable(
             SourceFilter(
                 state: KalmanState(
@@ -206,7 +206,7 @@ struct KalmanSourceTests {
 
     @Test("a periodic measurement is folded to the nearest wraparound before absorption")
     func periodicMeasurement() {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         let noiseBuffer = averagingBuffer([0, 0, 0, 0, 1e-6, 1e-6, 1e-6, 1e-6])
 
         var source = SourceState.stable(
@@ -243,7 +243,7 @@ struct KalmanSourceTests {
 
     @Test("periodic measurements fold correctly during initial-phase averaging")
     func periodicMeasurementInit() {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceState.starting(
             with: averagingBuffer([0, 0, 0, 0, 0.875e-6, 0.875e-6, 0.875e-6, 0.875e-6])
         )
@@ -281,7 +281,7 @@ struct KalmanSourceTests {
     func freqSteering() {
         let noiseEstimator = averagingBuffer([0, 0, 0, 0, 0.875e-6, 0.875e-6, 0.875e-6, 0.875e-6])
         let delay = NTPDuration(seconds: 0.0)
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
 
         var filter = SourceFilter(
             state: KalmanState(
@@ -368,7 +368,7 @@ struct KalmanSourceTests {
         noiseEstimator: N,
         delay: N.MeasurementDelay
     ) {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceState.starting(with: noiseEstimator)
         #expect(source.snapshot(index: ClockId(0), config: KalmanConfig(), period: nil) == nil)
 
@@ -422,7 +422,7 @@ struct KalmanSourceTests {
 
     @Test("offset steering during initial-phase averaging shifts pending samples")
     func steerDuringInit() {
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceState.starting(with: AveragingBuffer())
         #expect(source.snapshot(index: ClockId(0), config: KalmanConfig(), period: nil) == nil)
 
@@ -482,7 +482,7 @@ struct KalmanSourceTests {
         var KalmanConfig = KalmanConfig()
         KalmanConfig.pollIntervalHysteresis = 2
 
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceFilter(
             state: KalmanState(
                 state: Vector<2>([0, 0]),
@@ -649,7 +649,7 @@ struct KalmanSourceTests {
         let midProbability =
             (KalmanConfig.precisionHighProbability + KalmanConfig.precisionLowProbability) / 2.0
 
-        let base = Timestamp64(0)
+        let base: Timestamp64 = .zero
         var source = SourceFilter(
             state: KalmanState(
                 state: Vector<2>([0, 0]),
