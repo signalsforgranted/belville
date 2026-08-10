@@ -15,6 +15,7 @@ import Logging
 import NTP
 import NTPClient
 import NTPServer
+import NTSServer
 import ServiceLifecycle
 import Sync
 import SystemPackage
@@ -82,6 +83,7 @@ struct Belville {
         var services: [any Service] = []
         var upstreamSource: (any UpstreamSyncSource)?
 
+        // NTP Server
         if let clientConfig = try? NTPClientConfiguration(config: configReader) {
             do {
                 let ntpClient = try NTPClient(logger: logger, config: clientConfig)
@@ -96,9 +98,22 @@ struct Belville {
         } else {
             logger.warning("No upstream configuration found, local clock will not be synchronised!")
         }
-
         let ntpServer = NTPServer(config: config, logger: logger, upstreamSource: upstreamSource)
         services.append(ntpServer)
+
+        // NTS Server
+        if configReader.string(forKey: "ntske.cert_file") != nil {
+            do {
+                let ntsServerConfig = try NTSServerConfiguration(config: configReader)
+                services.append(NTSServer(config: ntsServerConfig, logger: logger))
+            } catch {
+                logger.critical("Invalid NTS-KE configuration - \(error)")
+                exit(1)
+            }
+        } else {
+            logger.warning("No NTS-KE configuration found, NTS-KE server will not start!")
+        }
+
         let serviceGroup = ServiceGroup(
             services: services,
             gracefulShutdownSignals: [.sigterm],

@@ -22,6 +22,10 @@ import Testing
 //
 // * Sometimes this doesn't always happen in edge cases.
 struct NTSEncoderTests {
+
+    // Encoded end of message, useful for testing encoding of other records
+    let rawEndOfMessage: [UInt8] = [0x80, 0x00, 0x00, 0x00]
+
     @Test("NTS payload parses successfully")
     func testNTSParse() throws {
         let request: [NTSRecord] = [
@@ -54,9 +58,32 @@ struct NTSEncoderTests {
         ]
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTSEncoder.writePacket(request, to: &buffer)
-        #expect(buffer.readableBytes > 31)
         let got: [NTSRecord] = try NTSParser.parse(buffer)
 
         #expect(got == expected)
+    }
+
+    @Test("End of Message encodes correctly")
+    func testEndOfMessageEncoding() throws {
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket([.endOfMessage], to: &buffer)
+        #expect(buffer.readableBytes == 4)
+        #expect(Array(buffer.readableBytesView) == [0x80, 0x00, 0x00, 0x00])
+    }
+
+    @Test("Error record encodes correctly")
+    func testErrorRecordEncoding() throws {
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket([.ntsError(true, .badRequest), .endOfMessage], to: &buffer)
+        #expect(buffer.readableBytes == 10)
+        #expect(Array(buffer.readableBytesView) == [0x80, 0x02, 0x00, 0x02, 0x00, 0x01] + rawEndOfMessage)
+    }
+
+    @Test("Warning record encodes correctly")
+    func testWarningRecordEncoding() throws {
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket([.ntsWarning(true, 42), .endOfMessage], to: &buffer)
+        #expect(buffer.readableBytes == 10)
+        #expect(Array(buffer.readableBytesView) == [0x80, 0x03, 0x00, 0x02, 0x00, 0x2A] + rawEndOfMessage)
     }
 }

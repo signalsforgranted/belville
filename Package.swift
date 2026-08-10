@@ -143,6 +143,7 @@ let package = Package(
             dependencies: [
                 .target(name: "NTPClient"),
                 .target(name: "NTPServer"),
+                .target(name: "NTSServer"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Configuration", package: "swift-configuration"),

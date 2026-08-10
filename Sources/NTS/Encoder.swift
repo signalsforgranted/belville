@@ -40,7 +40,7 @@ public struct NTSEncoder {
                 // Per RFC, End of Message is always critical.
                 payloadBuffer.writeMultipleIntegers(
                     combine_crit(true, UInt16(0)),
-                    1,
+                    UInt16(0),
                     endianness: .big
                 )
                 // If you provide an array out of order with an end of message too soon,
@@ -60,7 +60,7 @@ public struct NTSEncoder {
             case .ntsError(let crit, let err):
                 payloadBuffer.writeMultipleIntegers(
                     combine_crit(crit, UInt16(2)),
-                    2,
+                    UInt16(2),
                     err.rawValue,
                     endianness: .big
                 )
@@ -68,7 +68,7 @@ public struct NTSEncoder {
             case .ntsWarning(let crit, let warn):
                 payloadBuffer.writeMultipleIntegers(
                     combine_crit(crit, UInt16(3)),
-                    2,
+                    UInt16(2),
                     warn,
                     endianness: .big
                 )
@@ -129,7 +129,7 @@ public struct NTSEncoder {
             // Write the End of Message out
             payloadBuffer.writeMultipleIntegers(
                 combine_crit(true, UInt16(0)),
-                1,
+                UInt16(0),
                 endianness: .big
             )
         }
