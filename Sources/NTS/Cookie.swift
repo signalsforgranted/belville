@@ -13,6 +13,8 @@ import Crypto
 import NIOCore
 import NTSCrypto
 
+// TODO: Documentation!
+
 /// Represents the symmetric key and identifier
 public struct NTSCookieKey: Sendable {
     public let identifier: UInt8
@@ -82,6 +84,7 @@ public enum NTSCookieErrors: Sendable {
     public struct UnknownKeyIdentifier: NTSCookieError {}
 }
 
+/// NTS Cookie
 public enum NTSCookie {
     public static func seal(key: NTSCookieKey, plaintext: NTSCookiePlaintext) throws -> [UInt8] {
         let nonce = SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) }
