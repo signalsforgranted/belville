@@ -20,8 +20,8 @@ struct NTSServerProcessorTests {
 
     init() {
         let provider = MutableInMemoryProvider(initialValues: [
-            "host": "localhost",
-            "port": 4460,
+            "ntske.host": "localhost",
+            "ntske.port": 4460,
         ])
         let configReader = ConfigReader(provider: provider)
         self.processor = NTSServerProcessor(

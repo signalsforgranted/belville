@@ -41,16 +41,16 @@ public struct NTSServerConfiguration: Sendable {
 
     /// - Throws: If the TLS certificate configuration is not set or invalids
     public init(config: ConfigReader) throws {
-        self.host = config.string(forKey: "host", default: "[::]")
-        self.port = config.int(forKey: "port", default: 4460)
-        self.alpn = config.string(forKey: "alpn", default: "ntske/1")
+        self.host = config.string(forKey: "ntske.host", default: "[::]")
+        self.port = config.int(forKey: "ntske.port", default: 4460)
+        self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
 
         // TODO: Make these configurable from ConfigReader()
         self.supportedProtocols = [.NTPv5Draft]
         self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
 
-        let certChain = try config.requiredString(forKey: "cert_file")
-        let priKey = try config.requiredString(forKey: "key_file")
+        let certChain = try config.requiredString(forKey: "ntske.cert_file")
+        let priKey = try config.requiredString(forKey: "ntske.key_file")
 
         var tlsConfig = TLSConfiguration.makeServerConfiguration(
             certificateChain: try NIOSSLCertificate.fromPEMFile(certChain).map { .certificate($0) },
@@ -68,9 +68,9 @@ public struct NTSServerConfiguration: Sendable {
     ///
     /// This is useful for testing and non-standard setups.
     public init(config: ConfigReader, tlsConfig: TLSConfiguration) {
-        self.host = config.string(forKey: "host", default: "[::]")
-        self.port = config.int(forKey: "port", default: 4460)
-        self.alpn = config.string(forKey: "alpn", default: "ntske/1")
+        self.host = config.string(forKey: "ntske.host", default: "[::]")
+        self.port = config.int(forKey: "ntske.port", default: 4460)
+        self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
         self.tlsConfig = tlsConfig
         self.supportedProtocols = [.NTPv5Draft]
         self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
