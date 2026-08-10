@@ -1,5 +1,17 @@
-import NTSCrypto
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
 import Crypto
+import NIOCore
+import NTSCrypto
 
 /// Represents the symmetric key and identifier
 public struct NTSCookieKey: Sendable {
@@ -40,10 +52,10 @@ extension NTSCookiePlaintext {
         }
         let keyLength: Int
         switch algorithm {
-            case .AEAD_AES_SIV_CMAC_256:
+        case .AEAD_AES_SIV_CMAC_256:
             keyLength = 32
-            default:
-                throw NTSCookieErrors.UnsupportedAlgorithm()
+        default:
+            throw NTSCookieErrors.UnsupportedAlgorithm()
         }
         guard encoded.count == 2 + keyLength * 2 else {
             throw NTSCookieErrors.InvalidPlaintext()
@@ -55,26 +67,50 @@ extension NTSCookiePlaintext {
 }
 
 public protocol NTSCookieError: Error {}
+
 public enum NTSCookieErrors: Sendable {
     /// Plaintext data is incorrect
     public struct InvalidPlaintext: NTSCookieError {}
 
     /// Algorithm selected is not presently supported
     public struct UnsupportedAlgorithm: NTSCookieError {}
+
+    /// Cookie provided is malformed
+    public struct MalformedCookie: NTSCookieError {}
+
+    /// Key Identifier does not match
+    public struct UnknownKeyIdentifier: NTSCookieError {}
 }
 
 public enum NTSCookie {
     public static func seal(key: NTSCookieKey, plaintext: NTSCookiePlaintext) throws -> [UInt8] {
-        let nonce = Array(SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) })
+        let nonce = SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) }
         let (tag, ciphertext) = try AESSIVCMAC256.seal(
             key: key.key,
             plaintext: plaintext.encoded,
             associatedData: [nonce]
-            )
-            return [key.identifier] + nonce + tag + ciphertext
+        )
+        return [key.identifier] + nonce + tag + ciphertext
     }
 
     public static func open(key: NTSCookieKey, cookie: [UInt8]) throws -> NTSCookiePlaintext {
-        let plaintext = AESSIVCMAC256.open(key: key.key, tag: tag, ciphertext: ciphertext)
+        let nonceLength = 16
+        let tagLength = 16
+
+        var buffer = ByteBuffer(bytes: cookie)
+        guard let identifier: UInt8 = buffer.readInteger(),
+            let nonce = buffer.readBytes(length: nonceLength),
+            let tag = buffer.readBytes(length: tagLength)
+        else {
+            throw NTSCookieErrors.MalformedCookie()
+        }
+
+        guard identifier == key.identifier else {
+            throw NTSCookieErrors.UnknownKeyIdentifier()
+        }
+        let ciphertext = buffer.readBytes(length: buffer.readableBytes) ?? []
+
+        let plaintext = try AESSIVCMAC256.open(key: key.key, tag: tag, ciphertext: ciphertext, associatedData: [nonce])
+        return try NTSCookiePlaintext(encoded: plaintext)
     }
 }
