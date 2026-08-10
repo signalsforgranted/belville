@@ -11,7 +11,10 @@
 
 import NTS
 
+/// Process an incoming NTS-KE request
 ///
+/// Like other processors in this project, no network interaction happens here, only
+/// the required protocol logic.
 public struct NTSServerProcessor: Sendable {
     let config: NTSServerConfiguration
 
