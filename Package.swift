@@ -89,7 +89,8 @@ let package = Package(
         .target(
             name: "NTS",
             dependencies: [
-                .product(name: "NIOCore", package: "swift-nio")
+                .target(name: "NTSCrypto"),
+                .product(name: "NIOCore", package: "swift-nio"),
             ]
         ),
         .target(
