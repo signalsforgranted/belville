@@ -10,6 +10,7 @@
 //============================================================================//
 
 import Configuration
+import Crypto
 import NIOSSL
 import NTS
 
@@ -29,6 +30,9 @@ public struct NTSServerConfiguration: Sendable {
 
     /// TLS Configuration comprising of the certification chain and private key
     let tlsConfig: TLSConfiguration
+
+    /// The NTS cookie
+    let cookieKey: NTSCookieKey
 
     /// Maximum threads to allocate
     public let maxThreads: Int = 1
@@ -62,6 +66,11 @@ public struct NTSServerConfiguration: Sendable {
         tlsConfig.applicationProtocols = [self.alpn]
 
         self.tlsConfig = tlsConfig
+
+        // This value is currently not persistent, so a service which restarts will
+        // generate a new key on start up and cause a mismatch with existing clients.
+        // Future support for persistent cookies could be added in future if needed.
+        self.cookieKey = NTSCookieKey(identifier: 0, key: SymmetricKey(size: .bits256))
     }
 
     /// Helper initialiser when TLS configuration needs to be changed from default
@@ -74,6 +83,7 @@ public struct NTSServerConfiguration: Sendable {
         self.tlsConfig = tlsConfig
         self.supportedProtocols = [.NTPv5Draft]
         self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
+        self.cookieKey = NTSCookieKey(identifier: 0, key: SymmetricKey(size: .bits256))
     }
 
 }

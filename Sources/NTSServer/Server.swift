@@ -44,7 +44,9 @@ extension NTSServer {
             .bind(host: config.host, port: config.port) { channel in
                 channel.eventLoop.makeCompletedFuture {
                     try channel.pipeline.syncOperations.addHandler(NIOSSLServerHandler(context: sslContext))
-                    try channel.pipeline.syncOperations.addHandler(NTSServerHandler(logger: logger))
+                    try channel.pipeline.syncOperations.addHandler(
+                        NTSServerHandler(logger: logger, processor: NTSServerProcessor(config: config))
+                    )
                     return try NIOAsyncChannel<[NTSRecord], [NTSRecord]>(wrappingChannelSynchronously: channel)
                 }
             }
@@ -56,10 +58,10 @@ extension NTSServer {
                         group.addTask {
                             do {
                                 try await connection.executeThenClose { connectionInbound, connectionOutbound in
-                                    for try await _ in connectionInbound.cancelOnGracefulShutdown() {
-                                        // TODO: Add negotiation logic here
-                                        try await connectionOutbound.write([.endOfMessage])
-                                    }
+                                    // NTS-KE is a single-shot exchange; NTSServerHandler handles the full
+                                    // request/response cycle itself and write the response directly,
+                                    // so this loop only needs to track the connection's lifecycle.
+                                    for try await _ in connectionInbound.cancelOnGracefulShutdown() {}
                                 }
                             } catch {
                                 logger.warning("NTS-KE connection failed - \(error)")

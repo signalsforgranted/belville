@@ -22,9 +22,11 @@ internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
     typealias OutboundOut = ByteBuffer
 
     private let logger: Logger
+    private let processor: NTSServerProcessor
 
-    internal init(logger: Logger) {
+    internal init(logger: Logger, processor: NTSServerProcessor) {
         self.logger = logger
+        self.processor = processor
     }
 
     func channelActive(context: ChannelHandlerContext) {
@@ -34,16 +36,50 @@ internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let buffer = unwrapInboundIn(data)
+        let records: [NTSRecord]
         do {
-            let records = try NTSParser.parse(buffer)
-            context.fireChannelRead(wrapInboundOut(records))
+            records = try NTSParser.parse(buffer)
         } catch {
             self.logger.warning("Unable to parse incoming NTS-KE request - \(error)")
+            self.respond(self.processor.badRequest, context: context)
+            return
         }
+        let outcome = self.processor.handleRequest(records)
+        var cookies: [[UInt8]] = []
+
+        if case .success(let selectedProtocol?, let algorithm?) = outcome {
+            do {
+                let s2cKey = try NTSNIOSSLKeyExporter(
+                    channelContext: context,
+                    ntpVersion: selectedProtocol,
+                    aeadAlgorithm: algorithm,
+                    keyType: .serverToClient
+                ).exportKey()
+                let c2sKey = try NTSNIOSSLKeyExporter(
+                    channelContext: context,
+                    ntpVersion: selectedProtocol,
+                    aeadAlgorithm: algorithm,
+                    keyType: .clientToServer
+                ).exportKey()
+                let plaintext = NTSCookiePlaintext(
+                    algorithm: algorithm,
+                    serverToClientKey: s2cKey,
+                    clientToServerKey: c2sKey
+                )
+                cookies = try (0..<8).map { _ in
+                    try NTSCookie.seal(key: self.processor.config.cookieKey, plaintext: plaintext)
+                }
+            } catch {
+                self.logger.warning("Unable to derive session keys or seal cookies - \(error)")
+                self.respond(self.processor.internalServerErrorResponse, context: context, promise: nil)
+                return
+            }
+        }
+        self.respond(self.processor.buildResponse(outcome, cookies: cookies), context: context)
     }
 
-    func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
-        let records = unwrapOutboundIn(data)
+    private func respond(_ records: [NTSRecord], context: ChannelHandlerContext, promise: EventLoopPromise<Void>? = nil)
+    {
         var buffer = context.channel.allocator.buffer(capacity: 1024)
         do {
             try NTSEncoder.writePacket(records, to: &buffer)
@@ -52,6 +88,10 @@ internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
             return
         }
         context.writeAndFlush(wrapOutboundOut(buffer), promise: promise)
+    }
+
+    func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
+        self.respond(unwrapOutboundIn(data), context: context, promise: promise)
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: any Error) {

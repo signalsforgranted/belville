@@ -18,10 +18,21 @@ import NTS
 public struct NTSServerProcessor: Sendable {
     let config: NTSServerConfiguration
 
+    public let badRequest: [NTSRecord] = [.ntsError(true, .badRequest), .endOfMessage]
+    public let internalServerErrorResponse: [NTSRecord] = [.ntsError(true, .internalServerError), .endOfMessage]
+
     public init(config: NTSServerConfiguration) {
         self.config = config
-
     }
+}
+
+/// Reppresents what was first selected based on the incoming request, to be handed off
+/// in the response. As we have to split the processor into two parts, this carries state
+/// between them.
+public enum NTSNegotiation: Sendable {
+    case badRequest
+    case internalServerError
+    case success(protocol: NTSNPN?, algorithm: AEADNegotiationAlgorithm?)
 }
 
 extension NTSServerProcessor {
@@ -30,9 +41,8 @@ extension NTSServerProcessor {
     ///
     /// - Parameters:
     ///     - req: The incoming NTS request
-    /// - Returns: A response
-    public func handleRequest(_ req: [NTSRecord]) -> [NTSRecord] {
-
+    /// - Returns: The negotiated request parameters
+    public func handleRequest(_ req: [NTSRecord]) -> NTSNegotiation {
         var offeredProtocols: [NTSNPN]?
         var offeredAlgorithms: [AEADNegotiationAlgorithm]?
 
@@ -40,15 +50,11 @@ extension NTSServerProcessor {
             switch record {
             case .ntsNPN(_, let protocols):
                 // An NPN record MUST only occur once
-                guard offeredProtocols == nil else {
-                    return [.ntsError(true, .badRequest), .endOfMessage]
-                }
+                guard offeredProtocols == nil else { return .badRequest }
                 offeredProtocols = protocols
             case .aeadAlgorithmNegotiation(_, let algorithms):
                 // TODO: Check the protocol, MUST only for NTPv4
-                guard offeredAlgorithms == nil else {
-                    return [.ntsError(true, .badRequest), .endOfMessage]
-                }
+                guard offeredAlgorithms == nil else { return .badRequest }
                 offeredAlgorithms = algorithms
             // TODO: fill in all other types
             default: break
@@ -56,19 +62,34 @@ extension NTSServerProcessor {
         }
 
         // If the NPN has not be set, error as it MUST be present
-        guard let offeredProtocols else {
-            return [.ntsError(true, .badRequest), .endOfMessage]
+        guard let offeredProtocols else { return .badRequest }
+
+        return .success(
+            protocol: offeredProtocols.first(where: self.config.supportedProtocols.contains),
+            algorithm: (offeredAlgorithms ?? []).first(where: self.config.supportedAlgorithms.contains)
+        )
+    }
+
+    /// Build an NTS response based on the negotiated values
+    ///
+    /// - Parameters:
+    ///   - outcome: Negotiated values
+    ///   - cookies: Cookie data taken from the TLS handshake
+    /// - Returns: An NTS response payload
+    public func buildResponse(_ outcome: NTSNegotiation, cookies: [[UInt8]]) -> [NTSRecord] {
+        switch outcome {
+        case .badRequest:
+            return self.badRequest
+        case .internalServerError:
+            return self.internalServerErrorResponse
+        case .success(let selectedProtocol, let algorithm):
+            var response: [NTSRecord] = [
+                .ntsNPN(true, selectedProtocol.map { [$0] } ?? []),
+                .aeadAlgorithmNegotiation(true, algorithm.map { [$0] } ?? []),
+            ]
+            response.append(contentsOf: cookies.map { .cookie(false, $0) })
+            response.append(.endOfMessage)
+            return response
         }
-
-        let selectedProtocol = offeredProtocols.first(where: self.config.supportedProtocols.contains)
-        let selectedAlgorithm = (offeredAlgorithms ?? []).first(where: self.config.supportedAlgorithms.contains)
-
-        var response: [NTSRecord] = [
-            .ntsNPN(true, selectedProtocol.map { [$0] } ?? []),
-            .aeadAlgorithmNegotiation(true, selectedAlgorithm.map { [$0] } ?? []),
-        ]
-
-        response.append(.endOfMessage)
-        return response
     }
 }
