@@ -37,7 +37,11 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-async-dns-resolver", .upToNextMajor(from: "0.1.0")),
         .package(url: "https://github.com/apple/swift-system", from: "1.6.0"),
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
-        .package(url: "https://github.com/apple/swift-nio-ssl", from: "2.37.0"),
+
+        // TODO: Revert once #595 is merged and new release made available
+        .package(url: "https://github.com/signalsforgranted/swift-nio-ssl/", branch: "export-keying-material"),
+
+        //.package(url: "https://github.com/apple/swift-nio-ssl", from: "2.37.0"),
         .package(url: "https://github.com/apple/swift-crypto.git", "1.0.0"..<"5.0.0"),
         .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.0.0"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
@@ -90,7 +94,9 @@ let package = Package(
             name: "NTS",
             dependencies: [
                 .target(name: "NTSCrypto"),
+                .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
             ]
         ),
         .target(
@@ -184,7 +190,11 @@ let package = Package(
         ),
         .testTarget(
             name: "NTSTests",
-            dependencies: ["NTS"]
+            dependencies: [
+                .target(name: "NTS"),
+                .product(name: "NIOEmbedded", package: "swift-nio"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
+            ]
         ),
         .testTarget(
             name: "NTSCryptoTests",
