@@ -54,11 +54,11 @@ struct NTPExtensionTests {
     func testExtensions() async throws {
 
         let extensionTests: [NTPExtension] = [
-            NTPExtension.padding(20),
-            NTPExtension.referenceIdRequest(42),
-            NTPExtension.referenceIdResponse([0, 1, 2, 3]),
-            NTPExtension.serverInformation(NTPv5ServerInformation.ntpV4),
-            NTPExtension.secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234),
+            .padding(20),
+            .referenceIdRequest(42),
+            .referenceIdResponse([0, 1, 2, 3]),
+            .serverInformation(NTPv5ServerInformation.ntpV4),
+            .secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234),
         ]
 
         for ext in extensionTests {
@@ -84,7 +84,8 @@ struct NTPExtensionTests {
 
     }
 
-    @Test func serverIdentifier() throws {
+    @Test("Server identifier NTP extension")
+    func serverIdentifier() throws {
         let packet = boilerplatePacket([
             .serverIdentifier("belville")
         ])
@@ -92,6 +93,24 @@ struct NTPExtensionTests {
         try NTPEncoder.writePacket(packet, to: &buffer)
         let parsed = try NTPParser.parseV5(buffer)
         #expect(parsed.extensions![0] == .serverIdentifier("belville"))
+    }
+
+    @Test("NTS extensions")
+    func ntsExtensions() throws {
+        let ntsExtensions: [NTPExtension] = [
+            .uniqueIdentifier([5, 6, 7, 8]),
+            .ntsCookie([0, 1, 2, 3]),
+            .ntsCookiePlaceholder(4),
+        ]
+        for ext in ntsExtensions {
+            let packet = boilerplatePacket([ext])
+            var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+            try NTPEncoder.writePacket(packet, to: &buffer)
+            #expect(buffer.readableBytes > 48)
+
+            let parsed = try NTPParser.parseV5(buffer)
+            #expect(parsed.extensions![0] == ext)
+        }
     }
 
 }

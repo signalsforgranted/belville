@@ -35,7 +35,7 @@ public struct NTPv5ServerInformation: OptionSet, Sendable {
 /// clients wanting to implicitly say they support a given extension field, in
 /// most circumstances values are set to zero.
 ///
-/// A note on unsupported fields:
+/// ## Unsopported Fields
 /// Although we support many extensions, there's a few deliberately not supported, including:
 ///
 /// * Correction Extension Field (`0xf506`)
@@ -50,6 +50,22 @@ public struct NTPv5ServerInformation: OptionSet, Sendable {
 /// - Note: that payload structure and legnth varies between extension, and
 ///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Equatable {
+
+    /// Unique Identifier
+    ///
+    /// A random string of bytes used to detect replayed packets. Servers echo back exactly
+    /// what the client sent.
+    case uniqueIdentifier([UInt8])
+
+    /// NTS Cookie
+    ///
+    /// Opaque to clients. Our version is defined in `NTSCookie` in the `NTS` target.
+    case ntsCookie([UInt8])
+
+    /// NTS Cookie Placeholder
+    ///
+    /// Signals the server should return additional cookies.
+    case ntsCookiePlaceholder(Int)
 
     /// Padding
     ///
@@ -121,6 +137,21 @@ extension NTPExtension {
         // Extension payloads are padded to the nearest 4 octets for NTPv4, so if you don't read all
         // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
         switch type {
+
+        case 0x0104:  // Unique Identifier (RFC 8915)
+            if let identifier = buffer.readBytes(length: payloadLength) {
+                return .uniqueIdentifier(identifier)
+            }
+
+        case 0x0204:  // NTS Cookie (RFC 8915)
+            if let cookie = buffer.readBytes(length: payloadLength) {
+                return .ntsCookie(cookie)
+            }
+
+        case 0x0304:  // NTS Cookie Placeholder (RFC 8915)
+            // This value is not read, we just move on
+            buffer.moveReaderIndex(forwardBy: payloadLength)
+            return .ntsCookiePlaceholder(payloadLength)
 
         case 0xf101:  // draft-grant-ntp-server-identifier-extension-00
             if var serverIdentifier = buffer.readString(length: payloadLength) {
@@ -202,6 +233,15 @@ extension NTPExtension {
 
         switch ext {
 
+        case .uniqueIdentifier(let uniqueIdentifier):
+            payloadBuffer.writeBytes(uniqueIdentifier)
+
+        case ntsCookie(let cookie):
+            payloadBuffer.writeBytes(cookie)
+
+        case ntsCookiePlaceholder(let length):
+            payloadBuffer.writeRepeatingByte(0, count: length)
+
         case .serverIdentifier(let serverIdentifier):
             payloadBuffer.writeString(serverIdentifier)
 
@@ -233,7 +273,8 @@ extension NTPExtension {
         }
 
         // Extension fields must be padded to the nearest 4 bytes.
-        payloadBuffer.writeRepeatingByte(0, count: (payloadBuffer.readableBytes % 4))
+        let padding = (4 - (payloadBuffer.readableBytes % 4)) % 4
+        payloadBuffer.writeRepeatingByte(0, count: padding)
 
         let extType = try match(ext)
         let finalLength = UInt16((payloadBuffer.readableBytes + 4))
@@ -242,14 +283,17 @@ extension NTPExtension {
     }
 
     // Swift for reasons limits case enum types to either have the `rawValue`
-    // accessible, or you can have attribute values - you can't have both. One
-    // way around it is this trick by create a mapping of types to a value, in this
-    // case, the extension ID. It's not good code because if one of the three
-    // separate `switch()` blocks is incomplete/inconsistent, things can break.
+    // accessible, or you can have attribute values - you can't have both.
+    // One way around it is this trick by create a mapping of types to a value,
+    // in this case, the extension ID. It's not good code because if one of the
+    // three separate `switch()` blocks is incomplete/inconsistent, things can break.
 
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
 
+        case .uniqueIdentifier: return 0x104
+        case .ntsCookie: return 0x204
+        case .ntsCookiePlaceholder: return 0x304
         case .serverIdentifier: return 0xf101
         case .padding: return 0xf501
         case .mac: return 0xf502
