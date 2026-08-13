@@ -100,7 +100,7 @@ public struct NTPParser {
             originTimestamp: Timestamp64(bytesRead.7),
             receiveTimestamp: Timestamp64(bytesRead.8),
             transmitTimestamp: Timestamp64(bytesRead.9),
-            extensions: try parseExtensionFields(buffer: buffer)
+            extensions: try parseExtensionFields(buffer: buffer, version: 4)
         )
     }
 
@@ -158,7 +158,7 @@ public struct NTPParser {
             clientCookie: bytesRead.9,
             receiveTimestamp: Timestamp64(bytesRead.10),
             transmitTimestamp: Timestamp64(bytesRead.11),
-            extensions: try parseExtensionFields(buffer: buffer)
+            extensions: try parseExtensionFields(buffer: buffer, version: 5)
         )
     }
 
@@ -166,9 +166,10 @@ public struct NTPParser {
     ///
     /// - Parameters:
     ///     - buffer: The given ByteBuffer to read from
+    ///     - version: NTP version to parse under, as padding rules differ between versions 4 and 5
     /// - Returns: An array containing ``NTPExtension``
     /// - Throws: Either when the buffer can't be read or parsing failed
-    private static func parseExtensionFields(buffer: ByteBuffer) throws -> [NTPExtension] {
+    private static func parseExtensionFields(buffer: ByteBuffer, version: UInt8) throws -> [NTPExtension] {
         var buffer = buffer
         var extensions: [NTPExtension] = []
         while buffer.readableBytes >= 4 {
@@ -192,6 +193,13 @@ public struct NTPParser {
             }
             let ext = try NTPExtension.from(header.0, header.1, to: &buffer)
             extensions.append(ext)
+
+            // NTPv5 excludes alignment padding from declared lengths, unlike NTPv4.
+            if version == 5 {
+                let payloadLength = Int(header.1) - 4
+                let padding = (4 - (payloadLength % 4)) % 4
+                buffer.moveReaderIndex(forwardBy: padding)
+            }
         }
         return extensions
     }

@@ -126,9 +126,9 @@ extension NTPExtension {
 
         if length > UInt16.max - 4 {
             throw NTPErrors.ExtensionFieldTooLong()
-        } else if length < 8 {
-            // Whilst it is technically possible for extension fields to have zero payload length,
-            // all supported types have some amount of payload of at least 4 bytes.
+        } else if length < 4 {
+            // A field cannot be shorter than its own header as the type and length is always 4 bytes,
+            // however zero-payload fields are permitted (at least in NTPv5)
             throw NTPErrors.ExtensionFieldTooShort()
         }
         let payloadLength: Int = Int(length - 4)
@@ -226,9 +226,10 @@ extension NTPExtension {
     ///
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
+    ///     - version: NTP version to parse under, as padding rules differ between versions 4 and 5
     ///     - buffer: The `ByteBuffer` to write to
     /// - Throws: Whenever the buffer cannot be written to
-    public static func to(_ ext: NTPExtension, to buffer: inout ByteBuffer) throws {
+    public static func to(_ ext: NTPExtension, version: UInt8, to buffer: inout ByteBuffer) throws {
         var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
 
         switch ext {
@@ -273,11 +274,15 @@ extension NTPExtension {
         }
 
         // Extension fields must be padded to the nearest 4 bytes.
-        let padding = (4 - (payloadBuffer.readableBytes % 4)) % 4
+        let unpaddedLength = payloadBuffer.readableBytes
+        let padding = (4 - (unpaddedLength % 4)) % 4
+
+        let declaredPayloadLength = version == 4 ? unpaddedLength + padding : unpaddedLength
+
         payloadBuffer.writeRepeatingByte(0, count: padding)
 
         let extType = try match(ext)
-        let finalLength = UInt16((payloadBuffer.readableBytes + 4))
+        let finalLength = UInt16((declaredPayloadLength + 4))
         buffer.writeMultipleIntegers(extType, finalLength, endianness: .big)
         buffer.writeBuffer(&payloadBuffer)
     }

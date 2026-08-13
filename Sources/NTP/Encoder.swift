@@ -54,7 +54,7 @@ public struct NTPEncoder {
         )
         if packet.extensions != nil {
             for ext in packet.extensions! {
-                try NTPExtension.to(ext, to: &buffer)
+                try NTPExtension.to(ext, version: 5, to: &buffer)
             }
         }
     }
@@ -96,7 +96,7 @@ public struct NTPEncoder {
 
         if packet.extensions != nil {
             for ext in packet.extensions! {
-                try NTPExtension.to(ext, to: &buffer)
+                try NTPExtension.to(ext, version: 4, to: &buffer)
             }
         }
     }
