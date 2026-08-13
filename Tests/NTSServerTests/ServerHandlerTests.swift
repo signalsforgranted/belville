@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
+import Configuration
 import Logging
 import NIOCore
 import NIOEmbedded
@@ -26,7 +27,17 @@ struct NTSServerHandlerTests {
         var logger = Logger(label: "NTSServerHandlerTests")
         logger.logLevel = .critical
         self.logger = logger
-        try channel.pipeline.addHandler(NTSServerHandler(logger: logger)).wait()
+
+        let provider = MutableInMemoryProvider(initialValues: [
+            "ntske.host": "loaclhost",
+            "ntske.port": 4460,
+        ])
+        let config = NTSServerConfiguration(
+            config: ConfigReader(provider: provider),
+            tlsConfig: .makeClientConfiguration()
+        )
+        let processor = NTSServerProcessor(config: config)
+        try channel.pipeline.addHandler(NTSServerHandler(logger: logger, processor: processor)).wait()
     }
 
     @Test("Decodes a valid NTS-KE request")
@@ -35,8 +46,16 @@ struct NTSServerHandlerTests {
         try NTSEncoder.writePacket(.defaultRequest, to: &buffer)
 
         try channel.writeInbound(buffer)
-        let decoded = try channel.readInbound(as: [NTSRecord].self)
-        #expect(decoded == Array(NTSMessage.defaultRequest.dropLast()))
+        let response = try channel.readOutbound(as: ByteBuffer.self).map { try NTSParser.parse($0) }
+        // defaultRequest offers NTPv4 however the server currently offers a hardcoded NTPv5,
+        // For now we just kind of ignore the protocol.
+        // TODO: Fix this when NTPv4 support comes around
+        #expect(
+            response == [
+                .ntsNPN(true, []),
+                .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
+            ]
+        )
     }
 
     @Test("Invalid requests are dropped")
@@ -44,7 +63,7 @@ struct NTSServerHandlerTests {
         var buffer = channel.allocator.buffer(capacity: 1024)
         buffer.writeBytes([0xff, 0xff, 0xff, 0xff])
         try channel.writeInbound(buffer)
-        let decoded = try channel.readInbound(as: [NTSRecord].self)
-        #expect(decoded == nil)
+        let response = try channel.readOutbound(as: ByteBuffer.self).map { try NTSParser.parse($0) }
+        #expect(response == [.ntsError(true, .badRequest)])
     }
 }

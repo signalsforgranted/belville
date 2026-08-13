@@ -36,9 +36,6 @@ public struct NTSParser {
             // have records after this will be dropped.
             if type == 0 {
                 return records
-            } else if header.1 == 0 {
-                // The only header which should have a length of zero is the end of message.
-                throw NTSParseErrors.UnexpectedZeroLengthField()
             }
 
             let record: NTSRecord = try match(critical, type, header.1, &buffer)
@@ -70,10 +67,10 @@ public struct NTSParser {
         case 1:  // Next Protocol Negotiation
             var protocols: [NTSNPN] = []
             // Payload comprises of a sequence of 16 bit (2 byte) code points.
-            if length < 2 {
+            guard length % 2 == 0 else {
                 throw NTSParseErrors.InvalidPayloadSize()
             }
-            for _ in 1...(length / 2) {
+            for _ in 0..<(length / 2) {
                 guard let npn = buffer.readInteger(endianness: .big, as: UInt16.self) else {
                     throw NTSParseErrors.InvalidPayloadSize()
                 }
@@ -101,10 +98,10 @@ public struct NTSParser {
             return .ntsWarning(crit, warning)
         case 4:  // AEAD Negotiation
             var algorithms: [AEADNegotiationAlgorithm] = []
-            if length < 2 {
+            guard length % 2 == 0 else {
                 throw NTSParseErrors.InvalidPayloadSize()
             }
-            for _ in 1...(length / 2) {
+            for _ in 0..<(length / 2) {
                 guard let aead = buffer.readInteger(endianness: .big, as: UInt16.self) else {
                     throw NTSParseErrors.InvalidPayloadSize()
                 }
@@ -151,9 +148,6 @@ public enum NTSParseErrors: Sendable {
 
     /// When the NTS record header could not be parsed
     public struct HeaderParseFailure: NTSParseError {}
-
-    /// A record other than End of Message has zero length
-    public struct UnexpectedZeroLengthField: NTSParseError {}
 
     // Port number couldn't be parsed
     public struct PortParseFailure: NTSParseError {}

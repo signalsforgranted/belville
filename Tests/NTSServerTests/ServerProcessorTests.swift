@@ -36,18 +36,19 @@ struct NTSServerProcessorTests {
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
             .endOfMessage,
         ]
-        #expect(processor.handleRequest(expectation) == expectation)
+        let outcome = processor.handleRequest(expectation)
+        #expect(processor.buildResponse(outcome, cookies: []) == expectation)
     }
 
     @Test("Empty NPN when no supported protocols match")
     func noProtocolOverlap() {
-        let response = processor.handleRequest([
+        let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv4]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
             .endOfMessage,
         ])
         #expect(
-            response == [
+            processor.buildResponse(outcome, cookies: []) == [
                 .ntsNPN(true, []),
                 .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
                 .endOfMessage,
@@ -57,13 +58,13 @@ struct NTSServerProcessorTests {
 
     @Test("Empty AEAD when no support algorithm")
     func noSupportedAlgorithm() {
-        let response = processor.handleRequest([
+        let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_512]),
             .endOfMessage,
         ])
         #expect(
-            response == [
+            processor.buildResponse(outcome, cookies: []) == [
                 .ntsNPN(true, [.NTPv5Draft]),
                 .aeadAlgorithmNegotiation(true, []),
                 .endOfMessage,
@@ -73,32 +74,32 @@ struct NTSServerProcessorTests {
 
     @Test("Missing NPN is invalid")
     func missingNpn() {
-        let response = processor.handleRequest([
+        let outcome = processor.handleRequest([
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
             .endOfMessage,
         ])
-        #expect(response == [.ntsError(true, .badRequest), .endOfMessage])
+        #expect(processor.buildResponse(outcome, cookies: []) == [.ntsError(true, .badRequest), .endOfMessage])
     }
 
     @Test("Multiple NPN records are invalid")
     func multipleNpn() {
-        let response = processor.handleRequest([
+        let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv4]),
             .ntsNPN(true, [.NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
             .endOfMessage,
         ])
-        #expect(response == [.ntsError(true, .badRequest), .endOfMessage])
+        #expect(processor.buildResponse(outcome, cookies: []) == [.ntsError(true, .badRequest), .endOfMessage])
     }
     @Test("Multiple AEAD records are invalid")
     func multipleAEADs() {
-        let response = processor.handleRequest([
+        let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_384]),
             .endOfMessage,
         ])
-        #expect(response == [.ntsError(true, .badRequest), .endOfMessage])
+        #expect(processor.buildResponse(outcome, cookies: []) == [.ntsError(true, .badRequest), .endOfMessage])
     }
 
 }
