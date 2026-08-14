@@ -35,7 +35,8 @@ struct NTPExtensionTests {
             clientCookie: 0,
             receiveTimestamp: .zero,
             transmitTimestamp: .zero,
-            extensions: extensions
+            extensions: extensions,
+            protectedExtensions: nil
         )
     }
 

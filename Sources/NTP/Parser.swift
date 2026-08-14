@@ -100,7 +100,8 @@ public struct NTPParser {
             originTimestamp: Timestamp64(bytesRead.7),
             receiveTimestamp: Timestamp64(bytesRead.8),
             transmitTimestamp: Timestamp64(bytesRead.9),
-            extensions: try parseExtensionFields(buffer: buffer, version: 4)
+            extensions: try parseExtensionFields(buffer: buffer, version: 4),
+            protectedExtensions: nil
         )
     }
 
@@ -158,7 +159,8 @@ public struct NTPParser {
             clientCookie: bytesRead.9,
             receiveTimestamp: Timestamp64(bytesRead.10),
             transmitTimestamp: Timestamp64(bytesRead.11),
-            extensions: try parseExtensionFields(buffer: buffer, version: 5)
+            extensions: try parseExtensionFields(buffer: buffer, version: 5),
+            protectedExtensions: nil
         )
     }
 
