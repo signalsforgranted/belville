@@ -11,6 +11,7 @@
 
 import Configuration
 import NTP
+import NTS
 
 /// NTP Server Configuration
 ///
@@ -46,14 +47,17 @@ public struct NTPServerConfiguration: Sendable {
 
     public let maxThreads: Int
 
+    /// NTS cookie key for performing encryption and authentication
+    let cookieKey: NTSCookieKey?
+
     // TODO: Add more options:
-    // * NTS Configuration?
     // * MAC Extension
 
     ///
     /// - Parameters:
     ///    - config: A ``ConfigReader`` with all required values set
-    public init(config: ConfigReader) throws {
+    ///    - cookieKey: NTS key matching that of the NTS-KE service
+    public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
         self.host = config.string(forKey: "host", default: "::")
         self.port = config.int(forKey: "port", default: 123)
         self.supportedVersion = config.int(forKey: "supported_version", default: 5)
@@ -67,6 +71,7 @@ public struct NTPServerConfiguration: Sendable {
         self.stratum = UInt8(stratum)
         self.maxThreads = (config.int(forKey: "max_threads", default: 1))
         self.pollingInterval = Int8(config.int(forKey: "polling_interval", default: 64))
+        self.cookieKey = cookieKey
     }
 
 }

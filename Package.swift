@@ -84,6 +84,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Clock"),
                 .target(name: "NTP"),
+                .target(name: "NTS"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
                 .product(name: "Configuration", package: "swift-configuration"),

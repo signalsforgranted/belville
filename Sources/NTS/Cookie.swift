@@ -24,6 +24,12 @@ public struct NTSCookieKey: Sendable {
         self.identifier = identifier
         self.key = key
     }
+
+    /// Generate a new symmetric cookie key
+    /// - Parameter identifier: Identifies the key, defaults to zero
+    public static func generate(identifier: UInt8 = 0) -> NTSCookieKey {
+        NTSCookieKey(identifier: identifier, key: SymmetricKey(size: .bits256))
+    }
 }
 
 public struct NTSCookiePlaintext: Sendable {

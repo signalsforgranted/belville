@@ -34,6 +34,7 @@ struct NTSServerHandlerTests {
         ])
         let config = NTSServerConfiguration(
             config: ConfigReader(provider: provider),
+            cookieKey: .generate(),
             tlsConfig: .makeClientConfiguration()
         )
         let processor = NTSServerProcessor(config: config)

@@ -237,10 +237,10 @@ extension NTPExtension {
         case .uniqueIdentifier(let uniqueIdentifier):
             payloadBuffer.writeBytes(uniqueIdentifier)
 
-        case ntsCookie(let cookie):
+        case .ntsCookie(let cookie):
             payloadBuffer.writeBytes(cookie)
 
-        case ntsCookiePlaceholder(let length):
+        case .ntsCookiePlaceholder(let length):
             payloadBuffer.writeRepeatingByte(0, count: length)
 
         case .serverIdentifier(let serverIdentifier):
