@@ -20,6 +20,18 @@ public struct NTPHeader {
     let mode: UInt8
 }
 
+/// Result type of parsing an NTP packet, combining the parsed packet with associated data
+/// so that data can be authenticated via NTS if present.
+public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
+    public let packet: Packet
+    public let associatedData: [UInt8]?
+
+    public init(packet: Packet, associatedData: [UInt8]?) {
+        self.packet = packet
+        self.associatedData = associatedData
+    }
+}
+
 /// Parse an NTP packet
 ///
 /// There's two ways to use this struct:
@@ -55,7 +67,7 @@ public struct NTPParser {
     ///     - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV4(_ buffer: ByteBuffer) throws -> NTPv4Packet {
+    public static func parseV4(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv4Packet> {
         var buffer = buffer
         let header = try parseHead(&buffer)
         // I do not understand why the read position of the buffer needs advancing here after, but it does
@@ -70,7 +82,8 @@ public struct NTPParser {
     ///     - header: A ``NTPHeader`` set from calling `parseHead()`
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV4Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPv4Packet {
+    public static func parseV4Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv4Packet>
+    {
         var buffer = buffer
         guard
             let bytesRead = buffer.readMultipleIntegers(
@@ -86,7 +99,9 @@ public struct NTPParser {
                 ).self
             )
         else { throw NTPParseErrors.V4ParseFailure() }
-        return NTPv4Packet(
+        let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 4)
+        let associatedData = authOffset.flatMap { buffer.getBytes(at: 0, length: $0) }
+        let packet = NTPv4Packet(
             leapIndicator: header.leapIndicator,
             version: 4,
             mode: NTPv4Mode(rawValue: header.mode),
@@ -100,9 +115,10 @@ public struct NTPParser {
             originTimestamp: Timestamp64(bytesRead.7),
             receiveTimestamp: Timestamp64(bytesRead.8),
             transmitTimestamp: Timestamp64(bytesRead.9),
-            extensions: try parseExtensionFields(buffer: buffer, version: 4),
+            extensions: extensions,
             protectedExtensions: nil
         )
+        return NTPResultPacket(packet: packet, associatedData: associatedData)
     }
 
     /// Convenience method if you want to explicitly parse a full packet known to only be NTPv5.
@@ -111,7 +127,7 @@ public struct NTPParser {
     ///     - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv5Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV5(_ buffer: ByteBuffer) throws -> NTPv5Packet {
+    public static func parseV5(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv5Packet> {
         var buffer = buffer
         let header = try parseHead(&buffer)
         buffer.moveReaderIndex(forwardBy: 1)
@@ -125,7 +141,8 @@ public struct NTPParser {
     ///     - header: A ``NTPHeader`` set from calling `parseHead()
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV5Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPv5Packet {
+    public static func parseV5Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv5Packet>
+    {
         var buffer = buffer
         guard
             let bytesRead = buffer.readMultipleIntegers(
@@ -143,7 +160,9 @@ public struct NTPParser {
                 ).self
             )
         else { throw NTPParseErrors.V5ParseFailure() }
-        return NTPv5Packet(
+        let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 5)
+        let associatedData = authOffset.flatMap { buffer.getBytes(at: 0, length: $0) }
+        let packet = NTPv5Packet(
             leapIndicator: header.leapIndicator,
             version: 5,
             mode: NTPv5Mode(rawValue: header.mode),
@@ -159,9 +178,10 @@ public struct NTPParser {
             clientCookie: bytesRead.9,
             receiveTimestamp: Timestamp64(bytesRead.10),
             transmitTimestamp: Timestamp64(bytesRead.11),
-            extensions: try parseExtensionFields(buffer: buffer, version: 5),
+            extensions: extensions,
             protectedExtensions: nil
         )
+        return NTPResultPacket(packet: packet, associatedData: associatedData)
     }
 
     /// Parse out extensions which exist at the end of packet
@@ -169,14 +189,18 @@ public struct NTPParser {
     /// - Parameters:
     ///     - buffer: The given ByteBuffer to read from
     ///     - version: NTP version to parse under, as padding rules differ between versions 4 and 5
-    /// - Returns: An array containing ``NTPExtension``
+    /// - Returns: An array containing ``NTPExtension``, as well as the offset of any NTS authenticator extension (if present)
     /// - Throws: Either when the buffer can't be read or parsing failed
-    private static func parseExtensionFields(buffer: ByteBuffer, version: UInt8) throws -> [NTPExtension] {
+    private static func parseExtensionFields(
+        buffer: ByteBuffer,
+        version: UInt8
+    ) throws -> (extensions: [NTPExtension], authOffset: Int?) {
         var buffer = buffer
         var extensions: [NTPExtension] = []
+        var authOffset: Int? = nil
+
         while buffer.readableBytes >= 4 {
-            // Because we have to do the subtraction of the header from length,
-            // `ByteBuffer.readLengthPrefixed()` doesn't appear to be an option.
+            let fieldStart = buffer.readerIndex
             guard
                 let header = buffer.readMultipleIntegers(
                     endianness: .big,
@@ -186,7 +210,13 @@ public struct NTPParser {
                     ).self
                 )
             else {
-                return extensions
+                return (extensions, authOffset)
+            }
+
+            // Include the offset if the extension is an NTS Authenticator Extension Field (0x0404),
+            // So that the boundary of authenticated content can be returned.
+            if header.0 == 0x0404 && authOffset == nil {
+                authOffset = fieldStart
             }
 
             if header.0 == 4 {  // Stop if the length is 0, which is possible
@@ -203,7 +233,7 @@ public struct NTPParser {
                 buffer.moveReaderIndex(forwardBy: padding)
             }
         }
-        return extensions
+        return (extensions, authOffset)
     }
 }
 

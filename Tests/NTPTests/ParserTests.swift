@@ -42,7 +42,7 @@ struct NTPParserTests {
     func testRequestV4Packet() throws {
         let buffer = try loadFixture(fileName: "ntpv4_client.bin")
         #expect(buffer.readableBytes == 48)
-        let packet = try NTPParser.parseV4(buffer)
+        let packet = try NTPParser.parseV4(buffer).packet
         #expect(packet.version == 4)
         #expect(packet.mode == .request)
     }
@@ -51,7 +51,7 @@ struct NTPParserTests {
     func testRequestV5Packet() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-07-req.bin")
         #expect(buffer.readableBytes == 244)
-        let packet = try NTPParser.parseV5(buffer)
+        let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .request)
         #expect(!packet.flags.contains(.synchronized))
@@ -63,7 +63,7 @@ struct NTPParserTests {
     @Test("Fixture ntp5-exp-v5-09 request parses correctly")
     func ntpExp09() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-09-req.bin")
-        let packet = try NTPParser.parseV5(buffer)
+        let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .request)
     }
@@ -71,7 +71,7 @@ struct NTPParserTests {
     @Test("Fixture ntp5-exp-v5-09 response parses correctly")
     func ntp5Expv5Res09() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-09-res.bin")
-        let packet = try NTPParser.parseV5(buffer)
+        let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .response)
     }
@@ -79,7 +79,7 @@ struct NTPParserTests {
     @Test("Fixture ntpdrs-v5-09 request parses correctly")
     func ntpdrs09() throws {
         let buffer = try loadFixture(fileName: "ntpdrs-v5-09-req.bin")
-        let packet = try NTPParser.parseV5(buffer)
+        let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .request)
         #expect(packet.extensions![1] == .referenceIdRequest(0))

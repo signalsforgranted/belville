@@ -47,7 +47,7 @@ struct NTPExtensionTests {
         try NTPEncoder.writePacket(packet, to: &buffer)
         #expect(buffer.readableBytes == 72)
 
-        let parsed = try NTPParser.parseV5(buffer)
+        let parsed = try NTPParser.parseV5(buffer).packet
         #expect(parsed.extensions![0] == NTPExtension.padding(20))
     }
 
@@ -68,7 +68,7 @@ struct NTPExtensionTests {
             try NTPEncoder.writePacket(packet, to: &buffer)
             #expect(buffer.readableBytes > 48)
 
-            let parsed = try NTPParser.parseV5(buffer)
+            let parsed = try NTPParser.parseV5(buffer).packet
             #expect(parsed.extensions![0] == ext)
         }
     }
@@ -80,7 +80,7 @@ struct NTPExtensionTests {
         ])
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer)
+        let parsed = try NTPParser.parseV5(buffer).packet
         #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
 
     }
@@ -92,7 +92,7 @@ struct NTPExtensionTests {
         ])
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer)
+        let parsed = try NTPParser.parseV5(buffer).packet
         #expect(parsed.extensions![0] == .serverIdentifier("belville"))
     }
 
@@ -111,7 +111,7 @@ struct NTPExtensionTests {
             try NTPEncoder.writePacket(packet, to: &buffer)
             #expect(buffer.readableBytes > 48)
 
-            let parsed = try NTPParser.parseV5(buffer)
+            let parsed = try NTPParser.parseV5(buffer).packet
             #expect(parsed.extensions![0] == ext)
         }
     }

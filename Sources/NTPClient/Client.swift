@@ -286,13 +286,18 @@ extension NTPConnection {
                 throw NTPClientErrors.unableToAcquireLocalClock()
             }
 
-            try await outbound.write(AddressedEnvelope(remoteAddress: self.address, data: request))
+            try await outbound.write(
+                AddressedEnvelope(
+                    remoteAddress: self.address,
+                    data: NTPResultPacket(packet: request, associatedData: nil)
+                )
+            )
             return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
         }
     }
 
     func getResponseFromStream(
-        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPv5Packet>>,
+        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>,
         txTimestamp: Clock.TimeSpec,
         txMonotonic: Clock.TimeSpec
     ) async throws -> NTPClientResponse {
@@ -304,7 +309,7 @@ extension NTPConnection {
             self.logger.error("Unable to get local system time!")
             throw NTPClientErrors.unableToAcquireLocalClock()
         }
-        var response: AddressedEnvelope<NTPv5Packet>?
+        var response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>?
         for try await message in inbound {
             response = message
             break
@@ -319,7 +324,7 @@ extension NTPConnection {
             txTimestamp: txTimestamp,
             rxTimestamp: rxTimestamp,
             roundTripDelay: roundTripDelay,
-            data: response.data
+            data: response.data.packet
         )
     }
 }

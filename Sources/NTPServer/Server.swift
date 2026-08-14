@@ -81,20 +81,25 @@ extension NTPServer {
                                 channel.pipeline.addHandler(NTPServerHandler(logger: logger))
                             }
                         let asyncChannel:
-                            NIOAsyncChannel<AddressedEnvelope<NTPv5Packet>, AddressedEnvelope<NTPv5Packet>> =
-                                try await bootstrap.bind(host: config.host, port: config.port) { channel in
-                                    channel.eventLoop.makeCompletedFuture {
-                                        try NIOAsyncChannel(wrappingChannelSynchronously: channel)
-                                    }
+                            NIOAsyncChannel<
+                                AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
+                                AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
+                            > = try await bootstrap.bind(host: config.host, port: config.port) { channel in
+                                channel.eventLoop.makeCompletedFuture {
+                                    try NIOAsyncChannel(wrappingChannelSynchronously: channel)
                                 }
+                            }
                         try await asyncChannel.executeThenClose { inbound, outbound in
                             for try await request in inbound.cancelOnGracefulShutdown() {
-                                guard let response = await processor.handleRequest(request.data) else {
+                                guard let response = await processor.handleRequest(request.data.packet) else {
                                     logger.warning("Invalid request, ignoring...")
                                     continue
                                 }
                                 try await outbound.write(
-                                    AddressedEnvelope(remoteAddress: request.remoteAddress, data: response)
+                                    AddressedEnvelope(
+                                        remoteAddress: request.remoteAddress,
+                                        data: NTPResultPacket(packet: response, associatedData: nil)
+                                    )
                                 )
                             }
 

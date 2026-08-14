@@ -38,13 +38,13 @@ public struct NTPv5ServerInformation: OptionSet, Sendable {
 /// ## Unsopported Fields
 /// Although we support many extensions, there's a few deliberately not supported, including:
 ///
-/// * Correction Extension Field (`0xf506`)
+/// * Correction Extension Field (`0xf506`):
 ///     This is unsupported presently as it's used in managed networks, not on public internet
 ///
-/// * Reference Timestamp Extension Field (`0xf507`)
+/// * Reference Timestamp Extension Field (`0xf507`):
 ///     As of NTPv5 draft -07 there is a comment questioning if this field is needed
 ///
-/// * Monotonic Receive Timestamp Extension Field (`0xf508`)
+/// * Monotonic Receive Timestamp Extension Field (`0xf508`):
 ///     Supporting this may be an improvement, but likely not needed
 ///
 public enum NTPExtension: Sendable, Equatable {

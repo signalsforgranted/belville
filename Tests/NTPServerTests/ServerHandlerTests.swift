@@ -38,8 +38,8 @@ struct NTPServerHandlerTests {
         try NTPEncoder.writePacket(NTPv5Packet.default, to: &buffer)
         try channel.writeInbound(AddressedEnvelope(remoteAddress: self.socket, data: buffer))
 
-        let decoded = try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self)
-        #expect(decoded?.data.mode == .request)
+        let decoded = try channel.readInbound(as: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>.self)
+        #expect(decoded?.data.packet.mode == .request)
         _ = try? channel.finish()
     }
 
@@ -48,15 +48,20 @@ struct NTPServerHandlerTests {
         var buffer = channel.allocator.buffer(capacity: 4)
         buffer.writeBytes([0xff, 0xff, 0xff, 0xff])
         try channel.writeInbound(AddressedEnvelope(remoteAddress: self.socket, data: buffer))
-        #expect(try channel.readInbound(as: AddressedEnvelope<NTPv5Packet>.self) == nil)
+        #expect(try channel.readInbound(as: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>.self) == nil)
         _ = try? channel.finish()
     }
 
     @Test("Outbound packets are correctly encoded")
     func encodeResponse() throws {
-        try channel.writeOutbound(AddressedEnvelope(remoteAddress: self.socket, data: NTPv5Packet.default))
+        try channel.writeOutbound(
+            AddressedEnvelope(
+                remoteAddress: self.socket,
+                data: NTPResultPacket(packet: NTPv5Packet.default, associatedData: nil)
+            )
+        )
         let output = try channel.readOutbound(as: AddressedEnvelope<ByteBuffer>.self)
-        let parsed = try NTPParser.parseV5(output!.data)
+        let parsed = try NTPParser.parseV5(output!.data).packet
         #expect(parsed.mode == .request)
     }
 

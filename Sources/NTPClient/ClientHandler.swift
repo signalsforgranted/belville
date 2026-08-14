@@ -17,8 +17,8 @@ import NTP
 
 internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias InboundOut = AddressedEnvelope<NTPv5Packet>
-    typealias OutboundIn = AddressedEnvelope<NTPv5Packet>
+    typealias InboundOut = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
+    typealias OutboundIn = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
     typealias OutboundOut = AddressedEnvelope<ByteBuffer>
 
     private let logger: Logger
@@ -30,7 +30,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
         self.logger.trace("Received response from \(request.remoteAddress)")
-        var parsedRequest: NTPv5Packet
+        var parsedRequest: NTPResultPacket<NTPv5Packet>
         do {
             parsedRequest = try NTPParser.parseV5(request.data)
         } catch {
@@ -54,7 +54,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         let request = unwrapOutboundIn(data)
         var requestBuffer = context.channel.allocator.buffer(capacity: 1024)
         do {
-            try NTPEncoder.writePacket(request.data, to: &requestBuffer)
+            try NTPEncoder.writePacket(request.data.packet, to: &requestBuffer)
         } catch {
             self.logger.warning("Unable to encode packet for request!")
             return

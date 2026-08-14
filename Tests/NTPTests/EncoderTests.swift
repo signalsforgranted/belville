@@ -22,7 +22,7 @@ struct NTPEncoderTests {
         try NTPEncoder.writePacket(packet, to: &buffer)
         #expect(buffer.readableBytes == 48)
 
-        let parsed = try NTPParser.parseV5(buffer)
+        let parsed = try NTPParser.parseV5(buffer).packet
         #expect(parsed == packet)
     }
 
@@ -32,7 +32,7 @@ struct NTPEncoderTests {
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
 
-        let parsed = try NTPParser.parseV4(buffer)
+        let parsed = try NTPParser.parseV4(buffer).packet
         #expect(parsed == packet)
     }
 }
