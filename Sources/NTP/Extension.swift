@@ -47,8 +47,6 @@ public struct NTPv5ServerInformation: OptionSet, Sendable {
 /// * Monotonic Receive Timestamp Extension Field (`0xf508`)
 ///     Supporting this may be an improvement, but likely not needed
 ///
-/// - Note: that payload structure and legnth varies between extension, and
-///         padding is added to round lengths up.
 public enum NTPExtension: Sendable, Equatable {
 
     /// Unique Identifier
@@ -66,6 +64,12 @@ public enum NTPExtension: Sendable, Equatable {
     ///
     /// Signals the server should return additional cookies.
     case ntsCookiePlaceholder(Int)
+
+    /// NTS Authenticator and Encrypted Extension Fields
+    ///
+    /// This carries the main cryptographic components for protecting NTP packets with NTS,
+    /// but no AEAD key material or cryptographic computation happens here.
+    case ntsAuthenticator(nonce: [UInt8], ciphertext: [UInt8])
 
     /// Padding
     ///
@@ -152,6 +156,31 @@ extension NTPExtension {
             // This value is not read, we just move on
             buffer.moveReaderIndex(forwardBy: payloadLength)
             return .ntsCookiePlaceholder(payloadLength)
+
+        case 0x404:
+            /// NTS Authenticator and Encrypted Extension Fields
+            guard
+                let lengths = buffer.readMultipleIntegers(
+                    endianness: .big,
+                    as: (UInt16, UInt16).self  // 0: nonce length, 1: ciphertext length
+                )
+            else {
+                throw NTPErrors.AuthenticatorReadFailure()
+            }
+            let (nonceLength, ciphertextLength) = (Int(lengths.0), Int(lengths.1))
+            guard let nonce = buffer.readBytes(length: nonceLength) else { throw NTPErrors.AuthenticatorReadFailure() }
+            let noncePadding = (4 - (nonceLength % 4)) % 4
+            buffer.moveReaderIndex(forwardBy: noncePadding)
+
+            guard let ciphertext = buffer.readBytes(length: ciphertextLength) else {
+                throw NTPErrors.AuthenticatorReadFailure()
+            }
+            let ciphertextPadding = (4 - (ciphertextLength % 4)) % 4
+            let totalRead = 4 + nonceLength + noncePadding + ciphertextLength + ciphertextPadding
+            // The remainder is additional padding, which we don't validate it's minimum length here.
+            guard payloadLength >= totalRead else { throw NTPErrors.AuthenticatorReadFailure() }
+            buffer.moveReaderIndex(forwardBy: payloadLength - totalRead)
+            return .ntsAuthenticator(nonce: nonce, ciphertext: ciphertext)
 
         case 0xf101:  // draft-grant-ntp-server-identifier-extension-00
             if var serverIdentifier = buffer.readString(length: payloadLength) {
@@ -243,6 +272,17 @@ extension NTPExtension {
         case .ntsCookiePlaceholder(let length):
             payloadBuffer.writeRepeatingByte(0, count: length)
 
+        case .ntsAuthenticator(let nonce, let ciphertext):
+            payloadBuffer.writeMultipleIntegers(
+                UInt16(nonce.count),
+                UInt16(ciphertext.count),
+                endianness: .big
+            )
+            payloadBuffer.writeBytes(nonce)
+            payloadBuffer.writeRepeatingByte(0, count: (4 - (nonce.count % 4)) % 4)
+            payloadBuffer.writeBytes(ciphertext)
+            payloadBuffer.writeRepeatingByte(0, count: (4 - (ciphertext.count % 4)) % 4)
+
         case .serverIdentifier(let serverIdentifier):
             payloadBuffer.writeString(serverIdentifier)
 
@@ -299,6 +339,7 @@ extension NTPExtension {
         case .uniqueIdentifier: return 0x104
         case .ntsCookie: return 0x204
         case .ntsCookiePlaceholder: return 0x304
+        case .ntsAuthenticator: return 0x404
         case .serverIdentifier: return 0xf101
         case .padding: return 0xf501
         case .mac: return 0xf502
@@ -333,4 +374,7 @@ public enum NTPErrors: Sendable {
 
     /// An unknown version 5 timescale is set
     public struct UnknownTimescale: NTPError {}
+
+    /// Reading the NTS authenticator field payload failed
+    public struct AuthenticatorReadFailure: NTPError {}
 }

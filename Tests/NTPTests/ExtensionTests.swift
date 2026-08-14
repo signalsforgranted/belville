@@ -101,6 +101,8 @@ struct NTPExtensionTests {
             .uniqueIdentifier([5, 6, 7, 8]),
             .ntsCookie([0, 1, 2, 3]),
             .ntsCookiePlaceholder(4),
+            .ntsAuthenticator(nonce: [0x75, 0x74, 0x63], ciphertext: [0x74, 0x61, 0x69]),  // not-divisable by 4
+            .ntsAuthenticator(nonce: [0x55, 0x54, 0x43, 0x30], ciphertext: [0x55, 0x54, 0x43, 0x5a]),
         ]
         for ext in ntsExtensions {
             let packet = boilerplatePacket([ext])
