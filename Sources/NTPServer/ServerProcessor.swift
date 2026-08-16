@@ -91,6 +91,8 @@ extension NTPServerProcessor {
                 if draftVersion == self.draftVersionExt {
                     resExt.append(NTPExtension.draftIdentification(self.draftVersionExt))
                 }
+            case .uniqueIdentifier(let identifier):
+                resExt.append(.uniqueIdentifier(identifier))
             default:
                 continue
             }

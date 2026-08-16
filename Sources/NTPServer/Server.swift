@@ -13,6 +13,8 @@ import Logging
 import NIOCore
 import NIOPosix
 import NTP
+import NTS
+import NTSCrypto
 import ServiceLifecycle
 
 /// NTP Server
@@ -91,14 +93,35 @@ extension NTPServer {
                             }
                         try await asyncChannel.executeThenClose { inbound, outbound in
                             for try await request in inbound.cancelOnGracefulShutdown() {
-                                guard let response = await processor.handleRequest(request.data.packet) else {
+                                // TODO: Only activate if we're configured to serve NTS
+                                // TODO: Can this process be optimised?
+                                guard let opened = NTPServer.openNTSRequest(request.data, cookieKey: config.cookieKey)
+                                else {
+                                    logger.warning("Unauthenticated or invalid NTS request, dropping...")
+                                    continue
+                                }
+                                guard let response = await processor.handleRequest(opened.packet) else {
                                     logger.warning("Invalid request, ignoring...")
                                     continue
                                 }
+
+                                let sealedResponse: NTPv5Packet
+                                do {
+                                    sealedResponse = try NTPServer.sealNTSResponse(
+                                        response,
+                                        session: opened.session,
+                                        cookieCount: opened.cookies,
+                                        cookieKey: config.cookieKey
+                                    )
+                                } catch {
+                                    logger.error("Failed to seal NTS response - \(error)")
+                                    continue
+                                }
+
                                 try await outbound.write(
                                     AddressedEnvelope(
                                         remoteAddress: request.remoteAddress,
-                                        data: NTPResultPacket(packet: response, associatedData: nil)
+                                        data: NTPResultPacket(packet: sealedResponse, associatedData: nil)
                                     )
                                 )
                             }
@@ -113,6 +136,67 @@ extension NTPServer {
             throw error
         }
         try await self.group.shutdownGracefully()
+    }
+
+    /// Looks for an NTS Cookie, and if present decrypts and authenticates it.
+    static func openNTSRequest(
+        _ request: NTPResultPacket<NTPv5Packet>,
+        cookieKey: NTSCookieKey?
+    ) -> (packet: NTPv5Packet, session: NTSCookiePlaintext?, cookies: Int)? {
+        guard let extensions = request.packet.extensions else { return (request.packet, nil, 0) }
+        var cookiePayload: [UInt8]?
+        var placeholderCount = 0
+        for ext in extensions {
+            switch ext {
+            case .ntsCookie(let bytes):
+                cookiePayload = bytes
+            case .ntsCookiePlaceholder:
+                placeholderCount += 1
+            default: continue
+            }
+        }
+        guard let cookiePayload else { return (request.packet, nil, 0) }
+        guard let cookieKey, let session = try? NTSCookie.open(key: cookieKey, cookie: cookiePayload) else {
+            return nil
+        }
+        guard
+            let decrypted = NTSExtensions.openAuthenticator(
+                in: request.packet,
+                associatedData: request.associatedData,
+                key: session.clientToServerKey
+            )
+        else {
+            return nil
+        }
+        var packet = request.packet
+        packet.protectedExtensions = decrypted
+        return (packet, session, placeholderCount + 1)
+    }
+
+    /// Seals updated cookies and authentication into a response.
+    /// If `session` is nil, we assume the request was not protected with NTS, so we fall through
+    /// and return the response unmodified.
+    static func sealNTSResponse(
+        _ response: NTPv5Packet,
+        session: NTSCookiePlaintext?,
+        cookieCount: Int,
+        cookieKey: NTSCookieKey?
+    ) throws -> NTPv5Packet {
+        guard let session, let cookieKey else { return response }
+        let newCookies = try (0..<cookieCount).map { _ in
+            NTPExtension.ntsCookie(try NTSCookie.seal(key: cookieKey, plaintext: session))
+        }
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTPEncoder.writePacket(response, to: &buffer)
+        let associatedData = buffer.readBytes(length: buffer.readableBytes) ?? []
+        let authenticator = try NTSExtensions.sealAuthenticator(
+            plaintextExtensions: newCookies,
+            associatedData: associatedData,
+            key: session.serverToClientKey
+        )
+        var sealed = response
+        sealed.extensions = (sealed.extensions ?? []) + [authenticator]
+        return sealed
     }
 
 }

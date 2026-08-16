@@ -13,8 +13,11 @@ import Crypto
 import CryptoExtras
 
 public enum AESSIVCMAC256 {
-    /// Length, represented as bytes not bits of combined K1 + K2
-    private static let keyLength = 32
+    /// Length of the key, represented as bytes not bits of combined K1 + K2
+    public static let keyLength = 32
+
+    ///
+    public static let tagLength = 16
 
     public static func seal(
         key: SymmetricKey,

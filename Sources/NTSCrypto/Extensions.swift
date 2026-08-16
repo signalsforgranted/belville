@@ -1,0 +1,76 @@
+//============================================================================//
+// This source file is part of the Belville project.
+//
+// Copyright 2025- the Belville authors.
+// Licensed under Apache License v2.0.
+//
+// See LICENSE.txt for license information.
+//
+// SPDX-License-Identifier: Apache-2.0
+//============================================================================//
+
+import Crypto
+import NIOCore
+import NTP
+
+/// Handle the
+public struct NTSExtensions {
+
+    /// - Parameters:
+    ///   - packet:
+    ///   - associatedData:
+    ///   - key: The encryption key to use to decrypt
+    /// - Returns: An array of NTP extensions from the payload, or nil on failure
+    public static func openAuthenticator(
+        in packet: NTPv5Packet,
+        associatedData: [UInt8]?,
+        key: [UInt8]
+    ) -> [NTPExtension]? {
+        guard let associatedData, let extensions = packet.extensions else { return nil }
+
+        for ext in extensions {
+            guard case .ntsAuthenticator(let nonce, let ciphertext) = ext else { continue }
+            guard ciphertext.count >= AESSIVCMAC256.tagLength else { return nil }
+            let tag = Array(ciphertext.prefix(AESSIVCMAC256.tagLength))
+
+            guard
+                let plaintext = try? AESSIVCMAC256.open(
+                    key: SymmetricKey(data: key),
+                    tag: tag,
+                    ciphertext: Array(ciphertext.dropFirst(AESSIVCMAC256.tagLength)),
+                    associatedData: [associatedData, nonce]
+                )
+            else { return nil }
+            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of the packet it came in (RFC 8915, Section 5.6)
+            return try? NTPParser.parseProtectedExtensionFields(plaintext, ntpVersion: 4)
+        }
+        return nil
+    }
+
+    /// - Parameters:
+    ///   - plaintextExtensions: The payload of extensions to encrypt and sign
+    ///   - associatedData:
+    ///   - key: The symmetric key to encrypt with
+    ///   - ntpVersion: The NTP version the connect uses
+    /// - Throws:
+    /// - Returns: An `NTPExtension.ntsAuthenticator` extension with encrypted payload
+    public static func sealAuthenticator(
+        plaintextExtensions: [NTPExtension],
+        associatedData: [UInt8],
+        key: [UInt8]
+    ) throws -> NTPExtension {
+        var buffer = ByteBufferAllocator().buffer(capacity: 256)
+        for ext in plaintextExtensions {
+            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of the packet it came in (RFC 8915, Section 5.6)
+            try NTPExtension.to(ext, version: 4, to: &buffer)
+        }
+        let plaintext = buffer.readBytes(length: buffer.readableBytes) ?? []
+        let nonce = SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) }
+        let (tag, ciphertext) = try AESSIVCMAC256.seal(
+            key: SymmetricKey(data: key),
+            plaintext: plaintext,
+            associatedData: [associatedData, nonce]
+        )
+        return .ntsAuthenticator(nonce: nonce, ciphertext: tag + ciphertext)
+    }
+}

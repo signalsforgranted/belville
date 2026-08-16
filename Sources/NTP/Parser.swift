@@ -47,7 +47,7 @@ public struct NTPParser {
     /// Parse the first octect of the packet to confirm the protocol version and other values
     ///
     /// - Parameters:
-    ///     - buffer: A byte buffer with exactly one expected packet
+    ///   - buffer: A byte buffer with exactly one expected packet
     /// - Throws when parsing fails or the buffer can't be read from
     public static func parseHead(_ buffer: inout ByteBuffer) throws -> NTPHeader {
         var buffer = buffer
@@ -64,7 +64,7 @@ public struct NTPParser {
     /// Convenience function if you want to explicitly parse a full packet known to only be NTPv4.
     ///
     /// - Parameters:
-    ///     - buffer: A `ByteBuffer` with the packet(s)
+    ///   - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parseV4(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv4Packet> {
@@ -78,8 +78,8 @@ public struct NTPParser {
     /// Parse just the body (minus the Header) of a version 4 packet.
     ///
     /// - Parameters:
-    ///     - buffer: A `ByteBuffer` with the packet(s)
-    ///     - header: A ``NTPHeader`` set from calling `parseHead()`
+    ///   - buffer: A `ByteBuffer` with the packet(s)
+    ///   - header: A ``NTPHeader`` set from calling `parseHead()`
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parseV4Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv4Packet>
@@ -124,7 +124,7 @@ public struct NTPParser {
     /// Convenience method if you want to explicitly parse a full packet known to only be NTPv5.
     ///
     /// - Parameters:
-    ///     - buffer: A `ByteBuffer` with the packet(s)
+    ///   - buffer: A `ByteBuffer` with the packet(s)
     /// - Returns: A ``NTPv5Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parseV5(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv5Packet> {
@@ -137,8 +137,8 @@ public struct NTPParser {
     /// Parse just the body (minus the Header) of a version 5 packet.
     ///
     /// - Parameters:
-    ///     - buffer: A `ByteBuffer` with the packet(s)
-    ///     - header: A ``NTPHeader`` set from calling `parseHead()
+    ///   - buffer: A `ByteBuffer` with the packet(s)
+    ///   - header: A ``NTPHeader`` set from calling `parseHead()
     /// - Returns: A ``NTPv4Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parseV5Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv5Packet>
@@ -184,11 +184,21 @@ public struct NTPParser {
         return NTPResultPacket(packet: packet, associatedData: associatedData)
     }
 
+    ///
+    /// - Parameters:
+    ///   - bytes: The plaintext bytes of the extension payload
+    ///   - version: NTP version of the original packet
+    /// - Throws: If payload is invalid
+    /// - Returns: Array with all protected extensions
+    public static func parseProtectedExtensionFields(_ bytes: [UInt8], ntpVersion: UInt8 = 4) throws -> [NTPExtension] {
+        try parseExtensionFields(buffer: ByteBuffer(bytes: bytes), version: ntpVersion).extensions
+    }
+
     /// Parse out extensions which exist at the end of packet
     ///
     /// - Parameters:
-    ///     - buffer: The given ByteBuffer to read from
-    ///     - version: NTP version to parse under, as padding rules differ between versions 4 and 5
+    ///   - buffer: The given ByteBuffer to read from
+    ///   - version: NTP version to parse under, as padding rules differ between versions 4 and 5
     /// - Returns: An array containing ``NTPExtension``, as well as the offset of any NTS authenticator extension (if present)
     /// - Throws: Either when the buffer can't be read or parsing failed
     private static func parseExtensionFields(

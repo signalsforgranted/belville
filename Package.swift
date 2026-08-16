@@ -85,6 +85,7 @@ let package = Package(
                 .target(name: "Clock"),
                 .target(name: "NTP"),
                 .target(name: "NTS"),
+                .target(name: "NTSCrypto"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
                 .product(name: "Configuration", package: "swift-configuration"),
@@ -112,6 +113,7 @@ let package = Package(
         .target(
             name: "NTSCrypto",
             dependencies: [
+                .target(name: "NTP"),
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "CryptoExtras", package: "swift-crypto"),
             ]
