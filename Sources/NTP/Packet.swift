@@ -117,7 +117,9 @@ public struct NTPv4Packet: Sendable, Equatable {
     /// Message Mode
     public var mode: NTPv4Mode
 
-    /// Stratum of the server, in requests this is always 0. Servers may set the following values:
+    /// Stratum of the server
+    ///
+    /// In requests this is always 0. Servers may set the following values:
     ///
     /// | Stratum | Value                                                            |
     /// |---------|------------------------------------------------------------------|
@@ -342,7 +344,9 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
     /// Message Mode
     public var mode: NTPv5Mode
 
-    /// Stratum of the server, in requests this is always 0. Servers may set the following values:
+    /// Stratum of the server
+    ///
+    /// In requests this is always 0. Servers may set the following values:
     ///
     /// | Stratum | Value                                                            |
     /// |---------|------------------------------------------------------------------|
