@@ -102,17 +102,10 @@ struct Belville {
             logger.warning("No NTS-KE configuration found, NTS-KE server will not start!")
         }
 
-        // NTP Server
-        do {
-            let ntpServerConfig = try NTPServerConfiguration(config: configReader, cookieKey: cookieKey)
-            let ntpServer = NTPServer(config: ntpServerConfig, logger: logger, upstreamSource: upstreamSource)
-            services.append(ntpServer)
-        } catch {
-            logger.critical("Invalid NTP server configuration - \(error)")
-            exit(1)
-        }
-
         // NTP Client
+        //
+        // This is setup before the server so that the values for upstream are set and usable,
+        // or the server won't know and will run permanently in a unsynchronised state.
         if let ntpClientConfig = try? NTPClientConfiguration(config: configReader) {
             do {
                 let ntpClient = try NTPClient(logger: logger, config: ntpClientConfig)
@@ -126,6 +119,16 @@ struct Belville {
             }
         } else {
             logger.warning("No upstream configuration found, local clock will not be synchronised!")
+        }
+
+        // NTP Server
+        do {
+            let ntpServerConfig = try NTPServerConfiguration(config: configReader, cookieKey: cookieKey)
+            let ntpServer = NTPServer(config: ntpServerConfig, logger: logger, upstreamSource: upstreamSource)
+            services.append(ntpServer)
+        } catch {
+            logger.critical("Invalid NTP server configuration - \(error)")
+            exit(1)
         }
 
         let serviceGroup = ServiceGroup(
