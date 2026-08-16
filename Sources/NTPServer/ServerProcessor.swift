@@ -76,6 +76,10 @@ extension NTPServerProcessor {
         } else {
             res.leapIndicator = .unknown
         }
+        // Synchronisation can only be announced if the leap second status is synchronised,
+        // to prevent a mismatch in status.
+        // TODO: work out what this means for non-UTC timescales
+        if res.leapIndicator.isSynchronised { res.flags.insert(.synchronized) }
         return res
     }
 

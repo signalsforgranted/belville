@@ -28,6 +28,14 @@ struct NTPServerProcessorTests {
         return try NTPServerConfiguration(config: config)
     }
 
+    // Stub remove need to impact the local system clock
+    struct UpstreamStub: UpstreamSyncSource {
+        let leap: LeapIndicator
+        var rootDelay: NTPDuration { get async { .zero } }
+        var leapIndicator: LeapIndicator { get async { leap } }
+        func rootDispersion(at time: Timestamp64) async -> NTPDuration { .zero }
+    }
+
     // This useful function allows us to duplicate a variable and set some things in one shot.
     // Kind of useful in testing, but maybe should be avoided in actual running code since we
     // can afford the performance cost here.
@@ -63,5 +71,25 @@ struct NTPServerProcessorTests {
         #expect(res!.receiveTimestamp > .zero)
         #expect(res!.transmitTimestamp > .zero)
         #expect(res!.poll == 64)
+    }
+
+    @Test("Synchronisation flag in responses only set when upstream is synchronised")
+    func synchronisationFlagSet() async throws {
+        let config = try boilerPlateConfiguration()
+        let req = NTPv5Packet.default
+
+        let synced = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .normal))
+        let syncRes = await synced.handleRequest(req)
+        #expect(syncRes!.flags.contains(.synchronized))
+        #expect(syncRes!.leapIndicator == .normal)
+
+        let unsynced = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .unknown))
+        let unsyncedRes = await unsynced.handleRequest(req)
+        #expect(!unsyncedRes!.flags.contains(.synchronized))
+
+        let standalone = NTPServerProcessor(config: config)
+        let standaloneRes = await standalone.handleRequest(req)
+        #expect(!standaloneRes!.flags.contains(.synchronized))
+        #expect(standaloneRes!.leapIndicator == .unknown)
     }
 }

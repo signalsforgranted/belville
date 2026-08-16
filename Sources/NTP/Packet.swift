@@ -314,13 +314,13 @@ public struct NTPv5Flags: OptionSet, Sendable {
     public var rawValue: UInt16
 
     /// Synchronized - Set by server when the server's clock is synchronised.
-    static let synchronized = NTPv5Flags(rawValue: 1 >> 0)
+    public static let synchronized = NTPv5Flags(rawValue: 0x1)
 
     /// Interleaved - Used by clients to negotiate and servers to confirm that interleaved mode is in use.
-    static let interleaved = NTPv5Flags(rawValue: 1 >> 2)
+    public static let interleaved = NTPv5Flags(rawValue: 0x2)
 
     /// Authentication NAK - Used by servers to signify that authentication of the request has failed.
-    static let authenticationNak = NTPv5Flags(rawValue: 1 >> 4)
+    public static let authenticationNak = NTPv5Flags(rawValue: 0x4)
 
     public init(rawValue: UInt16) {
         self.rawValue = rawValue

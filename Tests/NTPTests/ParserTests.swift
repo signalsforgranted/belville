@@ -74,6 +74,11 @@ struct NTPParserTests {
         let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .response)
+        #expect(
+            packet.flags.contains(.synchronized)
+                && !packet.flags.contains(.interleaved)
+                && !packet.flags.contains(.authenticationNak)
+        )
     }
 
     @Test("Fixture ntpdrs-v5-09 request parses correctly")
