@@ -96,4 +96,10 @@ extension NTSMessage {
         .aeadAlgorithmNegotiation(false, [.AEAD_AES_SIV_CMAC_256]),
         .endOfMessage,
     ]
+
+    public static let `defaultV5Request`: NTSMessage = [
+        .ntsNPN(true, [.NTPv5Draft]),
+        .aeadAlgorithmNegotiation(false, [.AEAD_AES_SIV_CMAC_256]),
+        .endOfMessage,
+    ]
 }
