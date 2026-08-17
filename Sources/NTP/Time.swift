@@ -111,7 +111,7 @@ public struct Time32: Sendable, Equatable {
 
     public init(seconds: UInt8, fraction: UInt32) throws {
         // Maximum permitted value is 16 seconds
-        if seconds > 15 || fraction > 268_435_454 {
+        if seconds > 15 || fraction > 268_435_455 {
             throw NTPTimeErrors.time32InvalidInput()
         }
         self.seconds = seconds
