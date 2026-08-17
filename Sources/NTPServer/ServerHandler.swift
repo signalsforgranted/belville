@@ -41,7 +41,7 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
             )
         } catch let error {
             // TODO: Metrics when packets fail to parse
-            self.logger.error("Parsing of packet failed - \(error.localizedDescription)")
+            self.logger.error("Parsing of packet failed - \(error)")
         }
     }
 
@@ -51,7 +51,7 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
         do {
             try NTPEncoder.writePacket(response.data.packet, to: &responseBuffer)
         } catch let error {
-            self.logger.error("Unable to encode packet for response - \(error.localizedDescription)")
+            self.logger.error("Unable to encode packet for response - \(error)")
             return
         }
         context.writeAndFlush(
@@ -61,7 +61,7 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: any Error) {
-        self.logger.warning("Error caught in request handling: \(error.localizedDescription)")
+        self.logger.warning("Error caught in request handling: \(error)")
         context.close(promise: nil)
     }
 }

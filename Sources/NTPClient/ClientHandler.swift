@@ -35,7 +35,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
             parsedRequest = try NTPParser.parseV5(request.data)
         } catch {
             // TODO: Metrics when packets fail to parse
-            self.logger.warning("Parsing of incoming packet failed")
+            self.logger.warning("Parsing of incoming packet failed from \(request.remoteAddress) - \(error)")
             return
         }
 
@@ -56,7 +56,7 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
         do {
             try NTPEncoder.writePacket(request.data.packet, to: &requestBuffer)
         } catch {
-            self.logger.warning("Unable to encode packet for request!")
+            self.logger.warning("Unable to encode packet for request from \(request.remoteAddress) - \(error)")
             return
         }
         self.logger.trace("Sending request to \(context.remoteAddress!)")
