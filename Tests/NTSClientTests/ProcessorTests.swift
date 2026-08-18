@@ -77,7 +77,7 @@ struct NTSClientProcessorTests {
         #expect(processor.handleResponse(response(with: servers)) == .invalidResponse, "Multiple servers")
         let ports: [NTSRecord] = [
             .portNegotiation(false, 1123),
-            .portNegotiation(false, 2223)
+            .portNegotiation(false, 2223),
         ]
         #expect(processor.handleResponse(response(with: ports)) == .invalidResponse, "Multiple ports")
     }
