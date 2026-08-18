@@ -41,7 +41,9 @@ public struct NTSParser {
             let record: NTSRecord = try match(critical, type, header.1, &buffer)
             records.append(record)
         }
-        return records
+        // If we are here, it means we did not receive an "end of message" record,
+        // indicating the message was incomplete and possibly truncated.
+        throw NTSParseErrors.IncompleteMessage()
     }
 
     /// As we loop through an NTS message, attempt to match each record with a known type.
@@ -169,4 +171,7 @@ public enum NTSParseErrors: Sendable {
 
     /// The warning was something other than an 16 bit integer.
     public struct InvalidWarning: NTSParseError {}
+
+    /// When no end of message is included
+    public struct IncompleteMessage: NTSParseError {}
 }

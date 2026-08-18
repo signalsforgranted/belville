@@ -86,4 +86,18 @@ struct NTSEncoderTests {
         #expect(buffer.readableBytes == 10)
         #expect(Array(buffer.readableBytesView) == [0x80, 0x03, 0x00, 0x02, 0x00, 0x2A] + rawEndOfMessage)
     }
+
+    @Test("No end of message throws an error when parsing")
+    func testTruncatedMessage() throws {
+        let request: [NTSRecord] = [
+            .ntsNPN(true, [.NTPv4]), .serverNegotiation(false, "test-server"), .portNegotiation(false, 4460),
+        ]
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTSEncoder.writePacket(request, to: &buffer)
+        buffer.moveWriterIndex(to: buffer.writerIndex - 4)
+
+        #expect(throws: NTSParseErrors.IncompleteMessage.self) {
+            let _ = try NTSParser.parse(buffer)
+        }
+    }
 }
