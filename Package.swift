@@ -33,22 +33,26 @@ let package = Package(
         .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/jpsim/Yams", from: "6.2.2"),
-        .package(url: "https://github.com/apple/swift-async-dns-resolver", .upToNextMajor(from: "0.1.0")),
         .package(url: "https://github.com/apple/swift-system", from: "1.6.0"),
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
+        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.0.0"),
+
+        .package(url: "https://github.com/apple/swift-async-dns-resolver", .upToNextMajor(from: "0.1.0")),
 
         // TODO: Revert once #595 is merged and new release made available
         .package(url: "https://github.com/signalsforgranted/swift-nio-ssl/", branch: "export-keying-material"),
-
         //.package(url: "https://github.com/apple/swift-nio-ssl", from: "2.37.0"),
         .package(url: "https://github.com/apple/swift-crypto.git", "1.0.0"..<"5.0.0"),
-        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.0.0"),
+
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
+
         .package(url: "https://github.com/apple/swift-configuration", from: "1.2.0", traits: [.defaults, "YAML"]),
+        .package(url: "https://github.com/jpsim/Yams", from: "6.2.2"),
+
         .package(url: "https://github.com/apple/swift-log", from: "1.14.0"),
         .package(url: "https://github.com/apple/swift-metrics", "1.0.0"..<"3.0.0"),
 
+        // Test and development dependencies
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0"),
     ],
