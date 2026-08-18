@@ -15,10 +15,10 @@ import NTS
 
 public struct NTSClientConfiguration: Sendable {
 
-    // Host name or IP to connect to
+    /// Host name or IP to connect to
     public let host: String
 
-    // Port to connect to
+    /// Port to connect to
     public let port: Int
 
     /// TLS configuration to use when connecting to the NTS-KE server
@@ -42,9 +42,9 @@ public struct NTSClientConfiguration: Sendable {
         port: Int = 4460,
         alpns: [String] = ["ntske/1"],
         additionalTrustRoots: [NIOSSLCertificate] = [],
-        offeredAlgorithms: [AEADNegotiationAlgorithm] = [],
-        offeredProtocols: [NTSNPN] = [])
-    {
+        offeredAlgorithms: [AEADNegotiationAlgorithm] = [.AEAD_AES_SIV_CMAC_256],
+        offeredProtocols: [NTSNPN] = [.NTPv5Draft]
+    ) {
         self.host = host
         self.port = port
         self.offeredAlgorithms = offeredAlgorithms
@@ -53,15 +53,15 @@ public struct NTSClientConfiguration: Sendable {
         self.tlsConfig = Self.setupTLSConfiguration(alpns: alpns, additionalCerts: additionalTrustRoots)
     }
 
-    // - Parameters:
-    //   - config: A `ConfigReader` with all required keys set
-    // - Throws: When required keys (currently only host) are not set.
+    /// - Parameters:
+    ///   - config: A `ConfigReader` with all required keys set
+    /// - Throws: When required keys (currently only host) are not set.
     public init(config: ConfigReader) throws {
         self.host = try config.requiredString(forKey: "ntske_client.host")
         self.port = config.int(forKey: "ntske_client.port", default: 4460)
         let alpn = config.string(forKey: "ntske_client.alpn", default: "ntske/1")
         let caCerts = try config.stringArray(forKey: "ntske_client.ca_certs", default: [])
-            .flatMap { try NIOSSLCertificate.fromPEMBytes(Array($0.utf8))}
+            .flatMap { try NIOSSLCertificate.fromPEMBytes(Array($0.utf8)) }
         self.tlsConfig = Self.setupTLSConfiguration(alpns: [alpn], additionalCerts: caCerts)
 
         // TODO: Make these accessible too, but require conversions
@@ -69,10 +69,10 @@ public struct NTSClientConfiguration: Sendable {
         self.offeredProtocols = [.NTPv5Draft]
     }
 
-    private static func setupTLSConfiguration(alpns: [String], additionalCerts: [NIOSSLCertificate]) -> TLSConfiguration {
+    private static func setupTLSConfiguration(alpns: [String], additionalCerts: [NIOSSLCertificate]) -> TLSConfiguration
+    {
         var tlsConfig = TLSConfiguration.makeClientConfiguration()
         tlsConfig.minimumTLSVersion = .tlsv13
-        tlsConfig.maximumTLSVersion = .tlsv13
         tlsConfig.applicationProtocols = alpns
         tlsConfig.additionalTrustRoots = [.certificates(additionalCerts)]
         return tlsConfig
