@@ -19,13 +19,13 @@ import NTS
 public struct NTSClient: Sendable {
     public let config: NTSClientConfiguration
     private let logger: Logger
-    private let group: MultiThreadedEventLoopGroup
+    public let group: MultiThreadedEventLoopGroup
     private let sslContext: NIOSSLContext
 
-    public init(config: NTSClientConfiguration, logger: Logger, group: MultiThreadedEventLoopGroup) throws {
+    public init(config: NTSClientConfiguration, logger: Logger) throws {
         self.config = config
         self.logger = logger
-        self.group = group
+        self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
         self.sslContext = try NIOSSLContext(configuration: config.tlsConfig)
     }
 

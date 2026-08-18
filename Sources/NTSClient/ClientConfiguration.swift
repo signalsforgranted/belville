@@ -30,6 +30,8 @@ public struct NTSClientConfiguration: Sendable {
     /// NTP versions to offer in the NTS request
     let offeredProtocols: [NTSNPN]
 
+    let maxThreads: Int
+
     /// - Parameters:
     ///   - host: The hostname or IP of the NTS-KE service
     ///   - port: TCP port (defaults to 4460)
@@ -43,12 +45,14 @@ public struct NTSClientConfiguration: Sendable {
         alpns: [String] = ["ntske/1"],
         additionalTrustRoots: [NIOSSLCertificate] = [],
         offeredAlgorithms: [AEADNegotiationAlgorithm] = [.AEAD_AES_SIV_CMAC_256],
-        offeredProtocols: [NTSNPN] = [.NTPv5Draft]
+        offeredProtocols: [NTSNPN] = [.NTPv5Draft],
+        maxThreads: Int = 1
     ) {
         self.host = host
         self.port = port
         self.offeredAlgorithms = offeredAlgorithms
         self.offeredProtocols = offeredProtocols
+        self.maxThreads = maxThreads
 
         self.tlsConfig = Self.setupTLSConfiguration(alpns: alpns, additionalCerts: additionalTrustRoots)
     }
@@ -59,6 +63,7 @@ public struct NTSClientConfiguration: Sendable {
     public init(config: ConfigReader) throws {
         self.host = try config.requiredString(forKey: "ntske_client.host")
         self.port = config.int(forKey: "ntske_client.port", default: 4460)
+        self.maxThreads = config.int(forKey: "ntske_client.max_threads", default: 1)
         let alpn = config.string(forKey: "ntske_client.alpn", default: "ntske/1")
         let caCerts = try config.stringArray(forKey: "ntske_client.ca_certs", default: [])
             .flatMap { try NIOSSLCertificate.fromPEMBytes(Array($0.utf8)) }

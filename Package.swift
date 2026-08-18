@@ -150,9 +150,11 @@ let package = Package(
             name: "arnold",
             dependencies: [
                 .target(name: "NTPClient"),
+                .target(name: "NTSClient"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
             ]
         ),
         .executableTarget(
