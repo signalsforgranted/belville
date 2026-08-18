@@ -200,6 +200,13 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "NTSClientTests",
+            dependencies: [
+                .target(name: "NTS"),
+                .target(name: "NTSClient"),
+            ]
+        ),
+        .testTarget(
             name: "NTSCryptoTests",
             dependencies: ["NTSCrypto"]
         ),
