@@ -15,7 +15,7 @@ import NTP
 private func fuzzInput(_ bytes: UnsafeRawBufferPointer, _ count: Int) throws {
     var buffer = ByteBufferAllocator().buffer(capacity: count)
     buffer.writeBytes(bytes)
-    let _ = try NTPv5Parser.parsePacket(buffer: buffer)
+    let _ = try NTPParser.parseV5(buffer)
 }
 
 @_cdecl("LLVMFuzzerTestOneInput")

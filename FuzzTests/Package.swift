@@ -17,7 +17,7 @@ let package = Package(
     name: "FuzzTesting",
     dependencies: [
         .package(name: "belville", path: ".."),
-        .package(url: "https://github.com/apple/swift-nio", from: "2.91.0"),
+        .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
     ],
     targets: [
         .executableTarget(
