@@ -12,11 +12,8 @@
 import NIOCore
 import NIOSSL
 
-/// Provider which can access the exported keying material
+/// Provider which can access the exported keying material in the TLS connection.
 public struct NTSNIOSSLKeyExporter {
-
-    /// Channel context of the connection
-    private let channelContext: ChannelHandlerContext
 
     /// TLS Exporter label, this should match the IANA TLS Exporter Labels registry:
     /// - SeeAlso:
@@ -31,21 +28,18 @@ public struct NTSNIOSSLKeyExporter {
     /// Length of bytes to request - aka the length of the key
     let keyLength: Int
 
-    public init(channelContext: ChannelHandlerContext, label: String, keyContext: [UInt8], keyLength: Int) {
-        self.channelContext = channelContext
+    public init(label: String, keyContext: [UInt8], keyLength: Int) {
         self.label = label
         self.keyContext = keyContext
         self.keyLength = keyLength
     }
 
     public init(
-        channelContext: ChannelHandlerContext,
         label: String = "EXPORTER-network-time-security",
         ntpVersion: NTSNPN,
         aeadAlgorithm: AEADNegotiationAlgorithm,
         keyType: KeyType
     ) {
-        self.channelContext = channelContext
         self.label = label
         // For NTS, RFC 8915 section 5.1 describes the key context value of three elements in 5 bytes:
         self.keyContext = [
@@ -67,8 +61,11 @@ public struct NTSNIOSSLKeyExporter {
             }
     }
 
-    public func exportKey() throws -> [UInt8] {
-        let material = try self.channelContext.pipeline.syncOperations.nioSSL_exportKeyingMaterial(
+    /// Export key from within a context handler.
+    ///
+    /// - Warning: This is not thread safe, and must be called in the connection's event loop.
+    public func exportKey(context: ChannelHandlerContext) throws -> [UInt8] {
+        let material = try context.pipeline.syncOperations.nioSSL_exportKeyingMaterial(
             label: self.label,
             context: self.keyContext,
             outputByteCount: self.keyLength
@@ -76,9 +73,22 @@ public struct NTSNIOSSLKeyExporter {
         return Array(material)
     }
 
+    /// Export keying material from a channel
+    ///
+    /// - Note: Unlike the synchronous context method, this is thread safe and may be called from off the event loop.
+    public func exportKey(channel: any Channel) async throws -> [UInt8] {
+        let material = try await channel.nioSSL_exportKeyingMaterial(
+            label: self.label,
+            context: self.keyContext,
+            outputByteCount: self.keyLength
+        ).get()
+        return Array(material)
+    }
+
 }
 
 /// The NTS key type
+// FIXME: Does this need to live somewhere else?
 public enum KeyType: UInt8 {
     case clientToServer = 0x00
     case serverToClient = 0x01

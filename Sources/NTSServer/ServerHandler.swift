@@ -50,17 +50,15 @@ internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
         if case .success(let selectedProtocol?, let algorithm?) = outcome {
             do {
                 let s2cKey = try NTSNIOSSLKeyExporter(
-                    channelContext: context,
                     ntpVersion: selectedProtocol,
                     aeadAlgorithm: algorithm,
                     keyType: .serverToClient
-                ).exportKey()
+                ).exportKey(context: context)
                 let c2sKey = try NTSNIOSSLKeyExporter(
-                    channelContext: context,
                     ntpVersion: selectedProtocol,
                     aeadAlgorithm: algorithm,
                     keyType: .clientToServer
-                ).exportKey()
+                ).exportKey(context: context)
                 let plaintext = NTSCookiePlaintext(
                     algorithm: algorithm,
                     serverToClientKey: s2cKey,

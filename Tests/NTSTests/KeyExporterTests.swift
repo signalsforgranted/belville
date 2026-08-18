@@ -119,17 +119,15 @@ struct NTSKeyExporterTests {
     @Test("Exported keying material matches")
     func matchingExportedMaterial() throws {
         let client = try NTSNIOSSLKeyExporter(
-            channelContext: self.clientContext,
             ntpVersion: .NTPv4,
             aeadAlgorithm: .AEAD_AES_SIV_CMAC_256,
             keyType: .serverToClient
-        ).exportKey()
+        ).exportKey(context: self.clientContext)
         let server = try NTSNIOSSLKeyExporter(
-            channelContext: self.serverContext,
             ntpVersion: .NTPv4,
             aeadAlgorithm: .AEAD_AES_SIV_CMAC_256,
             keyType: .serverToClient
-        ).exportKey()
+        ).exportKey(context: self.serverContext)
 
         #expect(client == server)
         #expect(client.count == 32)
@@ -138,17 +136,15 @@ struct NTSKeyExporterTests {
     @Test("Client-to-server and server-to-client keys do not match")
     func clientAndServerKeysDontMatch() throws {
         let c2s = try NTSNIOSSLKeyExporter(
-            channelContext: self.clientContext,
             ntpVersion: .NTPv4,
             aeadAlgorithm: .AEAD_AES_SIV_CMAC_256,
             keyType: .clientToServer
-        ).exportKey()
+        ).exportKey(context: self.clientContext)
         let s2c = try NTSNIOSSLKeyExporter(
-            channelContext: self.clientContext,
             ntpVersion: .NTPv4,
             aeadAlgorithm: .AEAD_AES_SIV_CMAC_256,
             keyType: .serverToClient
-        ).exportKey()
+        ).exportKey(context: self.clientContext)
         #expect(c2s != s2c)
     }
 
