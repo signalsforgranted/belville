@@ -225,6 +225,7 @@ public struct NTPParser {
 
             // Include the offset if the extension is an NTS Authenticator Extension Field (0x0404),
             // So that the boundary of authenticated content can be returned.
+            // TODO: Record extensions.count here, as unauthenticated extension fields must be discarded.
             if header.0 == 0x0404 && authOffset == nil {
                 authOffset = fieldStart
             }

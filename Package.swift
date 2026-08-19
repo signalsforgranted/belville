@@ -75,6 +75,7 @@ let package = Package(
                 .target(name: "Clock"),
                 .target(name: "NTP"),
                 .target(name: "Sync"),
+                .target(name: "NTSClient"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
                 .product(name: "AsyncDNSResolver", package: "swift-async-dns-resolver"),

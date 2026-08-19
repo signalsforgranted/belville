@@ -301,6 +301,11 @@ extension NTPConnection {
         txTimestamp: Clock.TimeSpec,
         txMonotonic: Clock.TimeSpec
     ) async throws -> NTPClientResponse {
+        var response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>?
+        for try await message in inbound {
+            response = message
+            break
+        }
         var rxTimestamp = Clock.TimeSpec()
         var rxMonotonic = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp) == 0,
@@ -308,11 +313,6 @@ extension NTPConnection {
         else {
             self.logger.error("Unable to get local system time!")
             throw NTPClientErrors.unableToAcquireLocalClock()
-        }
-        var response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>?
-        for try await message in inbound {
-            response = message
-            break
         }
 
         guard let response else {
