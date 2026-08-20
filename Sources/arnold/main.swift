@@ -13,6 +13,7 @@ import ArgumentParser
 import Clock
 import Configuration
 import Logging
+import NIOCore
 import NIOSSL
 import NTPClient
 import NTSClient
@@ -22,7 +23,7 @@ import Sync
 struct ArnoldArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "arnold is an NTP and NTS client",
-        usage: "arnold <host> [port]",
+        usage: "arnold <host> [arguments]",
         discussion: """
             By default arnold won't set your local clock, only returning the response from server.
             """
@@ -30,11 +31,20 @@ struct ArnoldArguments: ParsableCommand {
     @Flag(help: ArgumentHelp("Increase logging verbosity"))
     var verbose: Bool = false
 
-    @Argument(help: ArgumentHelp("Server name to connect to"))
-    var host: String
+    @Argument(help: ArgumentHelp("NTP Server name to connect to"))
+    var ntpHost: String
 
-    @Argument(help: ArgumentHelp("UDP port to use"))
-    var port: Int?
+    @Option(help: ArgumentHelp("UDP port to use for NTP"))
+    var ntpPort: Int?
+
+    @Flag(help: ArgumentHelp("Secure the request with NTS"))
+    var useNts: Bool = false
+
+    @Option(help: ArgumentHelp("NTS-KE host to query"))
+    var ntsKeHost: String?
+
+    @Option(help: ArgumentHelp("TCP port to use for NTS"))
+    var ntsKePort: Int?
 
     @Flag(help: ArgumentHelp("Continuously synchronise instead of a single one-shot query"))
     var sync: Bool = false
@@ -53,11 +63,13 @@ let options = ArnoldArguments.parseOrExit()
 let envConfig = ConfigReader(providers: [EnvironmentVariablesProvider()]).scoped(to: "arnold")
 
 // Set all the optional fields, the bare minimum is the host to query
-let (verbose, port, sync, setClock) = (
+let (verbose, ntpPort, sync, setClock, ntsKeHost, ntsKePort) = (
     options.verbose || envConfig.bool(forKey: "verbose", default: false),
-    options.port ?? envConfig.int(forKey: "port", default: 123),
+    options.ntpPort ?? envConfig.int(forKey: "ntp_port", default: 123),
     options.sync || envConfig.bool(forKey: "sync", default: false),
-    options.setClock || envConfig.bool(forKey: "setClock", default: false)
+    options.setClock || envConfig.bool(forKey: "set_clock", default: false),
+    options.ntsKeHost ?? envConfig.string(forKey: "nts_host", default: options.ntpHost),
+    options.ntsKePort ?? envConfig.int(forKey: "nts_port", default: 4460)
 )
 
 var logger = Logger(label: "arnold")
@@ -66,16 +78,16 @@ logger.logLevel = verbose ? .trace : .info
 let ntpClient = try NTPClient(
     logger: logger,
     config: NTPClientConfiguration(
-        servers: [NTPServerEndpoint(host: options.host, port: port)],
+        servers: [NTPServerEndpoint(host: options.ntpHost, port: ntpPort)],
         options: NTPClientOptions()
     )
 )
 
-if options.onlyNts {  // Only perform an NTS-KE handshake
+if options.useNts || options.onlyNts {
     let ntsClient = try NTSClient(
         config: NTSClientConfiguration(
-            host: options.host,
-            port: options.port ?? 4460,
+            host: ntsKeHost,
+            port: ntsKePort,
             additionalTrustRoots: try options.extraCert.map { try NIOSSLCertificate.fromPEMFile($0) } ?? []
         ),
         logger: logger
@@ -88,12 +100,47 @@ if options.onlyNts {  // Only perform an NTS-KE handshake
             Protocol:   \(session.parameters.selectedProtocol)
             Algorithm:  \(session.parameters.aeadAlgorithm)
             NTP Server: \(session.parameters.ntpHost ?? session.ntsKeServerAddress.ipAddress ?? "unknown")
-            NTP Port:   \(session.parameters.ntpPort ?? 123)
+            NTP Port:   \(session.parameters.ntpPort.map(Int.init) ?? ntpPort)
             Cookies Received: \(session.parameters.cookies.count)
             """
         )
+
+        if !options.onlyNts {
+            let store = NTSSessionStore(client: ntsClient)
+            await store.refill(with: session)
+            let ntpAddress = try SocketAddress(
+                ipAddress: session.parameters.ntpHost ?? session.ntsKeServerAddress.ipAddress ?? "",
+                port: session.parameters.ntpPort.map(Int.init) ?? ntpPort
+            )
+            // TODO: Refactor - using NTS's thread group?!
+            let connection = NTPConnection(
+                logger: logger,
+                options: NTPClientOptions(),
+                server: NTPServerEndpoint(host: options.ntpHost, port: ntpPort),
+                address: ntpAddress,
+                ntsSessionStore: store,
+                group: ntsClient.group,
+            )
+            var rng = RNG()
+            let res = try await connection.query(clientCookie: rng.next())
+            let delta = res.rxTimestamp - res.txTimestamp
+            logger.info(  // TODO: Clean up time representations - 8601? Something else?
+                """
+                Response Received:
+                Stratum: \(res.data.stratum)
+                Timescale: \(res.data.timescale)
+                Next Poll: \(res.data.poll) seconds
+                Transmit Time (T1):         \(res.txTimestamp)
+                Received Timestamp (T2):    \(res.data.receiveTimestamp)
+                Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
+                Received Time (T4):         \(res.rxTimestamp)
+                Duration: \(delta) ns
+                """
+            )
+        }
+
     } catch {
-        logger.error("NTS-KE handshake failed - \(error)")
+        logger.error("NTS-KE failed - \(error)")
     }
     try await ntsClient.group.shutdownGracefully()
 
