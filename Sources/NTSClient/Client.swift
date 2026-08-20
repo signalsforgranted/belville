@@ -109,4 +109,6 @@ public enum NTSClientErrors: Sendable {
     /// NTS negotiation failed (e.g. mismatch in protocols)
     public struct NegotiationFailed: NTSClientError { public let result: NTSClientNegotiation }
 
+    /// When an attempt to refill the cookie jar fails and none are available
+    public struct NoCookiesAvailable: NTSClientError {}
 }

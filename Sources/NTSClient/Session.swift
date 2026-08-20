@@ -37,12 +37,13 @@ public struct NTSRequestMaterial: Sendable {
 
 /// Holds state of an NTS session and any unused cookies.
 public actor NTSSessionStore {
-    private var session: NTSSession
+    private let client: NTSClient
+    private var session: NTSSession?
     private var cookies: [[UInt8]]
 
-    public init(session: NTSSession) {
-        self.session = session
-        self.cookies = session.parameters.cookies
+    public init(client: NTSClient) {
+        self.client = client
+        self.cookies = []
     }
 }
 
@@ -52,7 +53,7 @@ extension NTSSessionStore {
     /// - Returns: Material for one request including cookie and number of placeholders, or `nil` when no
     ///            unused cookies are left.
     public func take() -> NTSRequestMaterial? {
-        guard !cookies.isEmpty else { return nil }
+        guard let session = self.session, !cookies.isEmpty else { return nil }
         let cookie = self.cookies.removeFirst()
         return NTSRequestMaterial(cookie: cookie, placeholders: max(0, 7 - cookies.count), session: session)
     }
@@ -64,5 +65,14 @@ extension NTSSessionStore {
     public func refill(with session: NTSSession) {
         self.session = session
         self.cookies = session.parameters.cookies
+    }
+
+    /// Material for one request, making a call back to the NTS-KE server if there is no more unused cookies.
+    /// - Throws: If a call to the NTS-KE server is made and fails
+    public func material() async throws -> NTSRequestMaterial {
+        if let material = self.take() { return material }
+        self.refill(with: try await self.client.handshake())
+        guard let material = self.take() else { throw NTSClientErrors.NoCookiesAvailable() }
+        return material
     }
 }

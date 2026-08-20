@@ -15,6 +15,7 @@ import Logging
 import NIOCore
 import NIOPosix
 import NTP
+import NTSClient
 import ServiceLifecycle
 import Sync
 
@@ -187,6 +188,7 @@ extension NTPClient {
 
 public protocol NTPClientError: Error, Equatable {}
 
+// TODO: Make casing of errors consistent across code-base
 public enum NTPClientErrors: Sendable {
 
     /// When a user requested more than one server be requested against in a one-shot context
@@ -200,6 +202,9 @@ public enum NTPClientErrors: Sendable {
 
     /// When the client receives an insufficient amount of data in response
     public struct notEnoughBytes: NTPClientError {}
+
+    /// Authentication of the packet with NTS fails
+    public struct NTSVerificationFailed: NTPClientError {}
 }
 
 public struct NTPSynchronisation: Sendable {
@@ -231,6 +236,9 @@ public struct NTPConnection: Sendable {
     /// The specific IP address to connect to, as a DNS record contained in ``server`` may return multiple.
     private let address: SocketAddress
 
+    /// NTS Session state, `nil` when NTS is not in use for the connection
+    private let ntsSessionStore: NTSSessionStore?
+
     private let group: MultiThreadedEventLoopGroup
     let processor: NTPClientProcessor
 
@@ -239,6 +247,7 @@ public struct NTPConnection: Sendable {
         options: NTPClientOptions,
         server: NTPServerEndpoint,
         address: SocketAddress,
+        ntsSessionStore: NTSSessionStore? = nil,
         group: MultiThreadedEventLoopGroup
     ) {
         self.logger = logger
@@ -247,6 +256,7 @@ public struct NTPConnection: Sendable {
         self.address = address
         self.group = group
         self.processor = NTPClientProcessor(options)
+        self.ntsSessionStore = ntsSessionStore
     }
 }
 
@@ -257,6 +267,7 @@ extension NTPConnection {
     /// - Returns: An ``NTPClientResponse`` on receiving a successful response
     /// - Throws: if local clock can't be acquired, or there is an error writing
     public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
+        let material = try await self.ntsSessionStore?.material()
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
             .channelInitializer { channel in
@@ -275,7 +286,18 @@ extension NTPConnection {
             }
         return try await channel.executeThenClose { inbound, outbound in
             self.logger.debug("Sending time request to \(server.host):\(server.port)")
-            let request = self.processor.buildV5Request(clientCookie: clientCookie)
+            let request: NTPv5Packet
+            let uniqueIdentifier: [UInt8]?
+
+            if let material {
+                (request, uniqueIdentifier) = try self.processor.buildNTSV5Request(
+                    clientCookie: clientCookie,
+                    material: material
+                )
+            } else {
+                request = self.processor.buildV5Request(clientCookie: clientCookie)
+                uniqueIdentifier = nil
+            }
 
             var txTimestamp = Clock.TimeSpec()
             var txMonotonic = Clock.TimeSpec()
@@ -292,15 +314,42 @@ extension NTPConnection {
                     data: NTPResultPacket(packet: request, associatedData: nil)
                 )
             )
-            return try await self.getResponseFromStream(inbound, txTimestamp: txTimestamp, txMonotonic: txMonotonic)
+
+            let (response, rxTimestamp, rxMonotonic) = try await self.awaitResponse(inbound)
+            let packet: NTPv5Packet
+            if let material, let uniqueIdentifier {
+                guard
+                    let opened = self.processor.openNTSV5Response(
+                        response.data,
+                        material: material,
+                        uniqueIdentifier: uniqueIdentifier
+                    )
+                else {
+                    self.logger.warning("NTS response failed verification!")
+                    throw NTPClientErrors.NTSVerificationFailed()
+                }
+                await self.ntsSessionStore?.store(cookies: opened.cookies)
+                packet = opened.packet
+            } else {
+                packet = response.data.packet
+            }
+            return NTPClientResponse(
+                txTimestamp: txTimestamp,
+                rxTimestamp: rxTimestamp,
+                roundTripDelay: NTPDuration(nanoseconds: Int64(rxMonotonic - txMonotonic)),
+                data: packet
+            )
+
         }
     }
 
-    func getResponseFromStream(
+    func awaitResponse(
         _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>,
-        txTimestamp: Clock.TimeSpec,
-        txMonotonic: Clock.TimeSpec
-    ) async throws -> NTPClientResponse {
+    ) async throws -> (
+        response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
+        rxTimestamp: Clock.TimeSpec,
+        rxMonotonic: Clock.TimeSpec
+    ) {
         var response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>?
         for try await message in inbound {
             response = message
@@ -319,12 +368,6 @@ extension NTPConnection {
             self.logger.error("Received insufficient data from the server!")
             throw NTPClientErrors.notEnoughBytes()
         }
-        let roundTripDelay = NTPDuration(nanoseconds: Int64(rxMonotonic - txMonotonic))
-        return NTPClientResponse(
-            txTimestamp: txTimestamp,
-            rxTimestamp: rxTimestamp,
-            roundTripDelay: roundTripDelay,
-            data: response.data.packet
-        )
+        return (response, rxTimestamp, rxMonotonic)
     }
 }
