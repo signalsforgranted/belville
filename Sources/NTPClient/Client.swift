@@ -14,6 +14,7 @@ import Clock
 import Logging
 import NIOCore
 import NIOPosix
+import NIOSSL
 import NTP
 import NTSClient
 import ServiceLifecycle
@@ -118,6 +119,31 @@ extension NTPClient {
             + (a.map { try SocketAddress(ipAddress: $0.address.description, port: server.port) })
         guard !addresses.isEmpty else { throw NTPClientErrors.noHostsResolved() }
         return addresses
+    }
+
+    /// Initialise an NTS session for a given NTP+NTS service, when configured.
+    /// - Parameter server: Server to check for NTS configuration
+    /// - Throws: If a configured certificate can't be read, or NTS-KE request fails
+    /// - Returns: A seeded store and the session, or `nil` if no NTS configuration is present
+    private func ntsSession(
+        for server: NTPServerEndpoint
+    ) async throws -> (store: NTSSessionStore, session: NTSSession)? {
+        guard let nts = server.nts else { return nil }
+        let client = try NTSClient(
+            config: NTSClientConfiguration(
+                host: nts.host ?? server.host,
+                port: nts.port,
+                additionalTrustRoots: try nts.additionalTrustRoots.flatMap {
+                    try NIOSSLCertificate.fromPEMBytes(Array($0.utf8))
+                }
+            ),
+            logger: self.logger,
+            group: self.group
+        )
+        let session = try await client.handshake()
+        let store = NTSSessionStore(client: client)
+        await store.refill(with: session)
+        return (store, session)
     }
 
     /// Bootstrap the clients to query and synchronise the clock.

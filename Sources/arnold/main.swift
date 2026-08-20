@@ -14,6 +14,7 @@ import Clock
 import Configuration
 import Logging
 import NIOCore
+import NIOPosix
 import NIOSSL
 import NTPClient
 import NTSClient
@@ -74,6 +75,7 @@ let (verbose, ntpPort, sync, setClock, ntsKeHost, ntsKePort) = (
 
 var logger = Logger(label: "arnold")
 logger.logLevel = verbose ? .trace : .info
+let group = MultiThreadedEventLoopGroup(numberOfThreads: 10)
 
 let ntpClient = try NTPClient(
     logger: logger,
@@ -90,7 +92,8 @@ if options.useNts || options.onlyNts {
             port: ntsKePort,
             additionalTrustRoots: try options.extraCert.map { try NIOSSLCertificate.fromPEMFile($0) } ?? []
         ),
-        logger: logger
+        logger: logger,
+        group: group
     )
     do {
         let session: NTSSession = try await ntsClient.handshake()
@@ -119,7 +122,7 @@ if options.useNts || options.onlyNts {
                 server: NTPServerEndpoint(host: options.ntpHost, port: ntpPort),
                 address: ntpAddress,
                 ntsSessionStore: store,
-                group: ntsClient.group,
+                group: group,
             )
             var rng = RNG()
             let res = try await connection.query(clientCookie: rng.next())
@@ -142,7 +145,7 @@ if options.useNts || options.onlyNts {
     } catch {
         logger.error("NTS-KE failed - \(error)")
     }
-    try await ntsClient.group.shutdownGracefully()
+    try await group.shutdownGracefully()
 
 } else if sync {  // Synchronise the clock via NTP
     let synchronisation = try await ntpClient.synchroniser(setClock: setClock)

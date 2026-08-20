@@ -11,16 +11,21 @@
 
 import Configuration
 import NTP
+import NTSClient
 import Sync
 import Yams
 
 /// Represents an individual server to synchronise to.
 public struct NTPServerEndpoint: Sendable, Decodable {
 
-    /// Hostname - either DNS or IP address
+    /// Hostname
+    ///
+    /// This can be either a literal IP adddress or hostname.
     public let host: String
 
-    /// Port number of server - by default, NTP's allocated port is assumed
+    /// Port number of server
+    ///
+    /// By default, NTP's allocated port is assumed.
     public let port: Int
 
     /// Starting polling interval.
@@ -29,16 +34,19 @@ public struct NTPServerEndpoint: Sendable, Decodable {
     /// The default is 64 seconds, as this is the recommendation for internet based NTP.
     public let pollInterval: Int
 
+    /// NTS-KE server information
+    public let nts: NTSEndpoint?
+
     private enum CodingKeys: String, CodingKey {
-        case host, port, pollInterval
+        case host, port, pollInterval, nts
     }
 
-    // TODO: NTS
     // TODO: Any other tuning parameters
-    public init(host: String, port: Int = 123, pollInterval: Int = 64) {
+    public init(host: String, port: Int = 123, pollInterval: Int = 64, nts: NTSEndpoint? = nil) {
         self.host = host
         self.port = port
         self.pollInterval = pollInterval
+        self.nts = nts
     }
 
     /// Interface for initialisation when reading from YAML configuration
@@ -47,6 +55,7 @@ public struct NTPServerEndpoint: Sendable, Decodable {
         self.host = try container.decode(String.self, forKey: .host)
         self.port = try container.decode(Int.self, forKey: .port)
         self.pollInterval = try container.decodeIfPresent(Int.self, forKey: .pollInterval) ?? 64
+        self.nts = try container.decodeIfPresent(NTSEndpoint.self, forKey: .nts)
     }
 }
 
