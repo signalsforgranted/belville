@@ -197,7 +197,9 @@ let package = Package(
             name: "NTPServerTests",
             dependencies: [
                 .target(name: "NTP"),
+                .target(name: "NTPClient"),
                 .target(name: "NTPServer"),
+                .target(name: "NTSClient"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
             ]
         ),

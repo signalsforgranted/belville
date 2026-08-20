@@ -100,7 +100,9 @@ public struct NTPParser {
             )
         else { throw NTPParseErrors.V4ParseFailure() }
         let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 4)
-        let associatedData = authOffset.flatMap { buffer.getBytes(at: 0, length: $0) }
+        var whole = buffer
+        whole.moveReaderIndex(to: 0)
+        let associatedData = authOffset.flatMap { whole.getBytes(at: 0, length: $0) }
         let packet = NTPv4Packet(
             leapIndicator: header.leapIndicator,
             version: 4,
@@ -161,7 +163,9 @@ public struct NTPParser {
             )
         else { throw NTPParseErrors.V5ParseFailure() }
         let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 5)
-        let associatedData = authOffset.flatMap { buffer.getBytes(at: 0, length: $0) }
+        var whole = buffer
+        whole.moveReaderIndex(to: 0)
+        let associatedData = authOffset.flatMap { whole.getBytes(at: 0, length: $0) }
         let packet = NTPv5Packet(
             leapIndicator: header.leapIndicator,
             version: 5,

@@ -12,11 +12,13 @@
 import Crypto
 import NIOCore
 import NTP
+import NTPClient
 import NTS
 import NTSCrypto
 import Testing
 
 @testable import NTPServer
+@testable import NTSClient
 
 struct NTPServerNTSTests {
 
@@ -106,5 +108,37 @@ struct NTPServerNTSTests {
             key: s2cKey
         )
         #expect(decrypted?.count == 1)
+    }
+
+    @Test("A client generated NTS request opens after a round trip")
+    func clientRequestRoundTrip() throws {
+        let cookie = try NTSCookie.seal(key: mainKey, plaintext: session)
+        let material = NTSRequestMaterial(
+            cookie: cookie,
+            placeholders: 0,
+            session: NTSSession(
+                parameters: NTSNegotiatedParameters(
+                    selectedProtocol: .NTPv5Draft,
+                    aeadAlgorithm: .AEAD_AES_SIV_CMAC_256,
+                    cookies: [cookie],
+                    ntpHost: nil,
+                    ntpPort: nil
+                ),
+                clientToServerKey: c2sKey,
+                serverToClientKey: s2cKey,
+                ntsKeServerAddress: try SocketAddress(ipAddress: "127.0.0.1", port: 4460)
+            ),
+        )
+        let processor = NTPClientProcessor(NTPClientOptions())
+        let (request, _) = try processor.buildNTSV5Request(clientCookie: 0x1234, material: material)
+
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+        try NTPEncoder.writePacket(request, to: &buffer)
+        let parsed = try NTPParser.parseV5(buffer)
+
+        let opened = NTPServer.openNTSRequest(parsed, cookieKey: mainKey)
+        #expect(opened != nil)
+        #expect(opened?.cookies == 1)
+        #expect(opened?.session?.clientToServerKey == c2sKey)
     }
 }
