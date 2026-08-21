@@ -17,17 +17,17 @@ import NTSCrypto
 
 /// Represents the symmetric key and identifier
 public struct NTSCookieKey: Sendable {
-    public let identifier: UInt8
+    public let identifier: UInt32
     public let key: SymmetricKey
 
-    public init(identifier: UInt8, key: SymmetricKey) {
+    public init(identifier: UInt32, key: SymmetricKey) {
         self.identifier = identifier
         self.key = key
     }
 
     /// Generate a new symmetric cookie key
     /// - Parameter identifier: Identifies the key, defaults to zero
-    public static func generate(identifier: UInt8 = 0) -> NTSCookieKey {
+    public static func generate(identifier: UInt32 = 0) -> NTSCookieKey {
         NTSCookieKey(identifier: identifier, key: SymmetricKey(size: .bits256))
     }
 }
@@ -47,14 +47,16 @@ public struct NTSCookiePlaintext: Sendable {
 extension NTSCookiePlaintext {
     public var encoded: [UInt8] {
         let rawValue = algorithm.rawValue
-        return [UInt8(rawValue >> 8), UInt8(rawValue & 0xff)] + serverToClientKey + clientToServerKey
+        // Two reserved bytes align the plaintext and sealed cookie to be divisible by four,
+        // which prevents misalignment when encoded into an NTPv4 extension field.
+        return [0, 0, UInt8(rawValue >> 8), UInt8(rawValue & 0xff)] + serverToClientKey + clientToServerKey
     }
 
     public init(encoded: [UInt8]) throws {
-        guard encoded.count >= 2 else {
+        guard encoded.count >= 4 else {
             throw NTSCookieErrors.InvalidPlaintext()
         }
-        let rawValue = UInt16(encoded[0]) << 8 | UInt16(encoded[1])
+        let rawValue = UInt16(encoded[2]) << 8 | UInt16(encoded[3])
         guard let algorithm = AEADNegotiationAlgorithm(rawValue: rawValue) else {
             throw NTSCookieErrors.UnsupportedAlgorithm()
         }
@@ -65,12 +67,12 @@ extension NTSCookiePlaintext {
         default:
             throw NTSCookieErrors.UnsupportedAlgorithm()
         }
-        guard encoded.count == 2 + keyLength * 2 else {
+        guard encoded.count == 4 + keyLength * 2 else {
             throw NTSCookieErrors.InvalidPlaintext()
         }
         self.algorithm = algorithm
-        self.serverToClientKey = Array(encoded[2..<(2 + keyLength)])
-        self.clientToServerKey = Array(encoded[(2 + keyLength)...])
+        self.serverToClientKey = Array(encoded[4..<(4 + keyLength)])
+        self.clientToServerKey = Array(encoded[(4 + keyLength)...])
     }
 }
 
@@ -99,7 +101,12 @@ public enum NTSCookie {
             plaintext: plaintext.encoded,
             associatedData: [nonce]
         )
-        return [key.identifier] + nonce + tag + ciphertext
+        var buffer = ByteBuffer()
+        buffer.writeInteger(key.identifier, endianness: .big)
+        buffer.writeBytes(nonce)
+        buffer.writeBytes(tag)
+        buffer.writeBytes(ciphertext)
+        return buffer.readBytes(length: buffer.readableBytes) ?? []
     }
 
     public static func open(key: NTSCookieKey, cookie: [UInt8]) throws -> NTSCookiePlaintext {
@@ -107,7 +114,7 @@ public enum NTSCookie {
         let tagLength = 16
 
         var buffer = ByteBuffer(bytes: cookie)
-        guard let identifier: UInt8 = buffer.readInteger(),
+        guard let identifier: UInt32 = buffer.readInteger(),
             let nonce = buffer.readBytes(length: nonceLength),
             let tag = buffer.readBytes(length: tagLength)
         else {

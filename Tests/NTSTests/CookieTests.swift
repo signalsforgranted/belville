@@ -85,10 +85,22 @@ struct NTSCookieTests {
 
     @Test("NTSCookiePlaintext throws UnsupportedAlgorithm for AEAD_AES_SIV_CMAC_384")
     func unsupportedAlgorithm() throws {
-        var encoded: [UInt8] = [0x00, 0x10]  // AEAD_AES_SIV_CMAC_384
+        var encoded: [UInt8] = [0x00, 0x00, 0x00, 0x10]  // AEAD_AES_SIV_CMAC_384
         encoded += Array(repeating: 0, count: 96)
         #expect(throws: NTSCookieErrors.UnsupportedAlgorithm.self) {
             try NTSCookiePlaintext(encoded: encoded)
         }
+    }
+
+    @Test("Sealed cookies are a multiple of four bytes in length")
+    func cookieLengthIsFourByteAligned() throws {
+        let plaintext = NTSCookiePlaintext(
+            algorithm: .AEAD_AES_SIV_CMAC_256,
+            serverToClientKey: Array(repeating: 0x11, count: 32),
+            clientToServerKey: Array(repeating: 0x22, count: 32)
+        )
+        let cookie = try NTSCookie.seal(key: key, plaintext: plaintext)
+        #expect(cookie.count == 104)
+        #expect(cookie.count % 4 == 0)
     }
 }

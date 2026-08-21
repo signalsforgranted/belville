@@ -62,14 +62,7 @@ extension NTSClient {
                 throw NTSClientErrors.NoRemoteAddress()
             }
             try await outbound.write(processor.buildRequest())
-            // TODO: Time out support - A server which complete a TLS handshake but sends nothing
-            //       can leave us hanging around forever :[
-            var response: [NTSRecord]?
-            for try await message in inbound {
-                response = message
-                break
-            }
-            guard let response else { throw NTSClientErrors.NoResponse() }
+            let response = try await self.awaitResponse(inbound)
 
             let result = processor.handleResponse(response)
             guard case .success(let parameters) = result else {
@@ -95,6 +88,28 @@ extension NTSClient {
             )
         }
     }
+
+    private func readResponse(_ inbound: NIOAsyncChannelInboundStream<[NTSRecord]>) async throws -> [NTSRecord] {
+        for try await message in inbound {
+            return message
+        }
+        throw NTSClientErrors.NoResponse()
+    }
+
+    private func awaitResponse(_ inbound: NIOAsyncChannelInboundStream<[NTSRecord]>) async throws -> [NTSRecord] {
+        try await withThrowingTaskGroup(of: [NTSRecord].self) { group in
+            group.addTask { try await self.readResponse(inbound) }
+            group.addTask {
+                try await Task.sleep(for: self.config.queryTimeout)
+                throw NTSClientErrors.HandshakeTimeout()
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else {
+                throw NTSClientErrors.NoResponse()
+            }
+            return result
+        }
+    }
 }
 
 public protocol NTSClientError: Error, Equatable {}
@@ -111,4 +126,7 @@ public enum NTSClientErrors: Sendable {
 
     /// When an attempt to refill the cookie jar fails and none are available
     public struct NoCookiesAvailable: NTSClientError {}
+
+    /// When a request reaches time out
+    public struct HandshakeTimeout: NTSClientError {}
 }

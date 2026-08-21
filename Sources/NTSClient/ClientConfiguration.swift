@@ -30,6 +30,9 @@ public struct NTSClientConfiguration: Sendable {
     /// NTP versions to offer in the NTS request
     let offeredProtocols: [NTSNPN]
 
+    /// Duration to wait for a server's response before timing out and giving up
+    public let queryTimeout: Duration
+
     /// - Parameters:
     ///   - host: The hostname or IP of the NTS-KE service
     ///   - port: TCP port (defaults to 4460)
@@ -37,6 +40,7 @@ public struct NTSClientConfiguration: Sendable {
     ///   - additionalTrustRoots: Add additional PEM formatted server/CA certificates to trust
     ///   - offeredAlgorithms: AEAD algorithm(s) to negotiate with servers
     ///   - offeredProtocols: NTP protocols to negotiate with servers
+    ///   - queryTimeout: Duration to wait before timing out a server response
     public init(
         host: String,
         port: Int = 4460,
@@ -44,6 +48,7 @@ public struct NTSClientConfiguration: Sendable {
         additionalTrustRoots: [NIOSSLCertificate] = [],
         offeredAlgorithms: [AEADNegotiationAlgorithm] = [.AEAD_AES_SIV_CMAC_256],
         offeredProtocols: [NTSNPN] = [.NTPv5Draft],
+        queryTimeout: Duration = .seconds(5)
     ) {
         self.host = host
         self.port = port
@@ -51,6 +56,7 @@ public struct NTSClientConfiguration: Sendable {
         self.offeredProtocols = offeredProtocols
 
         self.tlsConfig = Self.setupTLSConfiguration(alpns: alpns, additionalCerts: additionalTrustRoots)
+        self.queryTimeout = queryTimeout
     }
 
     /// - Parameters:
@@ -67,6 +73,8 @@ public struct NTSClientConfiguration: Sendable {
         // TODO: Make these accessible too, but require conversions
         self.offeredAlgorithms = [.AEAD_AES_SIV_CMAC_256]
         self.offeredProtocols = [.NTPv5Draft]
+
+        self.queryTimeout = Duration.seconds(config.int(forKey: "ntske_client.query_timeout", default: 5))
     }
 
     private static func setupTLSConfiguration(alpns: [String], additionalCerts: [NIOSSLCertificate]) -> TLSConfiguration
@@ -89,16 +97,28 @@ public struct NTSEndpoint: Sendable, Decodable {
     public let port: Int
 
     /// PEM encoded certificates to additionally trust to the system trust chain
+    ///
+    /// This is intended for test scenarios or where it's acceptable to place certificates
+    /// inside of configuration files.
     public let additionalTrustRoots: [String]
 
+    /// List of PEM encoded file paths to additionally trust
+    public let additionalTrustRootFiles: [String]
+
     private enum CodingKeys: String, CodingKey {
-        case host, port, caCerts
+        case host, port, caCerts, caFiles
     }
 
-    public init(host: String? = nil, port: Int = 4460, additionalTrustRoots: [String] = []) {
+    public init(
+        host: String? = nil,
+        port: Int = 4460,
+        additionalTrustRoots: [String] = [],
+        additionalTrustRootFiles: [String] = []
+    ) {
         self.host = host
         self.port = port
         self.additionalTrustRoots = additionalTrustRoots
+        self.additionalTrustRootFiles = additionalTrustRootFiles
     }
 
     public init(from decoder: Decoder) throws {
@@ -106,5 +126,6 @@ public struct NTSEndpoint: Sendable, Decodable {
         self.host = try container.decodeIfPresent(String.self, forKey: .host)
         self.port = try container.decodeIfPresent(Int.self, forKey: .port) ?? 4460
         self.additionalTrustRoots = try container.decodeIfPresent([String].self, forKey: .caCerts) ?? []
+        self.additionalTrustRootFiles = try container.decodeIfPresent([String].self, forKey: .caFiles) ?? []
     }
 }

@@ -21,6 +21,17 @@ import NTSClient
 import ServiceLifecycle
 import Sync
 
+// Required for exit()
+#if os(macOS)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#else
+#error("Unsupported platform!")
+#endif
+
 struct ArnoldArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "arnold is an NTP and NTS client",
@@ -60,128 +71,114 @@ struct ArnoldArguments: ParsableCommand {
     var extraCert: String?
 }
 
-let options = ArnoldArguments.parseOrExit()
-let envConfig = ConfigReader(providers: [EnvironmentVariablesProvider()]).scoped(to: "arnold")
+@main
+struct Arnold {
+    static func main() async throws {
 
-// Set all the optional fields, the bare minimum is the host to query
-let (verbose, ntpPort, sync, setClock, ntsKeHost, ntsKePort) = (
-    options.verbose || envConfig.bool(forKey: "verbose", default: false),
-    options.ntpPort ?? envConfig.int(forKey: "ntp_port", default: 123),
-    options.sync || envConfig.bool(forKey: "sync", default: false),
-    options.setClock || envConfig.bool(forKey: "set_clock", default: false),
-    options.ntsKeHost ?? envConfig.string(forKey: "nts_host", default: options.ntpHost),
-    options.ntsKePort ?? envConfig.int(forKey: "nts_port", default: 4460)
-)
+        let options = ArnoldArguments.parseOrExit()
+        let envConfig = ConfigReader(providers: [EnvironmentVariablesProvider()]).scoped(to: "arnold")
 
-var logger = Logger(label: "arnold")
-logger.logLevel = verbose ? .trace : .info
-let group = MultiThreadedEventLoopGroup(numberOfThreads: 10)
-
-let ntpClient = try NTPClient(
-    logger: logger,
-    config: NTPClientConfiguration(
-        servers: [NTPServerEndpoint(host: options.ntpHost, port: ntpPort)],
-        options: NTPClientOptions()
-    )
-)
-
-if options.useNts || options.onlyNts {
-    let ntsClient = try NTSClient(
-        config: NTSClientConfiguration(
-            host: ntsKeHost,
-            port: ntsKePort,
-            additionalTrustRoots: try options.extraCert.map { try NIOSSLCertificate.fromPEMFile($0) } ?? []
-        ),
-        logger: logger,
-        group: group
-    )
-    do {
-        let session: NTSSession = try await ntsClient.handshake()
-        logger.info(
-            """
-            NTS-KE handshake:
-            Protocol:   \(session.parameters.selectedProtocol)
-            Algorithm:  \(session.parameters.aeadAlgorithm)
-            NTP Server: \(session.parameters.ntpHost ?? session.ntsKeServerAddress.ipAddress ?? "unknown")
-            NTP Port:   \(session.parameters.ntpPort.map(Int.init) ?? ntpPort)
-            Cookies Received: \(session.parameters.cookies.count)
-            """
+        // Set all the optional fields, the bare minimum is the host to query
+        let (verbose, ntpPort, sync, setClock, ntsKeHost, ntsKePort) = (
+            options.verbose || envConfig.bool(forKey: "verbose", default: false),
+            options.ntpPort ?? envConfig.int(forKey: "ntp_port", default: 123),
+            options.sync || envConfig.bool(forKey: "sync", default: false),
+            options.setClock || envConfig.bool(forKey: "set_clock", default: false),
+            options.ntsKeHost ?? envConfig.string(forKey: "nts_host", default: options.ntpHost),
+            options.ntsKePort ?? envConfig.int(forKey: "nts_port", default: 4460)
         )
 
-        if !options.onlyNts {
-            let store = NTSSessionStore(client: ntsClient)
-            await store.refill(with: session)
-            let ntpAddress = try SocketAddress(
-                ipAddress: session.parameters.ntpHost ?? session.ntsKeServerAddress.ipAddress ?? "",
-                port: session.parameters.ntpPort.map(Int.init) ?? ntpPort
-            )
-            // TODO: Refactor - using NTS's thread group?!
-            let connection = NTPConnection(
-                logger: logger,
-                options: NTPClientOptions(),
-                server: NTPServerEndpoint(host: options.ntpHost, port: ntpPort),
-                address: ntpAddress,
-                ntsSessionStore: store,
-                group: group,
-            )
-            var rng = RNG()
-            let res = try await connection.query(clientCookie: rng.next())
-            let delta = res.rxTimestamp - res.txTimestamp
-            logger.info(  // TODO: Clean up time representations - 8601? Something else?
-                """
-                Response Received:
-                Stratum: \(res.data.stratum)
-                Timescale: \(res.data.timescale)
-                Next Poll: \(res.data.poll) seconds
-                Transmit Time (T1):         \(res.txTimestamp)
-                Received Timestamp (T2):    \(res.data.receiveTimestamp)
-                Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
-                Received Time (T4):         \(res.rxTimestamp)
-                Duration: \(delta) ns
-                """
-            )
-        }
+        var logger = Logger(label: "arnold")
+        logger.logLevel = verbose ? .trace : .info
+        let group = MultiThreadedEventLoopGroup(numberOfThreads: 10)
 
-    } catch {
-        logger.error("NTS-KE failed - \(error)")
-    }
-    try await group.shutdownGracefully()
+        let ntsEndpoint: NTSEndpoint? =
+            (options.useNts || options.onlyNts)
+            ? NTSEndpoint(
+                host: ntsKeHost,
+                port: ntsKePort,
+                additionalTrustRootFiles: options.extraCert.map { [$0] } ?? []
+            )
+            : nil
 
-} else if sync {  // Synchronise the clock via NTP
-    let synchronisation = try await ntpClient.synchroniser(setClock: setClock)
-    try await ServiceGroup(
-        services: [synchronisation.service],
-        gracefulShutdownSignals: [.sigterm],
-        logger: logger
-    ).run()
-} else {  // Perform a "one-shot" NTP query
-    var rng = RNG()
-    let cookie = rng.next()
-
-    logger.info(
-        "Sending one-shot request to \(String(describing: ntpClient.config.servers.first?.host)):\(String(describing: ntpClient.config.servers.first?.port))"
-    )
-    do {
-        let res = try await ntpClient.query(clientCookie: cookie)
-        let delta = res.rxTimestamp - res.txTimestamp
-        if !(cookie == res.data.clientCookie) {
-            logger.error("Response does not match request!")
-        }
-        logger.info(  // TODO: Clean up time representations - 8601? Something else?
-            """
-            Response Received:
-            Stratum: \(res.data.stratum)
-            Timescale: \(res.data.timescale)
-            Next Poll: \(res.data.poll) seconds
-            Transmit Time (T1):         \(res.txTimestamp)
-            Received Timestamp (T2):    \(res.data.receiveTimestamp)
-            Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
-            Received Time (T4):         \(res.rxTimestamp)
-            Duration: \(delta) ns
-            """
+        let ntpClient = try NTPClient(
+            logger: logger,
+            config: NTPClientConfiguration(
+                servers: [NTPServerEndpoint(host: options.ntpHost, port: ntpPort, nts: ntsEndpoint)],
+                options: NTPClientOptions()
+            )
         )
-    } catch {
-        logger.error("Request failed")  // TODO: Print to STDERR
-    }
 
+        do {
+            if options.onlyNts {
+                let ntsClient = try NTSClient(
+                    config: NTSClientConfiguration(
+                        host: ntsKeHost,
+                        port: ntsKePort,
+                        additionalTrustRoots: try options.extraCert.map { try NIOSSLCertificate.fromPEMFile($0) } ?? []
+                    ),
+                    logger: logger,
+                    group: group
+                )
+                do {
+                    let session: NTSSession = try await ntsClient.handshake()
+                    logger.info(
+                        """
+                        NTS-KE handshake:
+                        Protocol:   \(session.parameters.selectedProtocol)
+                        Algorithm:  \(session.parameters.aeadAlgorithm)
+                        NTP Server: \(session.parameters.ntpHost ?? session.ntsKeServerAddress.ipAddress ?? "unknown")
+                        NTP Port:   \(session.parameters.ntpPort.map(Int.init) ?? ntpPort)
+                        Cookies Received: \(session.parameters.cookies.count)
+                        """
+                    )
+
+                } catch {
+                    logger.error("NTS-KE failed - \(error)")
+                }
+                try await group.shutdownGracefully()
+
+            } else if sync {  // Synchronise the clock via NTP
+                let synchronisation = try await ntpClient.synchroniser(setClock: setClock)
+                try await ServiceGroup(
+                    services: [synchronisation.service],
+                    gracefulShutdownSignals: [.sigterm],
+                    logger: logger
+                ).run()
+            } else {  // Perform a "one-shot" NTP query
+                var rng = RNG()
+                let cookie = rng.next()
+
+                logger.info(
+                    "Sending one-shot request to \(String(describing: ntpClient.config.servers.first?.host)):\(String(describing: ntpClient.config.servers.first?.port))"
+                )
+                do {
+                    let res = try await ntpClient.query(clientCookie: cookie)
+                    let delta = res.rxTimestamp - res.txTimestamp
+                    if !(cookie == res.data.clientCookie) {
+                        logger.error("Response does not match request!")
+                    }
+                    logger.info(  // TODO: Clean up time representations - 8601? Something else?
+                        """
+                        Response Received:
+                        Stratum: \(res.data.stratum)
+                        Timescale: \(res.data.timescale)
+                        Next Poll: \(res.data.poll) seconds
+                        Transmit Time (T1):         \(res.txTimestamp)
+                        Received Timestamp (T2):    \(res.data.receiveTimestamp)
+                        Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
+                        Received Time (T4):         \(res.rxTimestamp)
+                        Duration: \(delta) ns
+                        """
+                    )
+                } catch {
+                    logger.error("Request failed")  // TODO: Print to STDERR
+                }
+
+            }
+        } catch {
+            logger.critical("Unable to start up - \(error)")
+            exit(1)
+        }
+    }
 }

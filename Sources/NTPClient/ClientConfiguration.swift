@@ -70,14 +70,20 @@ public struct NTPClientOptions: Sendable {
     /// Maximum threads for the client to use
     public let maxThreads: Int
 
+    /// Duration to wait for a server's response for timing out and giving up
+    // TODO: Does this really belong here? It should go with the other polling limits/intervals
+    public let queryTimeout: Duration
+
     public init(
         supportedVersion: Int = 5,
         supportedTimescale: NTPv5Timescale = .UTC,
-        maxThreads: Int = 1
+        maxThreads: Int = 1,
+        queryTimeout: Duration = .seconds(5)
     ) {
         self.supportedVersion = supportedVersion
         self.supportedTimescale = supportedTimescale
         self.maxThreads = maxThreads
+        self.queryTimeout = queryTimeout
     }
 }
 

@@ -80,23 +80,44 @@ extension NTPClient {
         guard config.servers.count == 1, let server = config.servers.first else {
             throw NTPClientErrors.onlyOneServerAllowed()
         }
-        let addresses = try await resolve(server)
 
-        // We just use the first address that comes back.
-        // TODO: Consider implementing "fallback" where we use subsequent addresses until success or exhaustion.
-        guard let address = addresses.first else {
-            throw NTPClientErrors.noHostsResolved()
+        let nts = try await ntsSession(for: server)
+        let addresses: [SocketAddress]
+        if let nts {
+            // If multiple IPs came back, we can't assume that all use the same shared keys,
+            // so we use the peer we performed the handshake with rather than using the DNS answers.
+            addresses = [
+                try SocketAddress(
+                    ipAddress: nts.session.parameters.ntpHost ?? nts.session.ntsKeServerAddress.ipAddress ?? "",
+                    port: nts.session.parameters.ntpPort.map(Int.init) ?? server.port
+                )
+            ]
+        } else {
+            addresses = try await resolve(server)
         }
+        guard !addresses.isEmpty else { throw NTPClientErrors.noHostsResolved() }
 
-        let connection = NTPConnection(
-            logger: self.logger,
-            options: config.options,
-            server: server,
-            address: address,
-            group: self.group
-        )
+        // As we return v6 before v4, it's possible one may fail, so we try each in turn rather than
+        // only using the first address in the response.
+        var lastError: (any Error)?
+        for address in addresses {
+            let connection = NTPConnection(
+                logger: self.logger,
+                options: config.options,
+                server: server,
+                address: address,
+                ntsSessionStore: nts?.store,
+                group: self.group
+            )
+            do {
+                return try await connection.query(clientCookie: clientCookie)
+            } catch {
+                self.logger.debug("Query to \(address) did not succeed, trying next host - \(error)")
+                lastError = error
+            }
+        }
+        throw lastError ?? NTPClientErrors.noHostsResolved()
 
-        return try await connection.query(clientCookie: clientCookie)
     }
 
     /// Perform DNS queries on the given host name
@@ -129,13 +150,18 @@ extension NTPClient {
         for server: NTPServerEndpoint
     ) async throws -> (store: NTSSessionStore, session: NTSSession)? {
         guard let nts = server.nts else { return nil }
+        let trustRoots =
+            try nts.additionalTrustRoots.flatMap {
+                try NIOSSLCertificate.fromPEMBytes(Array($0.utf8))
+            }
+            + nts.additionalTrustRootFiles.flatMap {
+                try NIOSSLCertificate.fromPEMFile($0)
+            }
         let client = try NTSClient(
             config: NTSClientConfiguration(
                 host: nts.host ?? server.host,
                 port: nts.port,
-                additionalTrustRoots: try nts.additionalTrustRoots.flatMap {
-                    try NIOSSLCertificate.fromPEMBytes(Array($0.utf8))
-                }
+                additionalTrustRoots: trustRoots
             ),
             logger: self.logger,
             group: self.group
@@ -163,15 +189,32 @@ extension NTPClient {
         var connections: [NTPConnection] = []
         for server in config.servers {
             do {
-                let addresses = try await resolve(server)
-                connections += addresses.map {
-                    NTPConnection(
-                        logger: self.logger,
-                        options: config.options,
-                        server: server,
-                        address: $0,
-                        group: self.group
+                if let nts = try await ntsSession(for: server) {
+                    let address = try SocketAddress(
+                        ipAddress: nts.session.parameters.ntpHost ?? nts.session.ntsKeServerAddress.ipAddress ?? "",
+                        port: nts.session.parameters.ntpPort.map(Int.init) ?? server.port
                     )
+                    connections.append(
+                        NTPConnection(
+                            logger: self.logger,
+                            options: config.options,
+                            server: server,
+                            address: address,
+                            ntsSessionStore: nts.store,
+                            group: self.group
+                        )
+                    )
+                } else {
+                    let addresses = try await resolve(server)
+                    connections += addresses.map {
+                        NTPConnection(
+                            logger: self.logger,
+                            options: config.options,
+                            server: server,
+                            address: $0,
+                            group: self.group
+                        )
+                    }
                 }
             } catch {
                 self.logger.warning("Skipping \(server.host): \(error)")
@@ -231,6 +274,9 @@ public enum NTPClientErrors: Sendable {
 
     /// Authentication of the packet with NTS fails
     public struct NTSVerificationFailed: NTPClientError {}
+
+    /// Request timed out
+    public struct queryTimeOut: NTPClientError {}
 }
 
 public struct NTPSynchronisation: Sendable {
@@ -369,7 +415,30 @@ extension NTPConnection {
         }
     }
 
+    typealias TimedResponse = (
+        response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
+        rxTimestamp: Clock.TimeSpec,
+        rxMonotonic: Clock.TimeSpec
+    )
+
     func awaitResponse(
+        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>
+    ) async throws -> TimedResponse {
+        try await withThrowingTaskGroup(of: TimedResponse.self) { group in
+            group.addTask { try await self.readResponse(inbound) }
+            group.addTask {
+                try await Task.sleep(for: self.options.queryTimeout)
+                throw NTPClientErrors.queryTimeOut()
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else {
+                throw NTPClientErrors.notEnoughBytes()
+            }
+            return result
+        }
+    }
+
+    func readResponse(
         _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>,
     ) async throws -> (
         response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
