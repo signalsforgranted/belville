@@ -10,7 +10,7 @@ Unit tests are present and coverage is monitored but not strongly enforced. Thes
 
 ### Fuzzing
 
-A fuzzing harness is the `FuzzTesting` subdirectory, please read its [README](FuzzTesting/README.md) for more information.
+A fuzzing harness is the `FuzzTests` subdirectory, please read its [README](FuzzTests/README.md) for more information.
 
 ## License
 
