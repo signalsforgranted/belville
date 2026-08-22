@@ -11,9 +11,9 @@
 
 /// A random number generator.
 ///
-/// Unfortunately even now it's still unclear about the status and availability of a core library
-/// CSPRNG. The [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) project uses this structure
-/// and make claims that they feel confident that `SystemRandomNumberGenerator` is sufficient, however
+/// Unfortunately the status and availability of a core library CSPRNG remains unclear.
+/// The [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) project uses this structure
+/// and its authors state they are confident `SystemRandomNumberGenerator` is sufficient, however
 /// from what has been found on the internet some concerns appear to remain. For the time being this
 /// is most likely sufficient.
 package struct RNG: RandomNumberGenerator {

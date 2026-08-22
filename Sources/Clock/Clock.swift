@@ -26,26 +26,29 @@ import Musl
 /// - Note: This does not perform any logic or work that is specific to NTP.
 public struct Clock: RawRepresentable {
 
+    /// The underlying `clockid_t` this instance wraps
     public var rawValue: ClockId
 
     /// `clock_id` type
-    ///
     public typealias ClockId = clockid_t
 
     /// `timespec` data structure
     ///
     /// This comprises of two values:
-    /// * `tv_sec` which is whole seconds from a given epoch based on the ``ClockId``
-    /// * `nv_sec` subsequent nano seconds
+    /// * `tv_sec` whole seconds from a given epoch based on the ``ClockId``
+    /// * `tv_nsec` subsequent nanoseconds
     public typealias TimeSpec = timespec
 
     /// `timeval` data structure
-    ///
+    //
     /// This comprises of two values:
-    /// * `tv_sec` which is whole seconds
-    /// * `tv_usec` microseconds
+    /// * `tv_sec` whole seconds
+    /// * `tv_usec` microsecondn
     public typealias TimeVal = timeval
 
+    /// Wrap a raw `clockid_t`.
+    ///
+    /// - Parameter rawValue: A clock identifier the platform recognises
     public init(rawValue: ClockId) {
         self.rawValue = rawValue
     }
@@ -53,19 +56,21 @@ public struct Clock: RawRepresentable {
 
 extension Clock {
 
-    /// ``CLOCK_MONOTONIC`` is a monotonic clock which always increments, even when the system is asleep.
+    /// `CLOCK_MONOTONIC` is a monotonic clock which always increments, even when the system is asleep.
     public static var monotonic: ClockId { Clock(rawValue: CLOCK_MONOTONIC).rawValue }
 
-    /// ``CLOCK_REALTIME`` is the system wall time, the same value as `gettimeofday(2)`.
+    /// `CLOCK_REALTIME` is the system wall time
+    ///
+    /// This matches the return value of `gettimeofday(2)`.
     public static var realtime: ClockId { Clock(rawValue: CLOCK_REALTIME).rawValue }
 
     /// Get current system time
     ///
-    /// This function wraps``clock_gettime``.
+    /// This function wraps `clock_gettime`.
     ///
     /// - Parameters:
-    ///     - id: The clock ID/type
-    ///     - tp: The timespec struct to update.
+    ///   - id: The clock ID/type
+    ///   - tp: The timespec struct to update.
     /// - Returns: An integer where 0 is success, and a -1 indicates an error.
     public static func sys_clock_gettime(_ id: Clock.ClockId, _ tp: UnsafeMutablePointer<TimeSpec>) -> CInt {
         clock_gettime(id, tp)
@@ -73,11 +78,11 @@ extension Clock {
 
     /// Set the clock to the given time
     ///
-    /// This function wraps``clock_settime``.
+    /// This function wraps `clock_settime`.
     ///
     /// - Parameters:
-    ///     - id: The clock ID/type
-    ///     - tp: The timespec struct to update.
+    ///   - id: The clock ID/type
+    ///   - tp: The timespec struct to update.
     /// - Returns: An integer where 0 is success, and a -1 indicates an error.
     public static func sys_clock_settime(_ id: Clock.ClockId, _ tp: UnsafeMutablePointer<TimeSpec>) -> CInt {
         clock_settime(id, tp)
@@ -85,11 +90,11 @@ extension Clock {
 
     /// Gradually adjust system time
     ///
-    /// This function wraps ``adjtime``.
-    ///
+    /// This function wraps `adjtime`.
     /// - Parameters:
-    ///     - delta: Amount to adjust the clock
-    ///     - oldDelta: If not nil, this returns the amount of time remaining from any previous incomplete adjustments.
+    ///   - delta: Amount to adjust the clock
+    ///   - oldDelta: Returns the amount of time remaining from any previous incomplete adjustments.
+    /// - Returns: An integer where 0 is success, and a -1 indicates an error.
     public static func sys_adjtime(
         _ delta: UnsafePointer<Clock.TimeVal>,
         _ oldDelta: UnsafeMutablePointer<Clock.TimeVal>
@@ -100,7 +105,7 @@ extension Clock {
 
 extension Clock.TimeSpec {
 
-    /// Subtract two ``Clock.TimeSpec`` values
+    /// Subtract two `Clock.TimeSpec` values
     ///
     /// - Parameters:
     ///   - left: Time further in the future
@@ -123,22 +128,28 @@ extension TimeX {
 
     /// If a leap second is upcoming (i.e. in the immediate future).
     public enum LeapSecondPending: Sendable {
+        /// No known upcoming leap second
         case none
+        /// An additional leap second will be inserted
         case insertSecond
+        /// A second will be subtracted
         case deleteSecond
     }
 
     /// Adjust system time
     ///
-    /// This function wraps ``adjtimex``, exposed publicly for external users of this library.
+    /// This function wraps `adjtimex`, exposed publicly for external users of this library.
+    /// - Parameter buf: Fields to apply, selected by `buf.modes`. The kernel will write the
+    ///                  the current clock state back into the same structure.
+    /// - Returns: Clock state (0-5) on success, or -1 on error.
     public static func sys_adjtimex(_ buf: UnsafeMutablePointer<TimeX>) -> CInt {
         adjtimex(buf)
     }
 
     /// Get the current system clock frequency
     ///
-    /// - Throws: When `adjtimex()` returns a non-zero return value
-    /// - Returns: The current scaled frequency in ppm.
+    /// - Throws: When `adjtimex()` returns a negative value
+    /// - Returns: The current frequency in ppm.
     public static func getFrequency() throws -> Double {
         var tx = TimeX()
         tx.modes = 0
@@ -150,14 +161,13 @@ extension TimeX {
 
     /// Set the current system clock frequency offset
     ///
-    /// For Linux versions from 2.6.26, values are clamped to between -32768000 and  +32768000.
-    ///
+    /// On Linux since 2.6.26 the kernel clamps the frequency offset to ±500 ppm.
     /// - Parameter ppm: Frequency in ppm (parts per million)
-    /// - Throws: When `adjtimex()` returns a non-zero return value
+    /// - Throws: When `adjtimex()` returns a negative value
     /// - Returns: Current time set on the clock
     public static func setFrequency(_ ppm: Double) throws -> Clock.TimeSpec {
         var tx = TimeX()
-        // ADJ_NANO is required here to ensure correct resolution of tx.time.tv_usec,
+        // ADJ_NANO is required here to ensure correct resolution of `tx.time.tv_usec`,
         // which may be silently set to a different order of magnitude by the operating
         // system, subsequently causing issues in performing calculations.
         tx.modes = UInt32(ADJ_FREQUENCY | ADJ_NANO)
@@ -167,8 +177,8 @@ extension TimeX {
         }
 
         #if os(macOS)  // TODO: use anyAppleOS?
-        // Darwin's timex struct has no `time` memeber, ntp_adjtime() doesn't return
-        // current time the same was Linux's adjtimex() does.
+        // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return
+        // current time the same way Linux's adjtimex() does.
         var ts = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
             throw TimeXErrors.FrequencySetError()
@@ -228,8 +238,8 @@ extension TimeX {
     /// Update the error estimation values
     ///
     /// - Parameters:
-    ///   - estimatedError:
-    ///   - maxError:
+    ///   - estimatedError: Best estimate of the current clock error in microseconds
+    ///   - maxError: Upper bound on the current clock error in microseconds.
     /// - Throws: If the update system call fails
     public static func setErrorEstimations(estimatedError: Int, maxError: Int) throws {
         var tx = TimeX()
@@ -243,8 +253,11 @@ extension TimeX {
 
     /// Normalise total nanoseconds
     ///
+    /// Splits a nanosecond count into whole seconds and remained, borrowing a second
+    /// where needed so the nanosecond component is never negative.
+    ///
     /// Separated out to facilitate testing.
-    /// - Parameter totalNanoseconds:
+    /// - Parameter totalNanoseconds: A nanosecond count which may be negative
     /// - Returns: Separate adjusted seconds and nanoseconds
     static func normaliseOffset(_ totalNanoseconds: Int64) -> (seconds: Int64, nanoseconds: Int64) {
         var seconds = totalNanoseconds / 1_000_000_000
@@ -263,7 +276,7 @@ extension TimeX {
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
         #if os(macOS)  // TODO: use anyAppleOS?
-        // Darwin has no ADJ_SETOFFSET - nts_adjtime can't atomically step the clock by a given delta,
+        // Darwin has no ADJ_SETOFFSET - ntp_adjtime can't atomically step the clock by a given delta,
         // so instead we step it manually by reading the current time, add the offset, set the absolute
         // sum of those values.
         var ts = Clock.TimeSpec()
@@ -281,7 +294,7 @@ extension TimeX {
         #else
         let (seconds, nanoseconds) = normaliseOffset(offsetNanoseconds)
 
-        // Now adjust the clock, making a nonosecond adjustment
+        // Now adjust the clock, making a nanosecond adjustment
         var tx = TimeX()
         tx.modes = UInt32(ADJ_SETOFFSET | ADJ_NANO)
         tx.time.tv_sec = Int(seconds)
