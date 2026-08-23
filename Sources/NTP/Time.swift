@@ -67,7 +67,7 @@ extension Timestamp64 {
     /// Convert a `TimeSpec` into a ``Timestamp64``
     ///
     /// - Parameters:
-    ///     - timespec: A `TimeSpec` representing system time
+    ///   - timespec: A `TimeSpec` representing system time
     /// - Returns: A ``Timestamp64`` value
     /// - Note: This conversion will result in fractional loss, thus values when cross-checked may vary.
     public static func fromTimeSpecToTimestamp64(_ timespec: Clock.TimeSpec) -> Timestamp64 {

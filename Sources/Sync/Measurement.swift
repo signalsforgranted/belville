@@ -27,14 +27,14 @@ public enum TwoWayMeasurement {
     /// Calculate the offset and delay of a time request
     ///
     /// - Parameters:
-    ///     - origin: Time when client sent the packet (aka T1)
-    ///     - receive: Time when server received the packet (T2)
-    ///     - transmit: Time when server sent the response (T3)
-    ///     - destination: Time response received by client (T4)
-    ///     - rootDelay:
-    ///     - rootDispersion:
-    ///     - leap: Leap second indicator
-    ///     - precision:
+    ///   - origin: Time when client sent the packet (aka T1)
+    ///   - receive: Time when server received the packet (T2)
+    ///   - transmit: Time when server sent the response (T3)
+    ///   - destination: Time response received by client (T4)
+    ///   - rootDelay:
+    ///   - rootDispersion:
+    ///   - leap: Leap second indicator
+    ///   - precision:
     /// - Returns: An `InternalMeasurement` wrapping the offset, delay, and other parameters
     public static func compute(
         origin: Timestamp64,

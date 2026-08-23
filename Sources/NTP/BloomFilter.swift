@@ -48,7 +48,7 @@ extension BloomFilter {
     /// Add the reference ID to the filter
     ///
     /// - Parameters:
-    ///     - refId: [UInt16] with the computed reference identifier
+    ///   - refId: [UInt16] with the computed reference identifier
     /// - Throws: when values in the reference ID are invalid
     public mutating func add(_ refId: [UInt16]) throws {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
@@ -62,7 +62,7 @@ extension BloomFilter {
     /// Test if a reference ID is contained in the filter.
     ///
     /// - Parameters:
-    ///     - refId: [UInt16] with the computed reference identifier
+    ///   - refId: [UInt16] with the computed reference identifier
     /// - Returns: false is there is no exact match, or true if there is a potential match
     /// - Throws: when values in the reference ID are invalid
     public func contains(_ refId: [UInt16]) throws -> Bool {

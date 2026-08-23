@@ -74,7 +74,7 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 //are sent as part of NTPv4 packets. In NTPv5, these are / used as part of the calculation of the
 //reference ID used for checking / synchronisation loops.
 ///
-/// - SeeAlso: 
+/// - SeeAlso:
 ///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias ReferenceID = String
 
@@ -117,7 +117,7 @@ public struct NTPv4Mode: NTPMode {
 /// Kiss-o'-Death Codes
 ///
 /// - SeeAlso:
-///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
+///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias NTPv4KissOfDeathCode = String
 
 /// NTP version 4 packet

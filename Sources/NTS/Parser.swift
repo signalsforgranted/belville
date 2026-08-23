@@ -49,10 +49,10 @@ public struct NTSParser {
     /// As we loop through an NTS message, attempt to match each record with a known type.
     ///
     /// - Parameters:
-    ///     - crit: The critical flag
-    ///     - tyoe: NTS record type
-    ///     - length: Length in bytes, not including the header
-    ///     - buffer: ByteBuffer to read data from
+    ///   - crit: The critical flag
+    ///   - tyoe: NTS record type
+    ///   - length: Length in bytes, not including the header
+    ///   - buffer: ByteBuffer to read data from
     /// - Returns: An ``NTSRecord``, with `.unknownRecordType` type set if the type cannot be identified
     /// - Throws: If the record cannot be parsed correctly
     private static func match(

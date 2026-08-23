@@ -107,8 +107,8 @@ public struct NTPClientConfiguration: Sendable {
     public let synchronisationConfig: SynchronisationConfig
 
     /// - Parameters:
-    ///     - servers: List of NTP servers to synchronise from
-    ///     - options: Configuration options for the client
+    ///   - servers: List of NTP servers to synchronise from
+    ///   - options: Configuration options for the client
     /// - Throws: if the server details fail validation
     public init(
         servers: [NTPServerEndpoint],
@@ -126,7 +126,7 @@ public struct NTPClientConfiguration: Sendable {
     }
 
     /// - Parameters:
-    ///     - config: A ConfigReader with all required keys set
+    ///   - config: A ConfigReader with all required keys set
     /// - Throws: when required configuration keys are not present
     public init(config: ConfigReader) throws {
         let serversYAML: String = try config.requiredString(forKey: "ntp_client.servers")

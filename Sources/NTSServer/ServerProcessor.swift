@@ -40,7 +40,7 @@ extension NTSServerProcessor {
     /// Process an incoming NTS request
     ///
     /// - Parameters:
-    ///     - req: The incoming NTS request
+    ///   - req: The incoming NTS request
     /// - Returns: The negotiated request parameters
     public func handleRequest(_ req: [NTSRecord]) -> NTSNegotiation {
         var offeredProtocols: [NTSNPN]?

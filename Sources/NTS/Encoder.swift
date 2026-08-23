@@ -23,8 +23,8 @@ public struct NTSEncoder {
     /// included, data will truncate to prevent invalid structures.
     ///
     /// - Parameters:
-    ///     - records: Array of NTSRecords in order
-    ///     - buffer: To write data to
+    ///   - records: Array of NTSRecords in order
+    ///   - buffer: To write data to
     /// - Throws when values appear invalid or the buffer cannot be written to
     public static func writePacket(
         _ records: [NTSRecord],

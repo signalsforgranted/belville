@@ -124,9 +124,9 @@ extension NTPExtension {
     /// extension cannot be matched because it's unsupported, the `.unknownExtension` is used and
     /// the data left untransformed.
     /// - Parameters:
-    ///     - type: The 2 byte type value
-    ///     - length: Declared field length, including the 4 byte header
-    ///     - buffer: The `ByteBuffer` to read from
+    ///   - type: The 2 byte type value
+    ///   - length: Declared field length, including the 4 byte header
+    ///   - buffer: The `ByteBuffer` to read from
     /// - Returns: A match from ``NTPExtension``, or ``NTPExtension/unknownExtension(_:_:)`` when
     ///            the type is not recognised
     public static func from(_ type: UInt16, _ length: UInt16, to buffer: inout ByteBuffer) throws -> NTPExtension {
@@ -257,9 +257,9 @@ extension NTPExtension {
     /// Convert a field into its wire format
     ///
     /// - Parameters:
-    ///     - ext: The NTP extension (shortened to avoid keyword collision)
-    ///     - version: NTP version to encode under, as padding rules differ between versions 4 and 5
-    ///     - buffer: The `ByteBuffer` to write to
+    ///   - ext: The NTP extension (shortened to avoid keyword collision)
+    ///   - version: NTP version to encode under, as padding rules differ between versions 4 and 5
+    ///   - buffer: The `ByteBuffer` to write to
     /// - Throws: When the extension has no wire encoding
     public static func to(_ ext: NTPExtension, version: UInt8, to buffer: inout ByteBuffer) throws {
         var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
