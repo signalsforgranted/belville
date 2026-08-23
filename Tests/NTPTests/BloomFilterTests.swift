@@ -23,16 +23,19 @@ struct BloomFilterTests {
             0x433, 0x9cf, 0x831, 0x7f3, 0x624,
         ]
         try filter.add(expected)
-        #expect(try filter.contains(expected) == true)
+        #expect(try filter.contains(expected) == true, "Adding to the filter works")
+        
+        try filter.add(expected)
+        #expect(try filter.contains(expected) == true, "Adding is idempotent - we set bits not toggle")
 
-        let got = try filter.contains(expected)
-        #expect(got == true)
+        let empty = BloomFilter()
+        #expect(try empty.contains(expected) == false, "Empty filter is actually empty")
 
         let notExpected: [UInt16] = [
             0x144, 0xc9d, 0xefa, 0xc04, 0x969,
             0xc7b, 0xfad, 0x8ef, 0xaa8, 0xea1,
         ]
-        #expect(try filter.contains(notExpected) == false)
+        #expect(try filter.contains(notExpected) == false, "")
 
         let tooBig = [UInt16](repeating: 1, count: 12)
         #expect(throws: BloomFilterErrors.InvalidReferenceIdRange.self) {
@@ -43,9 +46,6 @@ struct BloomFilterTests {
         #expect(throws: BloomFilterErrors.InvalidReferenceIdSize.self) {
             try filter.contains(outOfRange)
         }
-
-        let empty = BloomFilter()
-        #expect(try empty.contains(expected) == false)
 
         var partial = BloomFilter()
         try partial.add(notExpected)
