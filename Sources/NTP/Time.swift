@@ -178,7 +178,7 @@ public struct NTPDuration: Equatable, Comparable, Sendable {
         let fraction = seconds - whole
         // TODO: This could be more succint?
         if let whole32Int = Int32(exactly: whole) {
-            let fractionBits = Int64((fraction * Double(UInt32.max)).rounded(.towardZero))
+            let fractionBits = Int64((fraction * Double(UInt32.max) + 1).rounded(.towardZero))
             self.rawValue = (Int64(whole32Int) << 32) | fractionBits
         } else if whole < Double(Int32.min) {
             self.rawValue = .min
