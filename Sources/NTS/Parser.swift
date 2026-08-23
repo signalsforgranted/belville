@@ -151,7 +151,7 @@ public enum NTSParseErrors: Sendable {
     /// When the NTS record header could not be parsed
     public struct HeaderParseFailure: NTSParseError {}
 
-    // Port number couldn't be parsed
+    /// Port number couldn't be parsed
     public struct PortParseFailure: NTSParseError {}
 
     /// The Server Negotiation payload does not parse as a String
