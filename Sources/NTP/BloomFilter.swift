@@ -11,33 +11,39 @@
 
 /// NTP Bloom Filter
 ///
-/// To prevent synchronisation loops where servers accidentally synchronise
-/// from themselves, NTP version 5 introduces a Bloom filter on reference
-/// identifiers, which is exchanged between clients and servers. Clients
-/// receiving filters from servers will check for their own reference ID in
-/// the filter, servers will transmit their upstream filters also with their
-/// reference ID included.
+/// To prevent synchronisation loops where servers accidentally synchronise from themselves, NTP
+/// version 5 introduces a Bloom filter on reference identifiers, which is exchanged between clients
+/// and servers. Clients receiving filters from servers will check for their own reference ID in the
+/// filter, servers will transmit their upstream filters also with their reference ID included.
 ///
-/// All identifiers are boiled down to 120 bits in length. For servers that
-/// support verion 5 only and synchronise from other NTP servers, this value
-/// is a random value. For other sources, it's the first 120 bits of the MD5
-/// of the reference ID value - this can come from one defined in the IANA
-/// registry (e.g "GPS"), or the IP address or hostname of the server if it's
-/// an older version of NTP.
+/// All identifiers are boiled down to 120 bits in length. For servers that support version 5 only
+/// and synchronise from other NTP servers, this value is a random value. For other sources, it's
+/// the first 120 bits of the MD5 of the reference ID value - this can come from one defined in the
+/// IANA registry (e.g. "GPS"), or the IP address or hostname of the server if it's an older version
+/// of NTP.
+///
+/// False positives are possible and grow with the number of identifiers in the filter -
+/// approximately 1e-12 with 26 identifiers, and 1e-6 with 118. By the nature of Bloom filters false
+/// negatives can't occur, though a newly added identifier takes time to propagate through a chain
+/// of clients, during which a temporary loop may go undetected.
+///
+/// - Note: As NTPv5 is still in design, there is ongoing discussions about the inclusion of this
+///         filter. This method may be removed or the specifications of it changed in the immediate
+///         future.
 /// - SeeAlso:
 ///     - ``ReferenceID``
 ///     - [Wikipedia: Bloom filter](https://en.wikipedia.org/wiki/Bloom_filter)
 public struct BloomFilter {
     /// The Bloom filter
     ///
-    /// Internally we store the filter as [UInt8] as this is how Swift NIO handles
-    /// bytes on the wire. However this gets a bit tricky when each "piece" of a
-    /// reference ID is 12 bits instead of 8, so all methods use UInt16 and "cap"
-    /// the values to < 4096 and then transform.
+    /// Internally we store the filter as [UInt8] as this is how Swift NIO handles bytes on the
+    /// wire. However this gets a bit tricky when each "piece" of a reference ID is 12 bits instead
+    /// of 8, so all methods use UInt16 and "cap" the values to < 4096 and then transform.
     var filter: [UInt8]
     let size: Int = 512
     // let var refId = [] TODO: Store refid so we can check any other filters
 
+    /// Create an empty filter.
     public init() {
         filter = [UInt8](repeating: 0, count: self.size)
     }
@@ -47,30 +53,28 @@ extension BloomFilter {
 
     /// Add the reference ID to the filter
     ///
-    /// - Parameters:
-    ///   - refId: [UInt16] with the computed reference identifier
+    /// - Parameter refId: [UInt16] with the computed reference identifier
     /// - Throws: when values in the reference ID are invalid
     public mutating func add(_ refId: [UInt16]) throws {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {
             if position > 4095 { throw BloomFilterErrors.InvalidReferenceIdSize() }
             let (offset, pos) = self.position(position)
-            self.filter[offset] = self.filter[offset] ^ (1 << pos)
+            self.filter[offset] |= (1 << pos)
         }
     }
 
     /// Test if a reference ID is contained in the filter.
     ///
-    /// - Parameters:
-    ///   - refId: [UInt16] with the computed reference identifier
-    /// - Returns: false is there is no exact match, or true if there is a potential match
+    /// - Parameter refId: [UInt16] with the computed reference identifier
+    /// - Returns: `false` if the identifier is definitely absent, `true` if it may be present.
     /// - Throws: when values in the reference ID are invalid
     public func contains(_ refId: [UInt16]) throws -> Bool {
         if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
         for position in refId {
             if position > 4095 { throw BloomFilterErrors.InvalidReferenceIdSize() }
             let (offset, pos) = self.position(position)
-            if self.filter[offset] == self.filter[offset] ^ (1 << pos) {
+            if self.filter[offset] & (1 << pos) == 0 {
                 return false
             }
         }
@@ -90,9 +94,9 @@ public protocol BloomFilterError: Error, Equatable {}
 
 /// All errors in handling Bloom filter and reference ID interactions
 public enum BloomFilterErrors: Sendable {
-    /// The array containing reference ID information is too large (ie > 10)
+    /// The array containing reference ID information is not exactly 10 elements long
     public struct InvalidReferenceIdRange: BloomFilterError {}
 
-    /// The reference ID component is > 4096, and thus greater than 12 bits.
+    /// The reference ID component is > 4095, and thus greater than 12 bits.
     public struct InvalidReferenceIdSize: BloomFilterError {}
 }
