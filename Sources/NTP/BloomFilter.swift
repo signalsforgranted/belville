@@ -27,7 +27,7 @@
 /// negatives can't occur, though a newly added identifier takes time to propagate through a chain
 /// of clients, during which a temporary loop may go undetected.
 ///
-/// - Note: As NTPv5 is still in design, there is ongoing discussions about the inclusion of this
+/// - Note: As NTPv5 is still in design, there are ongoing discussions about the inclusion of this
 ///         filter. This method may be removed or the specifications of it changed in the immediate
 ///         future.
 /// - SeeAlso:
@@ -81,7 +81,7 @@ extension BloomFilter {
         return true
     }
 
-    // Return two integers - UInt16 with position in the array, UInt8 for bitmask.
+    // Return the byte offset into the filter, and the bit index within that byte.
     private func position(_ pos: UInt16) -> (Int, UInt8) {
         let offset = Int(pos / 8)
         let position = UInt8(pos % 8)
@@ -97,6 +97,6 @@ public enum BloomFilterErrors: Sendable {
     /// The array containing reference ID information is not exactly 10 elements long
     public struct InvalidReferenceIdRange: BloomFilterError {}
 
-    /// The reference ID component is > 4095, and thus greater than 12 bits.
+    /// The reference ID is > 4095
     public struct InvalidReferenceIdSize: BloomFilterError {}
 }

@@ -19,7 +19,7 @@ public struct NTPEncoder {
     /// - Parameters:
     ///   - packet: NTP packet to encode
     ///   - buffer: Destination buffer to write data into
-    /// - Throws: When the buffer cannot be written to, or an extension cannot be encoded
+    /// - Throws: When an extension has no wire encoding
     public static func writePacket(
         _ packet: NTPv5Packet,
         to buffer: inout ByteBuffer
@@ -64,7 +64,7 @@ public struct NTPEncoder {
     /// - Parameters:
     ///   - packet: NTP packet to encode
     ///   - buffer: Destination buffer to write data into
-    /// - Throws: When the buffer cannot be written to, or an extension cannot be encoded
+    /// - Throws: When an extension has no wire encoding
     public static func writePacket(
         _ packet: NTPv4Packet,
         to buffer: inout ByteBuffer
@@ -101,7 +101,8 @@ public struct NTPEncoder {
         }
     }
 
-    // This code was taken from https://github.com/apple/swift-ntp
+    // This code was taken from https://github.com/apple/swift-ntp, Copyright Apple Inc. and
+    // swift-ntp contributors.
     /// Convert the leap second indicator, version, and mode into an integer
     private static func encodeLeapVersionMode(
         _ leapIndicator: LeapIndicator,

@@ -11,19 +11,27 @@
 
 import NIOCore
 
-/// Header is an internal concept that handles the first octet of all NTP headers,
-/// which contains the leap second indicator, the version, and mode. We specify mode
-/// as a raw UInt8 as doing `any NTPMode` with the protocol is discouraged.
+// TODO: Could this be replaced by NTPPacket?
+/// Header is an internal concept that handles the first octet of all NTP headers, which contains
+/// the leap second indicator, the version, and mode. We specify mode as a raw `UInt8` as doing `any
+/// NTPMode` with the protocol is discouraged.
 public struct NTPHeader {
     let leapIndicator: LeapIndicator
     let version: UInt8
     let mode: UInt8
 }
 
-/// Result type of parsing an NTP packet, combining the parsed packet with associated data
-/// so that data can be authenticated via NTS if present.
+/// Result type of parsing an NTP packet, combining the parsed packet with associated data so that
+/// data can be authenticated via NTS if present.
 public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
+
+    /// The parsed packet.
     public let packet: Packet
+
+    /// The bytes covered by an NTS authenticator, if the packet contained one.
+    ///
+    /// This is the packet from its start up to the beginning of the authenticator field,
+    /// or `nil` when the packet had no NTS authenticator.
     public let associatedData: [UInt8]?
 
     public init(packet: Packet, associatedData: [UInt8]?) {
@@ -36,19 +44,19 @@ public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
 ///
 /// There's two ways to use this struct:
 ///
-/// If you know that packets are going to always be a specific version, call the parse function
-/// that matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``.
+/// If you know that packets are going to always be a specific version, call the parse function that
+/// matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``.
 ///
-/// If you don't know which version is incoming, First get the header with ``parseHead(_:)``,
-/// look at the version field, and then decide to call either ``parseV4Body(_:header:)`` or
+/// If you do not know what version is incoming, first get the header with ``parseHead(_:)``, look
+/// at the version field, and then decide to call either ``parseV4Body(_:header:)`` or
 /// ``parseV5Body(_:header:)``.
 public struct NTPParser {
 
-    /// Parse the first octect of the packet to confirm the protocol version and other values
+    /// Parse the first octet of the packet to confirm the protocol version and other values
     ///
     /// - Parameters:
     ///   - buffer: A byte buffer with exactly one expected packet
-    /// - Throws when parsing fails or the buffer can't be read from
+    /// - Throws: when parsing fails or the buffer can't be read from
     public static func parseHead(_ buffer: inout ByteBuffer) throws -> NTPHeader {
         var buffer = buffer
         guard let leapVersionMode = buffer.readInteger(endianness: .big, as: UInt8.self) else {
@@ -70,7 +78,7 @@ public struct NTPParser {
     public static func parseV4(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv4Packet> {
         var buffer = buffer
         let header = try parseHead(&buffer)
-        // I do not understand why the read position of the buffer needs advancing here after, but it does
+
         buffer.moveReaderIndex(forwardBy: 1)
         return try parseV4Body(&buffer, header: header)
     }
@@ -140,8 +148,8 @@ public struct NTPParser {
     ///
     /// - Parameters:
     ///   - buffer: A `ByteBuffer` with the packet(s)
-    ///   - header: A ``NTPHeader`` set from calling `parseHead()
-    /// - Returns: A ``NTPv4Packet`` if parsing was successful
+    ///   - header: A ``NTPHeader`` set from calling `parseHead()`
+    /// - Returns: A ``NTPv5Packet`` if parsing was successful
     /// - Throws: When the buffer cannot be read, or parsing fails
     public static func parseV5Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv5Packet>
     {
@@ -188,11 +196,12 @@ public struct NTPParser {
         return NTPResultPacket(packet: packet, associatedData: associatedData)
     }
 
+    /// Parse extension fields extracted from an NTS authenticator's packet.
     ///
     /// - Parameters:
     ///   - bytes: The plaintext bytes of the extension payload
-    ///   - version: NTP version of the original packet
-    /// - Throws: If payload is invalid
+    ///   - ntpVersion: NTP version of the original packet
+    /// - Throws: If the payload is invalid
     /// - Returns: Array with all protected extensions
     public static func parseProtectedExtensionFields(_ bytes: [UInt8], ntpVersion: UInt8 = 4) throws -> [NTPExtension] {
         try parseExtensionFields(buffer: ByteBuffer(bytes: bytes), version: ntpVersion).extensions
@@ -203,7 +212,8 @@ public struct NTPParser {
     /// - Parameters:
     ///   - buffer: The given ByteBuffer to read from
     ///   - version: NTP version to parse under, as padding rules differ between versions 4 and 5
-    /// - Returns: An array containing ``NTPExtension``, as well as the offset of any NTS authenticator extension (if present)
+    /// - Returns: An array containing ``NTPExtension``, as well as the offset of any NTS
+    ///            authenticator extension (if present)
     /// - Throws: Either when the buffer can't be read or parsing failed
     private static func parseExtensionFields(
         buffer: ByteBuffer,
@@ -228,13 +238,13 @@ public struct NTPParser {
             }
 
             // Include the offset if the extension is an NTS Authenticator Extension Field (0x0404),
-            // So that the boundary of authenticated content can be returned.
-            // TODO: Record extensions.count here, as unauthenticated extension fields must be discarded.
+            // so that the boundary of authenticated content can be returned.
+            // TODO: Record extensions.count, as unauthenticated extension fields must be discarded.
             if header.0 == 0x0404 && authOffset == nil {
                 authOffset = fieldStart
             }
 
-            if header.0 == 4 {  // Stop if the length is 0, which is possible
+            if header.1 == 4 {  // Zero-length fields are permitted
                 extensions.append(try NTPExtension.from(header.0, 0, to: &buffer))
                 continue
             }
