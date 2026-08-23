@@ -14,45 +14,44 @@ import NIOCore
 /// Server Information
 ///
 /// This extension sets flags as to which versions of the NTP protocol are
-/// supported by the server. Clients do not set any values, but its presence
-/// tells the server implicitly that it supports this extension.
+/// supported by the server. Clients do not set any values, but the presence
+/// of this tells the server implicitly that it supports this extension.
 public struct NTPv5ServerInformation: OptionSet, Sendable {
     public var rawValue: UInt16
     public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
-    // Version 4
+    /// Version 4
     public static let ntpV4 = NTPv5ServerInformation(rawValue: 1 << (4 - 1))
 
-    // Version 5
+    /// Version 5
     public static let ntpV5 = NTPv5ServerInformation(rawValue: 1 << (5 - 1))
 }
 
 /// NTP Extension Fields
 ///
-/// NTP version 4 introduced the concept of extension fields, which allow for
-/// additional data to be sent as part of NTP messages in either direction. For
-/// clients wanting to implicitly say they support a given extension field, in
-/// most circumstances values are set to zero.
+/// NTP version 4 introduced the concept of extension fields, which allow for additional data to be
+/// sent as part of NTP messages in either direction. For clients wanting to implicitly say they
+/// support a given extension field, in most circumstances values are set to zero.
 ///
-/// ## Unsopported Fields
+/// ## Unsupported Fields
 /// Although we support many extensions, there's a few deliberately not supported, including:
 ///
-/// * Correction Extension Field (`0xf506`):
-///     This is unsupported presently as it's used in managed networks, not on public internet
+/// * Correction Extension Field (`0xf506`): This is unsupported presently as it's used in managed
+///     networks, not on public internet
 ///
-/// * Reference Timestamp Extension Field (`0xf507`):
-///     As of NTPv5 draft -07 there is a comment questioning if this field is needed
+/// * Reference Timestamp Extension Field (`0xf507`): As of NTPv5 draft -09 there is a comment
+///     questioning if this field is needed
 ///
-/// * Monotonic Receive Timestamp Extension Field (`0xf508`):
-///     Supporting this may be an improvement, but likely not needed
+/// * Monotonic Receive Timestamp Extension Field (`0xf508`): Supporting this may be an improvement,
+///     but likely not needed
 ///
 public enum NTPExtension: Sendable, Equatable {
 
     /// Unique Identifier
     ///
-    /// A random string of bytes used to detect replayed packets. Servers echo back exactly
-    /// what the client sent.
+    /// A random string of bytes used to detect replayed packets. Servers echo back exactly what the
+    /// client sent.
     case uniqueIdentifier([UInt8])
 
     /// NTS Cookie
@@ -67,8 +66,8 @@ public enum NTPExtension: Sendable, Equatable {
 
     /// NTS Authenticator and Encrypted Extension Fields
     ///
-    /// This carries the main cryptographic components for protecting NTP packets with NTS,
-    /// but no AEAD key material or cryptographic computation happens here.
+    /// This carries the main cryptographic components for protecting NTP packets with NTS, but no
+    /// AEAD key material or cryptographic computation happens here.
     case ntsAuthenticator(nonce: [UInt8], ciphertext: [UInt8])
 
     /// Padding
@@ -78,22 +77,22 @@ public enum NTPExtension: Sendable, Equatable {
 
     /// Message Authentication Code
     ///
-    /// This comprises of a key identifier and a message authentication code,
-    /// using AES-CMAC and is calculated over the rest of the packet from header
-    /// until the extension. The length of the mac is determined by the key length.
+    /// This comprises of a key identifier and a message authentication code, using AES-CMAC and is
+    /// calculated over the rest of the packet from header until the extension. The length of the
+    /// mac is determined by the key length.
     case mac(keyId: UInt32, mac: [UInt8])
 
     /// Reference ID request
     ///
-    /// Allows for clients to request part of the bloom filter held
-    /// by the server, to get incremental update. We don't store the padding, it holds
-    /// no explict value and may be calculated when being encoded.
+    /// Allows for clients to request part of the bloom filter held by the server, to get an
+    /// incremental update. We don't store the padding, it holds no explicit value and may be
+    /// calculated when being encoded.
     case referenceIdRequest(UInt16)
 
     /// Reference ID response
     ///
-    /// This is a partial or full bloom filters from a server's given state
-    /// of observed upstream reference identifiers.
+    /// This is a partial or full bloom filters from a server's given state of observed upstream
+    /// reference identifiers.
     case referenceIdResponse([UInt8])  // TODO: This should be its own type
 
     /// Information for clients about which NTP versions are supported by the server.
@@ -107,7 +106,10 @@ public enum NTPExtension: Sendable, Equatable {
     /// Draft NTPv5 identifier, which will be removed upon publish of the final RFC
     case draftIdentification(String)
 
-    /// Server Identifier (draft-grant-ntp-server-identifier-extension-00)
+    /// Server Identifier
+    ///
+    /// - SeeAlso:
+    ///   - [draft-grant-ntp-server-identifier-extension-00](https://datatracker.ietf.org/doc/draft-grant-ntp-server-identifier-extension/)
     case serverIdentifier(String)
 
     /// Placeholder case for those extensions we don't support
@@ -118,28 +120,29 @@ extension NTPExtension {
 
     /// Parse a given payload into one of the supported extension types.
     ///
-    /// We don't preserve the length field of extensions as it can always be
-    /// calculated. If an extension cannot be matched because it's unsupported,
-    /// the `.unknownExtension` is used and the data left untransformed.
+    /// We don't preserve the length field of extensions as it can always be calculated. If an
+    /// extension cannot be matched because it's unsupported, the `.unknownExtension` is used and
+    /// the data left untransformed.
     /// - Parameters:
     ///     - type: The 2 byte type value
-    ///     - length: Length of payload (including header)
+    ///     - length: Declared field length, including the 4 byte header
     ///     - buffer: The `ByteBuffer` to read from
-    /// - Returns: A match from NTPExtension
+    /// - Returns: A match from ``NTPExtension``, or ``NTPExtension/unknownExtension(_:_:)`` when
+    ///            the type is not recognised
     public static func from(_ type: UInt16, _ length: UInt16, to buffer: inout ByteBuffer) throws -> NTPExtension {
 
         if length > UInt16.max - 4 {
             throw NTPErrors.ExtensionFieldTooLong()
         } else if length < 4 {
-            // A field cannot be shorter than its own header as the type and length is always 4 bytes,
-            // however zero-payload fields are permitted (at least in NTPv5)
+            // A field cannot be shorter than its own header as the type and length is always 4
+            // bytes, however zero-payload fields are permitted (at least in NTPv5)
             throw NTPErrors.ExtensionFieldTooShort()
         }
         let payloadLength: Int = Int(length - 4)
 
-        // Note when adding new types:
-        // Extension payloads are padded to the nearest 4 octets for NTPv4, so if you don't read all
-        // bytes in the length, please call `buffer.moveReaderIndex()` and move the index along.
+        // Note when adding new types: Extension payloads are padded to the nearest 4 octets for
+        // NTPv4, so if you don't read all bytes in the length, please call
+        // `buffer.moveReaderIndex()` and move the index along.
         switch type {
 
         case 0x0104:  // Unique Identifier (RFC 8915)
@@ -158,7 +161,7 @@ extension NTPExtension {
             return .ntsCookiePlaceholder(payloadLength)
 
         case 0x404:
-            /// NTS Authenticator and Encrypted Extension Fields
+            // NTS Authenticator and Encrypted Extension Fields
             guard
                 let lengths = buffer.readMultipleIntegers(
                     endianness: .big,
@@ -177,7 +180,7 @@ extension NTPExtension {
             }
             let ciphertextPadding = (4 - (ciphertextLength % 4)) % 4
             let totalRead = 4 + nonceLength + noncePadding + ciphertextLength + ciphertextPadding
-            // The remainder is additional padding, which we don't validate it's minimum length here.
+            // The remainder is additional padding, whose minimum length we do not validate here.
             guard payloadLength >= totalRead else { throw NTPErrors.AuthenticatorReadFailure() }
             buffer.moveReaderIndex(forwardBy: payloadLength - totalRead)
             return .ntsAuthenticator(nonce: nonce, ciphertext: ciphertext)
@@ -255,9 +258,9 @@ extension NTPExtension {
     ///
     /// - Parameters:
     ///     - ext: The NTP extension (shortened to avoid keyword collision)
-    ///     - version: NTP version to parse under, as padding rules differ between versions 4 and 5
+    ///     - version: NTP version to encode under, as padding rules differ between versions 4 and 5
     ///     - buffer: The `ByteBuffer` to write to
-    /// - Throws: Whenever the buffer cannot be written to
+    /// - Throws: When the extension has no wire encoding
     public static func to(_ ext: NTPExtension, version: UInt8, to buffer: inout ByteBuffer) throws {
         var payloadBuffer = ByteBufferAllocator().buffer(capacity: 1024)  // TODO: Too much?
 
@@ -327,11 +330,10 @@ extension NTPExtension {
         buffer.writeBuffer(&payloadBuffer)
     }
 
-    // Swift for reasons limits case enum types to either have the `rawValue`
-    // accessible, or you can have attribute values - you can't have both.
-    // One way around it is this trick by create a mapping of types to a value,
-    // in this case, the extension ID. It's not good code because if one of the
-    // three separate `switch()` blocks is incomplete/inconsistent, things can break.
+    // Swift for reasons limits case enum types to either have the `rawValue` accessible, or you can
+    // have attribute values - you can't have both. One way around it is this trick by create a
+    // mapping of types to a value, in this case, the extension ID. It's not good code because if
+    // one of the three separate `switch()` blocks is incomplete/inconsistent, things can break.
 
     private static func match(_ ext: NTPExtension) throws -> UInt16 {
         switch ext {
@@ -363,7 +365,7 @@ public enum NTPErrors: Sendable {
     /// Reading the MAC extension field failed
     public struct MacReadFailure: NTPError {}
 
-    /// Encoding a packet and stumble upon an Extension that is unsupported
+    /// Encoding a packet encountered an unsupported extension
     public struct UnsupportedExtension: NTPError {}
 
     /// The reported length of an extension field is too long

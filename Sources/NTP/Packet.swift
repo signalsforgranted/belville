@@ -32,13 +32,13 @@ public protocol NTPMode: RawRepresentable, Sendable, Equatable {}
 
 /// Leap second indicator
 ///
-/// Indicate if there is a known leap second being introduced in the immediate
-/// future, or not. These may be inserted at 23:59:59 at the end of any calendar
-/// month, but historically have only occurred in June and December.
+/// Indicate if there is a known leap second being introduced in the immediate future, or not. These
+/// may be inserted at 23:59:59 at the end of any calendar month, but historically have only
+/// occurred in June and December.
 ///
-/// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion,
-///         with the new limit being introduced before 2035. This may lead to
-///         the removal of this signal in the protocol in the future.
+/// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion, with the new limit
+///         being introduced before 2035. This may lead to the removal of this signal in the
+///         protocol in the future.
 public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 
     /// The raw wire value.
@@ -67,16 +67,15 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
     public var isSynchronised: Bool { self != .unknown }
 }
 
-// TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's)
-/// Reference ID
+// TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's) /
+//Reference ID
 ///
-/// Where a stratum 1 server is acquiring time from a non-NTP source such as
-/// GPS or radio, these are sent as part of NTPv4 packets. In NTPv5, these are
-/// used as part of the calculation of the reference ID used for checking
-/// synchronisation loops.
+/// Where a stratum 1 server is acquiring time from a non-NTP source such as / GPS or radio, these
+//are sent as part of NTPv4 packets. In NTPv5, these are / used as part of the calculation of the
+//reference ID used for checking / synchronisation loops.
 ///
-/// - SeeAlso:
-///     - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
+/// - SeeAlso: 
+///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
 public typealias ReferenceID = String
 
 // MARK: - NTP Version 4
@@ -106,7 +105,8 @@ public struct NTPv4Mode: NTPMode {
 
     /// "Monitor" or Control mode
     ///
-    /// - Note: As this type has a history with NTP based DDoS attacks, it has largely fallen out of use.
+    /// - Note: As this type has a history with NTP based DDoS attacks,
+    ///         it has largely fallen out of use.
     public static let control = Self(rawValue: 6)
 
     public init(rawValue: UInt8) {
@@ -250,9 +250,8 @@ extension NTPv4Packet: NTPPacket {
 
 /// Modes
 ///
-/// Modes in version 5 are reduced down to just unicast request and response,
-/// as others present in version 4 (in particular mode 6) are associated with
-/// various vulnerabilities.
+/// Modes in version 5 are reduced down to just unicast request and response, as others present in
+/// version 4 (in particular mode 6) are associated with various vulnerabilities.
 public struct NTPv5Mode: NTPMode {
     public var rawValue: UInt8
 
@@ -269,10 +268,9 @@ public struct NTPv5Mode: NTPMode {
 
 /// Timescales
 ///
-/// Version 5 introduces support for timescales (sometimes also known as time
-/// standards) other than UTC, as well as the explicit signalling of
-/// leap-smeared UTC. However the scale, start and end time of a smeared leap
-/// second is not defined.
+/// Version 5 introduces support for timescales (sometimes also known as time standards) other than
+/// UTC, as well as the explicit signalling of leap-smeared UTC. However the scale, start and end
+/// time of a smeared leap second is not defined.
 public struct NTPv5Timescale: RawRepresentable, Sendable {
     public var rawValue: UInt8
 
@@ -379,10 +377,10 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
 
     /// Minimum polling interval as a log2 value in seconds.
     ///
-    /// In responses it is the server's value that the client is expected to adhear, and is
-    /// valid even when the stratum is 0. A value of 127 from a server is a polite request
-    /// to not send any further requests. This is different in meaning from NTPv4, where it
-    /// supersedes the Kiss-o'-Death RATE and DENY codes.
+    /// In responses it is the server's value that the client is expected to adhear, and is valid
+    /// even when the stratum is 0. A value of 127 from a server is a polite request to not send any
+    /// further requests. This is different in meaning from NTPv4, where it supersedes the
+    /// Kiss-o'-Death RATE and DENY codes.
     public var poll: Int8
 
     /// Reported precision of the timestamps in the message as a rounded log2 value in seconds.
@@ -396,8 +394,8 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
 
     /// Timescale used for timestamps in the message.
     ///
-    /// In requests it is the requested timescale; in responses it is the timescale of
-    /// the receive and transmit timestamps.
+    /// In requests it is the requested timescale; in responses it is the timescale of the receive
+    /// and transmit timestamps.
     public var timescale: NTPv5Timescale
 
     /// NTP Era

@@ -121,7 +121,8 @@ extension Clock.TimeSpec {
 
 /// `timex` data structure
 ///
-/// Unlike ``Clock``, this code performs very simple NTP-specific logic, but also accesses low-level system calls.
+/// Unlike ``Clock``, this code performs very simple NTP-specific logic, but also accesses low-level
+/// system calls.
 public typealias TimeX = timex
 
 extension TimeX {
@@ -139,8 +140,8 @@ extension TimeX {
     /// Adjust system time
     ///
     /// This function wraps `adjtimex`, exposed publicly for external users of this library.
-    /// - Parameter buf: Fields to apply, selected by `buf.modes`. The kernel will write the
-    ///                  the current clock state back into the same structure.
+    /// - Parameter buf: Fields to apply, selected by `buf.modes`. The kernel will write the the
+    ///                  current clock state back into the same structure.
     /// - Returns: Clock state (0-5) on success, or -1 on error.
     public static func sys_adjtimex(_ buf: UnsafeMutablePointer<TimeX>) -> CInt {
         adjtimex(buf)
@@ -167,9 +168,9 @@ extension TimeX {
     /// - Returns: Current time set on the clock
     public static func setFrequency(_ ppm: Double) throws -> Clock.TimeSpec {
         var tx = TimeX()
-        // ADJ_NANO is required here to ensure correct resolution of `tx.time.tv_usec`,
-        // which may be silently set to a different order of magnitude by the operating
-        // system, subsequently causing issues in performing calculations.
+        // ADJ_NANO is required here to ensure correct resolution of `tx.time.tv_usec`, which may be
+        // silently set to a different order of magnitude by the operating system, subsequently
+        // causing issues in performing calculations.
         tx.modes = UInt32(ADJ_FREQUENCY | ADJ_NANO)
         tx.freq = Int(ppm * 65536.0)
         guard sys_adjtimex(&tx) >= 0 else {
@@ -177,8 +178,8 @@ extension TimeX {
         }
 
         #if os(macOS)  // TODO: use anyAppleOS?
-        // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return
-        // current time the same way Linux's adjtimex() does.
+        // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return current time the
+        // same way Linux's adjtimex() does.
         var ts = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
             throw TimeXErrors.FrequencySetError()
@@ -191,10 +192,9 @@ extension TimeX {
 
     /// Disable NTP algorithm on the system.
     ///
-    /// - Important: This function has a TOCTOU risk - it's possible another NTP client
-    ///              configured to synchronise the system clock running on the system at
-    ///              the same time could modify state between our check and update,
-    ///              leading to clashes between the two.
+    /// - Important: This function has a TOCTOU risk - it's possible another NTP client configured
+    ///              to synchronise the system clock running on the system at the same time could
+    ///              modify state between our check and update, leading to clashes between the two.
     /// - Throws: If read or update system calls fail
     public static func disableNtpAlgorithm() throws {
         var tx = TimeX()
@@ -211,10 +211,9 @@ extension TimeX {
 
     /// Set a pending leap second to the system clock
     ///
-    /// - Important: This function has a TOCTOU risk - in addition to clashing with
-    ///              another NTP client running on the same system, a call to this and
-    ///              another function like ``disableNtpAlgorithm()`` could have a race
-    ///              condition.
+    /// - Important: This function has a TOCTOU risk - in addition to clashing with another NTP
+    ///              client running on the same system, a call to this and another function like
+    ///              ``disableNtpAlgorithm()`` could have a race condition.
     /// - Parameter adjustment: Either add, subtract, or perform no change
     /// - Throws: If read or update system calls fail
     public static func setPendingLeapSecond(_ adjustment: LeapSecondPending) throws {
@@ -276,9 +275,9 @@ extension TimeX {
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
         #if os(macOS)  // TODO: use anyAppleOS?
-        // Darwin has no ADJ_SETOFFSET - ntp_adjtime can't atomically step the clock by a given delta,
-        // so instead we step it manually by reading the current time, add the offset, set the absolute
-        // sum of those values.
+        // Darwin has no ADJ_SETOFFSET - ntp_adjtime can't atomically step the clock by a given
+        // delta, so instead we step it manually by reading the current time, add the offset, set
+        // the absolute sum of those values.
         var ts = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
             throw TimeXErrors.StepClockError()
