@@ -66,9 +66,10 @@ struct ArnoldArguments: ParsableCommand {
     )
     var ntpHost: String
 
-    @Option(help: ArgumentHelp(
-        "UDP port to use for NTP",
-        discussion: "ARNOLD_NTP_PORT - Defaults to 123."
+    @Option(
+        help: ArgumentHelp(
+            "UDP port to use for NTP",
+            discussion: "ARNOLD_NTP_PORT - Defaults to 123."
         )
     )
     var ntpPort: Int?

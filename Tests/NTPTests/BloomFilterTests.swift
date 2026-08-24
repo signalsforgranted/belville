@@ -24,7 +24,7 @@ struct BloomFilterTests {
         ]
         try filter.add(expected)
         #expect(try filter.contains(expected) == true, "Adding to the filter works")
-        
+
         try filter.add(expected)
         #expect(try filter.contains(expected) == true, "Adding is idempotent - we set bits not toggle")
 
