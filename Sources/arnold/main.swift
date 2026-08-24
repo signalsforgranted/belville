@@ -34,40 +34,89 @@ import Musl
 
 struct ArnoldArguments: ParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "arnold is an NTP and NTS client",
-        usage: "arnold <host> [arguments]",
+        commandName: "arnold",
+        abstract: "Query and synchronise time from an NTP or NTS server",
+        usage: "arnold <ntp-host> [options]",
         discussion: """
-            By default arnold won't set your local clock, only returning the response from server.
+            By default arnold won't set your local clock, performing only a single NTP query and
+            printing the server's response. Pass --sync to poll continuously, and optionally
+            --set-clock to discipline the local system clock, which requires CAP_SYS_TIME or root.
+
+            To enable NTS protection, pass --use-nts. arnold will perform an NTS-KE handshake with
+            the --nts-ke-host, or if not supplied the NTP host.
+
+            Most arguments can be set with a corresponding environment variable, all prefixed with
+            "ARNOLD_". Command line arguments will override environment variables.
             """
     )
-    @Flag(help: ArgumentHelp("Increase logging verbosity"))
+    @Flag(
+        help: ArgumentHelp(
+            "Increase logging verbosity",
+            discussion: "ARNOLD_VERBOSE - If either environment variable or argument are "
+                + "set, verbosity will be increased."
+        )
+    )
     var verbose: Bool = false
 
-    @Argument(help: ArgumentHelp("NTP Server name to connect to"))
+    @Argument(
+        help: ArgumentHelp(
+            "NTP Server name to connect to",
+            discussion: "Accepts a hostname or literal IPv4 or IPv6 address."
+        )
+    )
     var ntpHost: String
 
-    @Option(help: ArgumentHelp("UDP port to use for NTP"))
+    @Option(help: ArgumentHelp(
+        "UDP port to use for NTP",
+        discussion: "ARNOLD_NTP_PORT - Defaults to 123."
+        )
+    )
     var ntpPort: Int?
 
-    @Flag(help: ArgumentHelp("Secure the request with NTS"))
+    @Flag(
+        help: ArgumentHelp(
+            "Secure the request with NTS",
+            discussion: "Perform an NTS-KE handshake before the NTP query and authenticate the exchange."
+        )
+    )
     var useNts: Bool = false
 
-    @Option(help: ArgumentHelp("NTS-KE host to query"))
+    @Option(help: ArgumentHelp("NTS-KE host to query", discussion: "ARNOLD_NTS_HOST - Defaults to the NTP host."))
     var ntsKeHost: String?
 
-    @Option(help: ArgumentHelp("TCP port to use for NTS"))
+    @Option(help: ArgumentHelp("TCP port to use for NTS", discussion: "ARNOLD_NTS_PORT - Defaults to 4460."))
     var ntsKePort: Int?
 
-    @Flag(help: ArgumentHelp("Continuously synchronise instead of a single one-shot query"))
+    @Flag(
+        help: ArgumentHelp(
+            "Continuously synchronise instead of a single one-shot query",
+            discussion: "ARNOLD_SYNC - Will run until interrupted."
+        )
+    )
     var sync: Bool = false
 
-    @Flag(help: ArgumentHelp("Update the system clock - requires privileges"))
+    @Flag(
+        help: ArgumentHelp(
+            "Update the system clock",
+            discussion: "ARNOLD_SET_CLOCK - Requires sufficient privileges or will exit on failure."
+        )
+    )
     var setClock: Bool = false
 
-    @Flag(help: ArgumentHelp("Only perform an NTS-KE handshake without an NTP query"))
+    @Flag(
+        help: ArgumentHelp(
+            "Only perform an NTS-KE handshake without an NTP query",
+            discussion: "Outputs the results from the NTS-KE handshake. Takes precedence over --sync."
+        )
+    )
     var onlyNts: Bool = false
 
-    @Option(help: ArgumentHelp("PEM formatted certificate to trust in addition to the system trust store"))
+    @Option(
+        help: ArgumentHelp(
+            "Additional certificate to trust alongside the system trust store",
+            discussion: "Path to a PEM formatted certificate file, used for the NTS-KE handshake."
+        )
+    )
     var extraCert: String?
 }
 
@@ -173,6 +222,7 @@ struct Arnold {
                     )
                 } catch {
                     logger.error("Request failed")  // TODO: Print to STDERR
+                    exit(1)
                 }
 
             }
