@@ -9,9 +9,9 @@ uppercase the key and replace periods with underscores. For example, `NTSKE_CERT
 configuration key `ntske.cert_file`. The environment variable will take precedence over the
 configuration file.
 
-A missing configuration file is not an error, and belville will start with a default operating plain
-NTP on all interfaces on UDP 123, with no NTS and no upstream synchronisation. The service may fail
-to start if there is insufficient privileges as it requires root due to privileged port.
+A missing configuration file is not an error, and belville will start with defaults, serving plain
+NTP on all interfaces on UDP 123, with not NTS or upstream synchronisation. Startup will fail if the
+process lackets privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
 
 > Note: Whilst this project uses [swift-configuration](https://github.com/apple/swift-configuration)
 > for configuration data models which can support other formats (such as JSON), at time of writing
@@ -20,6 +20,24 @@ to start if there is insufficient privileges as it requires root due to privileg
 > possible.
 
 ### Example Configuration
+
+#### Minimal NTP server
+
+A very minimal server configuration might look like:
+
+```yaml
+ntp_server:
+  host: "2001:0db8::123"
+  stratum: 1
+```
+
+This would fall back to using defaults, thus the service would start listening to UDP 123, serving
+NTP version 5 with UTC timescale.
+
+#### NTP, NTS with upstream synchronisation
+
+This is an example of a more complete server, using two servers for upstream - one with NTS support,
+the other without, in addition to starting an NTS-KE service.
 
 ```yaml
 # NTP Server
@@ -32,11 +50,12 @@ ntp_server:
   polling_interval: 6
   max_threads: 4
 
+# Upstream Synchronisation
 ntp_client:
   servers:  |
     - host: "1.ntp.example"
       port: 123
-    - host "ntp-with-nts.example"
+    - host: "ntp-with-nts.example"
       port: 123
       nts:
         host: "ntske.ntp-with-nts.example"
@@ -50,9 +69,82 @@ ntske:
   key_file: "/etc/belville/prikey.pem"
 ```
 
-## Tuning Parameters
+## NTP Client Tuning Parameters
 
-Belville exposes all the parameters to tune its synchronisation algorithms via configuration.
+Belville exposes all available parameters to tune its synchronisation algorithms via configuration.
+These are for most use cases not required by end users to configure, so we've left specific examples
+out. To set these, include them in the configuration file e.g.:
+
+```yaml
+source:
+  poll_interval_min: 4
+
+synchronisation:
+  warn_on_jump: true
+  startup_step_panic_threshold:
+    forward_seconds: 900.0
+
+kalman:
+  slew_minimum_duration: 8.0
+```
 
 > Warning: Changing these values can impact not only of the precision and accuracy of your system
-> time, but also potentially impact upstream servers. Please adjust with thought and care.
+> time, but also potentially impact upstream servers and downstream clients.
+> Please make adjustments with thought and care.
+
+### Source Polling
+
+Poll intervals are log2 values in seconds, so 4 is 16 seconds and 10 is 1 024 seconds.
+
+|             Key                | Default | Description                                   |
+|--------------------------------|---------|-----------------------------------------------|
+| `source.poll_interval_min`     |    4    | Shortest interval a source may be polled at   |
+| `source.poll_interval_max`     |   10    | Longest interval a source may be polled at    |
+| `source.initial_poll_interval` |    4    | Interval used before the filter has adapted   |
+| `source.poll_retry_interval`   |    3    | Seconds to wait before retrying a failed poll |
+
+### Synchronisation Safety
+
+The panic thresholds bound how far the clock may be adjusted. An unset bound means there is no limit
+in that particular direction, and each threshold defines a "forward" and "reverse"  boundary.
+
+|                              Key                                | Default | Description                                         |
+|-----------------------------------------------------------------|---------|-----------------------------------------------------|
+| `synchronisation.minimum_agreeing_sources`                      |   3     | Sources that must agree before the clock is steered |
+| `synchronisation.warn_on_jump`                                  | `true`  | Log a warning when a large jump is applied          |
+| `synchronisation.accumulated_step_panic_threshold_seconds`      |  unset  | Total permitted movement over the process lifetime  |
+| `synchronisation.startup_step_panic_threshold.forward_seconds`  |  unset  | Largest forward step allowed at start up            |
+| `synchronisation.startup_step_panic_threshold.backward_seconds` |  unset  | Largest backward step allowed at start up           |
+| `synchronisation.single_step_panic_threshold.forward_seconds`   |  unset  | Largest forward step allowed in one adjustment      |
+| `synchronisation.single_step_panic_threshold.backward_seconds`  |  unset  | Largest backward step allowed in one adjustment     |
+
+### Kalman Filter
+
+|                 Key                    | Default | Description                                                               |
+|----------------------------------------|---------|---------------------------------------------------------------------------|
+| `kalman.precision_low_probability`     |   1/3   | Probability bound below which the precision estimate is decreased         |
+| `kalman.precision_high_probability`    |   2/3   | Probability bound above which the precision estimate is increased         |
+| `kalman.precision_hysteresis`          |   16    | Hysteresis when changing the precision estimate                           |
+| `kalman.precision_minimum_weight`      |   0.1   | Lower bound on the precision estimate's effect before it may be decreased |
+| `kalman.poll_interval_low_weight`      |   0.4   | Measurement contribution below which the poll interval is increased       |
+| `kalman.poll_interval_high_weight`     |   0.6   | Measurement contribution above which the poll interval is decreased       |
+| `kalman.poll_interval_hysteresis`      |   16    | Hysteresis when changing the poll interval                                |
+| `kalman.poll_interval_step_threshold`  |   1e-6  | Outlier probability that prompts more frequent measurement                |
+| `kalman.delay_outlier_threshold`       |   5.0   | Standard deviations above which a high-delay measurement is rejected      |
+| `kalman.initial_wander`                |   1e-8  | Initial estimate of clock wander, in s/s²                                 |
+| `kalman.initial_frequency_uncertainty` | 100e-6  | Initial uncertainty of frequency difference, in s/s                       |
+| `kalman.maximum_source_uncertainty`    |  0.250  | Seconds of source uncertainty beyond which it is disregarded              |
+| `kalman.range_statistical_weight`      |   2.0   | Weight of statistical uncertainty when constructing overlap ranges        |
+| `kalman.range_delay_weight`            |  0.25   | Weight of delay uncertainty when constructing overlap ranges              |
+| `kalman.steer_offset_threshold`        |   2.0   | Standard deviations the offset must reach before correcting               |
+| `kalman.steer_offset_leftover`         |   1.0   | Standard deviations remaining after an offset correction                  |
+| `kalman.steer_frequency_threshold`     |   0.0   | Standard deviations the frequency estimate must reach before correcting   |
+| `kalman.steer_frequency_leftover`      |   0.0   | Standard deviations remaining after a frequency correction                |
+| `kalman.step_threshold`                |  0.010  | Offset in seconds beyond which the clock is stepped rather than slewed [1]|
+| `kalman.slew_maximum_frequency_offset` |  200e-6 | Maximum frequency offset during a slew, in s/s                            |
+| `kalman.slew_minimum_duration`         |   8.0   | Minimum duration of a slew, in seconds                                    |
+| `kalman.maximum_frequency_steer`       |  495e-6 | Absolute maximum frequency correction, in s/s                             |
+| `kalman.ignore_server_dispersion`      | `false` | Ignore a server's advertised dispersion when synchronising                |
+| `kalman.meddling_threshold`            |   5.0   | Seconds of unexplained clock movement before external meddling is assumed |
+
+1: `kalman.step_threshold` should not be set to a value exceeding `synchronisation.*_panic_threshold` values.

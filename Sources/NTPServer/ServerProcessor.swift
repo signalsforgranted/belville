@@ -36,7 +36,7 @@ extension NTPServerProcessor {
     /// Process an incoming NTP packet based on the set configuration
     /// - Parameters:
     ///   - req: The incoming NTP packet
-    /// - Returns: An ``NTPv5Packet`` on success, or `nil` if a check failed
+    /// - Returns: An `NTPv5Packet` on success, or `nil` if a check failed
     // TODO: Telemetry on failure types here?
     public func handleRequest(_ req: NTPv5Packet) async -> NTPv5Packet? {
 

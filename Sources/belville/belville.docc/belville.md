@@ -16,7 +16,8 @@ supported.
 
 Provides NTS-KE (Network Time Security Key Exchange), which performs a handshake with clients to
 transmit cryptographic keys for decryption and authentication of NTP messages from the server. By
-default this service runs on TCP 4460. By default this is not enabled.
+default this service is not enabled, but can be enabled if the certificate and private key
+configuration parameters are provided where it will listen on TCP 4660 unless set otherwise.
 
 ### Upstream NTP Client
 
@@ -30,6 +31,6 @@ NTP server.
 
 ## Topics
 
-### Configuration
+### Configuring belville
 
 - <doc:Configuration>

@@ -1,7 +1,7 @@
 # Belville
 
 Belville is an NTP and NTS client and server that exposes both executables to deploy and run
-services, but also API's for embedding inside other projects which require time acquisition and
+services, but also APIs for embedding inside other projects which require time acquisition and
 synchronisation. At present the focus is on support NTP version 5, however older versions may be
 supported in future.
 
