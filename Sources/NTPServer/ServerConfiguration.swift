@@ -15,11 +15,11 @@ import NTS
 
 /// NTP Server Configuration
 ///
-/// For certain types, the type which matches the use is preferred so that values
-/// can be used without later conversion or coercion.
+/// For certain types, the type which matches the use is preferred so that values can be used
+/// without later conversion or coercion.
 ///
-/// When using ``Configuration`` to set values, all camel case keys should directly
-/// transpose to snake case, e.g. `someValue` is always `some_value`.
+/// When using ``Configuration`` to set values, all camel case keys should directly transpose to
+/// snake case, e.g. `someValue` is always `some_value`.
 public struct NTPServerConfiguration: Sendable {
 
     /// Network interface to listen to queries
@@ -36,13 +36,19 @@ public struct NTPServerConfiguration: Sendable {
 
     /// The stratum transmitted to clients
     ///
-    /// For servers which are synchronised from a non-NTP source (like GPS), this
-    /// should be set to 1. When using another NTP source it should be one number
-    /// higher than the upstream, up to 15. Servers reporting a stratum 15 - 255
-    /// can be configured, but clients should not synchronise with them.
+    /// For servers which are synchronised from a non-NTP source (like GPS), this should be set to
+    /// 1. When using another NTP source it should be one number higher than the upstream, up to 15.
+    /// Servers reporting a stratum 15 - 255 can be configured, but clients should not synchronise
+    /// with them.
     public let stratum: UInt8
 
-    /// Reported polling interval for clients
+    /// Minimum polling interval advertised to clients, represented as a log2 value in seconds
+    /// 
+    /// The default of 6 advertises 2^6, or 64 seconds. A value of 127 tells clients politely not
+    /// to send any further requests.
+    /// 
+    /// - Note: This is not the same unit as a client endpoints `pollInterval`, which is a plain
+    ///         number of seconds.
     public let pollingInterval: Int8
 
     public let maxThreads: Int
@@ -58,19 +64,26 @@ public struct NTPServerConfiguration: Sendable {
     ///    - config: A ``ConfigReader`` with all required values set
     ///    - cookieKey: NTS key matching that of the NTS-KE service
     public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
-        self.host = config.string(forKey: "host", default: "::")
-        self.port = config.int(forKey: "port", default: 123)
-        self.supportedVersion = config.int(forKey: "supported_version", default: 5)
+        self.host = config.string(forKey: "ntp_server.host", default: "[::]")
+        self.port = config.int(forKey: "ntp_server.port", default: 123)
+        self.supportedVersion = config.int(forKey: "ntp_server.supported_version", default: 5)
         self.supportedTimescale = try NTPv5Timescale(
-            timescale: config.string(forKey: "supported_timescale", default: "UTC")
+            timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
-        let stratum = config.int(forKey: "stratum", default: 1)
+        
+        let stratum = config.int(forKey: "ntp_server.stratum", default: 16)
         if stratum > 255 || stratum < 0 {
             throw NTPServerConfigurationErrors.InvalidStratum()
         }  // TODO: Warn when value is > 15 && < 255
         self.stratum = UInt8(stratum)
-        self.maxThreads = (config.int(forKey: "max_threads", default: 1))
-        self.pollingInterval = Int8(config.int(forKey: "polling_interval", default: 64))
+        
+        self.maxThreads = (config.int(forKey: "ntp_server.max_threads", default: 1))
+
+        let pollingInterval = config.int(forKey: "ntp_server.min_poll", default: 6)
+        if pollingInterval > 127 || pollingInterval < 0 {
+            throw NTPServerConfigurationErrors.InvalidPollingInterval()
+        }
+        self.pollingInterval = Int8(pollingInterval)
         self.cookieKey = cookieKey
     }
 
@@ -83,5 +96,8 @@ public enum NTPServerConfigurationErrors: Sendable {
 
     /// Stratum is out of range - i.e. a number less than 1 or higher than 255 was set.
     public struct InvalidStratum: NTPServerConfigurationError {}
+
+    /// Polling interval is out of range - i.e. lower than 0 or higher than 127.
+    public struct InvalidPollingInterval: NTPServerConfigurationError {}
 
 }

@@ -18,11 +18,11 @@ import Testing
 struct NTPServerConfigurationTests {
     func boilerPlateProvider() -> MutableInMemoryProvider {
         MutableInMemoryProvider(initialValues: [
-            "host": "localhost",
-            "port": 123,
-            "stratum": 1,
-            "supported_version": 5,
-            "supported_timescale": "UTC",
+            "ntp_server.host": "localhost",
+            "ntp_server.port": 123,
+            "ntp_server.stratum": 1,
+            "ntp_server.supported_version": 5,
+            "ntp_server.supported_timescale": "UTC",
         ])
     }
 
@@ -30,7 +30,7 @@ struct NTPServerConfigurationTests {
     func invalidStratum() throws {
         #expect(throws: NTPServerConfigurationErrors.InvalidStratum.self) {
             let provider = boilerPlateProvider()
-            provider.setValue(430, forKey: "stratum")
+            provider.setValue(430, forKey: "ntp_server.stratum")
             let config = ConfigReader(provider: provider)
             let _ = try NTPServerConfiguration(config: config)
         }
