@@ -12,7 +12,7 @@
 /// NTS record structures are used in the NTS-KE (Key Establishment) protocol.
 ///
 /// These are used by both the client wishing to synchronise time in a secure
-/// way, but also by servers in response. Somewhat similar to the way ``NTPExtension``
+/// way, but also by servers in response. Somewhat similar to the way `NTPExtension`
 /// is structured, each record comprises of a record type and length. Where it
 /// differs is that the length is that only of payload and not of payload with
 /// the header included, and that an additional 1 bit "critical" flag is set.

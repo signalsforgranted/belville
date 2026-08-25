@@ -59,7 +59,7 @@ public struct NTPClient: Sendable {
 
     /// - Parameters:
     ///   - logger: Logger to output debug messaging to
-    ///   - config: An ``NTPClientConfiguation`` with servers and options
+    ///   - config: An ``NTPClientConfiguration`` with servers and options
     /// - Throws: If the DNS resolver is unable to instantiate
     public init(logger: Logger, config: NTPClientConfiguration) throws {
         self.logger = logger

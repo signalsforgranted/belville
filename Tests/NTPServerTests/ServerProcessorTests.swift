@@ -18,11 +18,11 @@ import Testing
 struct NTPServerProcessorTests {
     func boilerPlateConfiguration() throws -> NTPServerConfiguration {
         let provider = MutableInMemoryProvider(initialValues: [
-            "host": "localhost",
-            "port": 123,
-            "stratum": 1,
-            "supported_version": 5,
-            "supported_timescale": "UTC",
+            "ntp_server.host": "localhost",
+            "ntp_server.port": 123,
+            "ntp_server.stratum": 1,
+            "ntp_server.supported_version": 5,
+            "ntp_server.supported_timescale": "UTC",
         ])
         let config = ConfigReader(provider: provider)
         return try NTPServerConfiguration(config: config)
@@ -70,7 +70,7 @@ struct NTPServerProcessorTests {
         #expect(res != nil)
         #expect(res!.receiveTimestamp > .zero)
         #expect(res!.transmitTimestamp > .zero)
-        #expect(res!.poll == 64)
+        #expect(res!.poll == 6)
     }
 
     @Test("Synchronisation flag in responses only set when upstream is synchronised")

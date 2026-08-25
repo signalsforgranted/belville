@@ -141,7 +141,7 @@ public struct NTPClientConfiguration: Sendable {
         try self.init(
             servers: servers,
             options: options,
-            sourceConfig: SourceConfig(config: config),
+            sourceConfig: try SourceConfig(config: config),
             kalmanConfig: KalmanConfig(config: config),
             synchronisationConfig: SynchronisationConfig(config: config)
         )

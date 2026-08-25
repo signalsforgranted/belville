@@ -37,44 +37,69 @@ public struct SourceConfig: Sendable {
     /// Retry interval
     public var pollRetryInterval: Duration = .seconds(3)
 
+    /// Check the polling exponent configuration value is in range
+    ///
+    /// - Parameters:
+    ///   - config: Reader to extract value
+    ///   - key: The configuration key to read
+    ///   - fallback: Default value to use
+    /// - Throws: If outside of range, i.e. less than 0, or greater than 127
+    /// - Returns: The exponent
+    static func readPollExponent(_ config: ConfigReader, forKey key: ConfigKey, default fallback: Int8) throws -> Int8 {
+        let value = config.int(forKey: key, default: Int(fallback))
+        if value > 127 || value < 0 {
+            throw SourceConfigErrors.InvalidPollInterval()
+        }
+        return Int8(value)
+    }
+
     public init() {}
 
-    public init(config: ConfigReader) {
+    public init(config: ConfigReader) throws {
+        let limits = SourceConfig.default.pollIntervalLimits
+        let min = try Self.readPollExponent(config, forKey: "source.poll_interval_min", default: limits.min.exponent)
+        let max = try Self.readPollExponent(config, forKey: "source.poll_interval_max", default: limits.max.exponent)
+        if min > max {
+            throw SourceConfigErrors.InvertedPollIntervalLimits()
+        }
+
         self.pollIntervalLimits = PollIntervalLimits(
-            min: PollInterval(
-                exponent: Int8(
-                    config.int(
-                        forKey: "source.poll_interval_min",
-                        default: Int(SourceConfig.default.pollIntervalLimits.min.exponent)
-                    )
-                )
-            ),
-            max: PollInterval(
-                exponent: Int8(
-                    config.int(
-                        forKey: "source.poll_interval_max",
-                        default: Int(SourceConfig.default.pollIntervalLimits.max.exponent)
-                    )
-                )
-            )
+            min: PollInterval(exponent: min),
+            max: PollInterval(exponent: max)
         )
-        self.initialPollInterval = PollInterval(
-            exponent: Int8(
-                config.int(
-                    forKey: "source.initial_poll_interval",
-                    default: Int(SourceConfig.default.initialPollInterval.exponent)
-                )
-            )
+        let initialPollInterval = try Self.readPollExponent(
+            config,
+            forKey: "source.initial_poll_interval",
+            default: SourceConfig.default.initialPollInterval.exponent
         )
+        if initialPollInterval < min || initialPollInterval > max {
+            throw SourceConfigErrors.InitialPollIntervalOutOfRange()
+        }
+        self.initialPollInterval = PollInterval(exponent: initialPollInterval)
         self.pollRetryInterval = .seconds(
             config.int(
-                forKey: "poll_retry_interval",
+                forKey: "source.poll_retry_interval",
                 default: Int(SourceConfig.default.pollRetryInterval.components.seconds)
             )
         )
     }
 
     public static let `default` = SourceConfig()
+}
+
+public protocol SourceConfigError: Error, Equatable {}
+
+public enum SourceConfigErrors: Sendable {
+
+    /// Polling interval is out of range, i.e. less than 0, or greater than 127.
+    public struct InvalidPollInterval: SourceConfigError {}
+
+    /// The minimum poll interval is greater than the maximum
+    public struct InvertedPollIntervalLimits: SourceConfigError {}
+
+    /// Initial poll interval exceeded minimum or maximum
+    public struct InitialPollIntervalOutOfRange: SourceConfigError {}
+
 }
 
 /// A single incoming measurement from a source. Generic over `Delay`
@@ -133,11 +158,13 @@ public struct PollInterval: Equatable, Comparable, Sendable {
     }
 
     public func inc(_ limits: PollIntervalLimits) -> PollInterval {
-        PollInterval(exponent: Swift.min(exponent + 1, limits.max.exponent))
+        guard exponent < limits.max.exponent else { return limits.max }
+        return PollInterval(exponent: exponent + 1)
     }
 
     public func dec(_ limits: PollIntervalLimits) -> PollInterval {
-        PollInterval(exponent: Swift.max(exponent - 1, limits.min.exponent))
+        guard exponent > limits.min.exponent else { return limits.min }
+        return PollInterval(exponent: exponent - 1)
     }
 
     public func asDuration() -> NTPDuration {

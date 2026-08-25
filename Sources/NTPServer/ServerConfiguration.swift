@@ -18,7 +18,7 @@ import NTS
 /// For certain types, the type which matches the use is preferred so that values can be used
 /// without later conversion or coercion.
 ///
-/// When using ``Configuration`` to set values, all camel case keys should directly transpose to
+/// When using `Configuration` to set values, all camel case keys should directly transpose to
 /// snake case, e.g. `someValue` is always `some_value`.
 public struct NTPServerConfiguration: Sendable {
 
@@ -43,10 +43,10 @@ public struct NTPServerConfiguration: Sendable {
     public let stratum: UInt8
 
     /// Minimum polling interval advertised to clients, represented as a log2 value in seconds
-    /// 
+    ///
     /// The default of 6 advertises 2^6, or 64 seconds. A value of 127 tells clients politely not
     /// to send any further requests.
-    /// 
+    ///
     /// - Note: This is not the same unit as a client endpoints `pollInterval`, which is a plain
     ///         number of seconds.
     public let pollingInterval: Int8
@@ -61,7 +61,7 @@ public struct NTPServerConfiguration: Sendable {
 
     ///
     /// - Parameters:
-    ///    - config: A ``ConfigReader`` with all required values set
+    ///    - config: A `ConfigReader` with all required values set
     ///    - cookieKey: NTS key matching that of the NTS-KE service
     public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
         self.host = config.string(forKey: "ntp_server.host", default: "[::]")
@@ -70,13 +70,13 @@ public struct NTPServerConfiguration: Sendable {
         self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
-        
+
         let stratum = config.int(forKey: "ntp_server.stratum", default: 16)
         if stratum > 255 || stratum < 0 {
             throw NTPServerConfigurationErrors.InvalidStratum()
         }  // TODO: Warn when value is > 15 && < 255
         self.stratum = UInt8(stratum)
-        
+
         self.maxThreads = (config.int(forKey: "ntp_server.max_threads", default: 1))
 
         let pollingInterval = config.int(forKey: "ntp_server.min_poll", default: 6)

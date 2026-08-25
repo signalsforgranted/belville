@@ -20,7 +20,7 @@ import Sync
 /// because of permissions being restricted to the process.
 ///
 /// - SeeAlso:
-/// ``TimeX`` for further descriptions of each of the functions
+/// `TimeX` for further descriptions of each of the functions
 public struct SystemClock: NTPClock {
 
     public func now() throws -> Timestamp64 {

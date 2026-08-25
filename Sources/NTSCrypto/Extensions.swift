@@ -51,7 +51,6 @@ public struct NTSExtensions {
     ///   - plaintextExtensions: The payload of extensions to encrypt and sign
     ///   - associatedData:
     ///   - key: The symmetric key to encrypt with
-    ///   - ntpVersion: The NTP version the connect uses
     /// - Throws:
     /// - Returns: An `NTPExtension.ntsAuthenticator` extension with encrypted payload
     public static func sealAuthenticator(
