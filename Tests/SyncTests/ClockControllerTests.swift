@@ -327,4 +327,70 @@ struct KalmanClockControllerTests {
         #expect(testClock.isSynchronised)
     }
 
+    @Test("A step is queued for every source, not only the one that triggered it")
+    func steersReachAllSources() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.singleStepPanicThreshold = StepThreshold(forward: nil, backward: nil)
+        let KalmanConfig = KalmanConfig()
+        let sourceConfig = SourceConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        _ = await algo.addSource(ClockId(0), sourceConfig: sourceConfig)
+        _ = await algo.addSource(ClockId(1), sourceConfig: sourceConfig)
+        await algo.setInStartupForTest(false)
+
+        _ = try await algo.steerOffset(change: 1.0, freqDelta: 0.0)
+
+        // The source that did not trigger the steer still has to learn the local clock moved,
+        // otherwise its filter keeps estimating against a clock position that no longer exists.
+        let queued = await algo.takePendingSteers(ClockId(1))
+        #expect(queued.count == 1)
+        let steerMessage = try #require(queued.first)
+        guard case .step(let steer) = steerMessage else {
+            Issue.record("expected a step steer, got \(steerMessage)")
+            return
+        }
+        #expect(steer == 1.0)
+
+        // The triggering source is queued too - the queue is the only delivery mechanism.
+        let ownQueue = await algo.takePendingSteers(ClockId(0))
+        #expect(ownQueue.count == 1)
+
+        // Taking drains, so a steer is never applied twice.
+        let drainedAgain = await algo.takePendingSteers(ClockId(1))
+        #expect(drainedAgain.isEmpty)
+    }
+
+    @Test("a source added after a steer does not inherit it")
+    func lateSourceOwesNoSteers() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.singleStepPanicThreshold = StepThreshold(forward: nil, backward: nil)
+        let KalmanConfig = KalmanConfig()
+        let sourceConfig = SourceConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        _ = await algo.addSource(ClockId(0), sourceConfig: sourceConfig)
+        await algo.setInStartupForTest(false)
+        _ = try await algo.steerOffset(change: 1.0, freqDelta: 0.0)
+        _ = await algo.addSource(ClockId(1), sourceConfig: sourceConfig)
+        let queued = await algo.takePendingSteers(ClockId(1))
+        #expect(queued.isEmpty)
+    }
+
 }

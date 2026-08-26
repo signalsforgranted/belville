@@ -51,6 +51,9 @@ public enum KalmanControllerError: Error {
 
 public actor KalmanClockController<C: NTPClock> {
     var sources: [ClockId: (snapshot: SourceSnapshot?, usable: Bool)] = [:]
+
+    /// Steers each source's own filter
+    var pendingSteers: [ClockId: [KalmanControllerMessage]] = [:]
     let clock: C
     private let synchronisationConfig: SynchronisationConfig
     private let kalmanConfig: KalmanConfig
@@ -82,6 +85,7 @@ public actor KalmanClockController<C: NTPClock> {
 
     public func addSource(_ id: ClockId, sourceConfig: SourceConfig) -> TwoWayKalmanSourceController {
         sources[id] = (nil, false)
+        pendingSteers[id] = []
         return KalmanSourceController(
             index: id,
             KalmanConfig: kalmanConfig,
@@ -93,6 +97,21 @@ public actor KalmanClockController<C: NTPClock> {
 
     public func removeSource(_ id: ClockId) {
         sources.removeValue(forKey: id)
+        pendingSteers.removeValue(forKey: id)
+    }
+
+    /// Record a steer that every source's filter must account for
+    private func enqueueSteer(_ message: KalmanControllerMessage) {
+        for id in sources.keys { pendingSteers[id, default: []].append(message) }
+    }
+
+    /// Take, and clear the steers this source has not yet applied.
+    ///
+    /// - Parameter id: The clock Identifier
+    /// - Returns: Outstanding controller messages
+    public func takePendingSteers(_ id: ClockId) -> [KalmanControllerMessage] {
+        defer { pendingSteers[id] = [] }
+        return pendingSteers[id] ?? []
     }
 
     public func sourceUpdate(_ id: ClockId, usable: Bool) {
@@ -278,6 +297,7 @@ public actor KalmanClockController<C: NTPClock> {
                 snapshot.state = snapshot.state.processOffsetSteering(change, period: snapshot.period)
                 sources[id]?.snapshot = snapshot
             }
+            enqueueSteer(.step(steer: change))
             return InternalStateUpdate(sourceMessage: .step(steer: change))
         } else {
             // Start (or continue) a slew towards the target offset, unless change is zero, in which case
@@ -336,6 +356,7 @@ public actor KalmanClockController<C: NTPClock> {
         } else {
             logger.info("Jumped offset by \(change * 1e3)ms")
         }
+        enqueueSteer(.freqChange(steer: actualChange, time: freqUpdateTime))
         return InternalStateUpdate(
             sourceMessage: .freqChange(steer: actualChange, time: freqUpdateTime)
         )

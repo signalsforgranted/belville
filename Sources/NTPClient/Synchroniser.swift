@@ -75,6 +75,15 @@ extension NTPSynchroniser {
                     if now >= nextPoll {
                         let response = try await connection.query(clientCookie: rng.next())
                         let measurement = processor.internalMeasurement(response)
+
+                        // Steers the controller applied since our last poll moved the clock
+                        // underneath this filter, so they must be performed before the new
+                        // measurement is included, otherwise this source makes an estimation
+                        // against a non-existent clock position.
+                        for steer in await controller.takePendingSteers(self.sourceId) {
+                            sourceController.handle(message: steer)
+                        }
+
                         if let message = sourceController.handle(measurement: measurement) {
                             await controller.sourceUpdate(self.sourceId, usable: true)
                             let update = try await controller.sourceMessage(self.sourceId, message: message)
