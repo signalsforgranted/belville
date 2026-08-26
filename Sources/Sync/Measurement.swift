@@ -31,10 +31,10 @@ public enum TwoWayMeasurement {
     ///   - receive: Time when server received the packet (T2)
     ///   - transmit: Time when server sent the response (T3)
     ///   - destination: Time response received by client (T4)
-    ///   - rootDelay:
-    ///   - rootDispersion:
+    ///   - rootDelay: Server's root delay
+    ///   - rootDispersion: Server's root dispersion
     ///   - leap: Leap second indicator
-    ///   - precision:
+    ///   - precision: Server's reported precision
     /// - Returns: An `InternalMeasurement` wrapping the offset, delay, and other parameters
     public static func compute(
         origin: Timestamp64,

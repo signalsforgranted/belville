@@ -17,7 +17,7 @@ PROJECT_BASE="${PROJECT_BASE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 # Targets with public API documentation. Not all are included, those omitted include
 # ClockPlatform as it's only a shim.
-DOCC_TARGETS=(Clock NTP NTPClient NTPServer NTS NTSClient NTSCrypto NTSServer Sync belville)
+DOCC_TARGETS=(Clock NTP NTPClient NTPServer NTS NTSClient NTSCrypto NTSServer Sync arnold belville)
 
 # Folder for all generated documentation
 DOCS_OUTPUT_DIR="${PROJECT_BASE}/.build/documentation"

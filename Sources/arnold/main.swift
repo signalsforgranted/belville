@@ -16,6 +16,7 @@ import Logging
 import NIOCore
 import NIOPosix
 import NIOSSL
+import NTP
 import NTPClient
 import NTSClient
 import ServiceLifecycle
@@ -208,16 +209,30 @@ struct Arnold {
                     if !(cookie == res.data.clientCookie) {
                         logger.error("Response does not match request!")
                     }
+                    let measurement = TwoWayMeasurement.compute(
+                        origin: Timestamp64.fromTimeSpecToTimestamp64(res.txTimestamp),
+                        receive: res.data.receiveTimestamp,
+                        transmit: res.data.transmitTimestamp,
+                        destination: Timestamp64.fromTimeSpecToTimestamp64((res.rxTimestamp)),
+                        roundTripDelay: res.roundTripDelay,
+                        rootDelay: res.data.rootDelay.toNTPDuration(),
+                        rootDispersion: res.data.rootDispersion.toNTPDuration(),
+                        leap: res.data.leapIndicator,
+                        precision: res.data.precision
+                    )
+
                     logger.info(  // TODO: Clean up time representations - 8601? Something else?
                         """
                         Response Received:
                         Stratum: \(res.data.stratum)
                         Timescale: \(res.data.timescale)
-                        Next Poll: \(res.data.poll) seconds
+                        Next Poll: \(1 << res.data.poll) seconds
                         Transmit Time (T1):         \(res.txTimestamp)
                         Received Timestamp (T2):    \(res.data.receiveTimestamp)
                         Transmitted Timestamp (T3): \(res.data.transmitTimestamp)
                         Received Time (T4):         \(res.rxTimestamp)
+                        Delay:  \(measurement.delay)
+                        Offset: \(measurement.offset)
                         Duration: \(delta) ns
                         """
                     )
