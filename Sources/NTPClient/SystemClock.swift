@@ -67,6 +67,9 @@ public struct SystemClock: NTPClock {
         try TimeX.setPendingLeapSecond(pendingLeap)
     }
 
+    public func setSynchronised(_ synchronised: Bool) throws {
+        try TimeX.setSynchronised(synchronised)
+    }
 }
 
 public protocol SystemClockError: Error {}
@@ -98,5 +101,7 @@ public struct QueryOnlyClock<Wrapped: NTPClock>: NTPClock {
     public func errorEstimateUpdate(estimatedError: NTP.NTPDuration, maximumError: NTP.NTPDuration) throws {}
 
     public func statusUpdate(_ leap: NTP.LeapIndicator) throws {}
+
+    public func setSynchronised(_ synchronised: Bool) throws {}
 
 }

@@ -89,6 +89,7 @@ extension NTPSynchroniser {
                     break
                 } catch {
                     logger.error("Poll failed: \(error)")
+                    await controller.sourceUpdate(self.sourceId, usable: false)
                     nextPoll = clock.now.advanced(by: self.sourceConfig.pollRetryInterval)
                 }
             }

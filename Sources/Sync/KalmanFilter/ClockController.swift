@@ -222,6 +222,11 @@ public actor KalmanClockController<C: NTPClock> {
             maximumError: timedata.rootDelay
         )
 
+        // A combined estimate means sources are agreed and the clock is being steered, so we can now
+        // set the clock as being synchronised which was unset by `disableNtpAlgorithm()`. This is
+        // not the same as losing consensus for a single update.
+        try clock.setSynchronised(true)
+
         if let leap = combined.leapIndicator {
             try clock.statusUpdate(leap)
             timedata.leapIndicator = leap

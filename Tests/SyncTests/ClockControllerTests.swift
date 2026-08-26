@@ -26,6 +26,7 @@ struct KalmanClockControllerTests {
 
     final class TestClock: NTPClock, @unchecked Sendable {
         var hasSteered = false
+        var isSynchronised = false
         var currentTime: Timestamp64
 
         init(currentTime: Timestamp64) { self.currentTime = currentTime }
@@ -43,6 +44,7 @@ struct KalmanClockControllerTests {
         func disableNtpAlgorithm() throws {}
         func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws {}
         func statusUpdate(_ leap: LeapIndicator) throws {}
+        func setSynchronised(_ synchronised: Bool) throws { self.isSynchronised = synchronised }
     }
 
     @Test("in_startup clears after the first accepted measurement")
@@ -291,4 +293,38 @@ struct KalmanClockControllerTests {
         let update = try await controller.steerOffset(change: 0.0, freqDelta: 0.0)
         #expect(update.nextUpdate == nil)
     }
+
+    @Test("Consensus marks the system clock as synchronised")
+    func synchronisedClock() async throws {
+        var synchronisationConfig = SynchronisationConfig()
+        synchronisationConfig.minimumAgreeingSources = 1
+        let kalmanConfig = KalmanConfig()
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: synchronisationConfig,
+            kalmanConfig: kalmanConfig
+        )
+        #expect(!testClock.isSynchronised)
+
+        let snapshot = SourceSnapshot(
+            index: ClockId(0),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: .zero
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            lastUpdate: .zero
+        )
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
+        #expect(testClock.isSynchronised)
+    }
+
 }

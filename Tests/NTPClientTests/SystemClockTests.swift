@@ -20,6 +20,7 @@ struct QueryOnlyClockTests {
     // TODO Duplicate in SyncTests as well, can we reuse them?
     final class TestClock: NTPClock, @unchecked Sendable {
         var hasSteered = false
+        var isSynchronised = false
         var currentTime: Timestamp64
 
         init(currentTime: Timestamp64) { self.currentTime = currentTime }
@@ -37,6 +38,9 @@ struct QueryOnlyClockTests {
             hasSteered = true
             return currentTime
         }
+        func setSynchronised(_ synchronised: Bool) throws {
+            isSynchronised = synchronised
+        }
     }
 
     @Test("now() passes through to the wrapped clock")
@@ -46,6 +50,12 @@ struct QueryOnlyClockTests {
         #expect(try qoc.now() == Timestamp64(1_277_078_400))
     }
 
-    // TODO: Fill in the rest of the tests
+    @Test("setSynchronised() is not passed through to the wrapped clock")
+    func setSynchronisedDoesNotPass() throws {
+        let inner = TestClock(currentTime: Timestamp64(1_277_078_400))
+        let qoc = QueryOnlyClock(wrapped: inner)
+        try qoc.setSynchronised(true)
+        #expect(!inner.isSynchronised)
+    }
 
 }

@@ -23,6 +23,7 @@ public protocol NTPClock: Sendable {
     func disableNtpAlgorithm() throws
     func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws
     func statusUpdate(_ leap: LeapIndicator) throws
+    func setSynchronised(_ synchronised: Bool) throws
 }
 
 /// Configuration specific to the polling of each time source

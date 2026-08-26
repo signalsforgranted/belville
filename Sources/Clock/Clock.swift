@@ -209,6 +209,28 @@ extension TimeX {
         }
     }
 
+    /// Mark the system clock as either being in synchronisation or not.
+    ///
+    /// The kernel's `STA_UNSYNC` flag tells the rest of the system whether the clock is currently
+    /// being disciplined by a time source. ``disableNtpAlgorithm()`` raises it when we take control
+    /// of the clock. This clears once a source is actually steering.
+    ///
+    /// - Important: This function has the same TOCTOU risk as ``disableNtpAlgorithm()``
+    /// - Parameter synchronised: Whether the clock is currently synchronised to a time source
+    /// - Throws: If read or update system calls fail
+    public static func setSynchronised(_ synchronised: Bool) throws {
+        var tx = TimeX()
+        tx.modes = 0
+        guard sys_adjtimex(&tx) >= 0 else { throw TimeXErrors.StatusReadError() }
+        tx.modes = UInt32(ADJ_STATUS)
+        if synchronised {
+            tx.status &= ~Int32(STA_UNSYNC)
+        } else {
+            tx.status |= STA_UNSYNC
+        }
+        guard sys_adjtimex(&tx) >= 0 else { throw TimeXErrors.StatusUpdateError() }
+    }
+
     /// Set a pending leap second to the system clock
     ///
     /// - Important: This function has a TOCTOU risk - in addition to clashing with another NTP
