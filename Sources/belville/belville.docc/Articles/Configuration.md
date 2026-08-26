@@ -49,6 +49,7 @@ ntp_server:
   supported_timescale: "UTC"
   min_poll: 6
   max_threads: 4
+  max_dispersion: 1.0
 
 # Upstream Synchronisation
 ntp_client:

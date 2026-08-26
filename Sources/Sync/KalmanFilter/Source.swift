@@ -461,6 +461,7 @@ enum SourceState<N: MeasurementNoiseEstimator> {
                 sourceUncertainty: last.rootDispersion,
                 sourceDelay: last.rootDelay,
                 leapIndicator: last.leap,
+                synchronised: last.synchronised,
                 lastUpdate: last.localtime
             )
         case .stable(let filter):
@@ -473,6 +474,7 @@ enum SourceState<N: MeasurementNoiseEstimator> {
                 sourceUncertainty: filter.lastMeasurement.rootDispersion,
                 sourceDelay: filter.lastMeasurement.rootDelay,
                 leapIndicator: filter.lastMeasurement.leap,
+                synchronised: filter.lastMeasurement.synchronised,
                 lastUpdate: filter.lastIter
             )
         }

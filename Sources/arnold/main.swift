@@ -218,6 +218,7 @@ struct Arnold {
                         rootDelay: res.data.rootDelay.toNTPDuration(),
                         rootDispersion: res.data.rootDispersion.toNTPDuration(),
                         leap: res.data.leapIndicator,
+                        synchronised: res.data.flags.contains(.synchronized),
                         precision: res.data.precision
                     )
 

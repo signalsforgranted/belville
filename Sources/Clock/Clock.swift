@@ -101,6 +101,35 @@ extension Clock {
     ) -> CInt {
         adjtime(delta, oldDelta)
     }
+
+    /// The finest interval the machine's clock can distinguish, in seconds.
+    ///
+    /// This is measured once, because it cannot change whilst running as it's a property of the
+    /// machine.
+    public static let systemResolution: Double = measureResolution()
+
+    /// Measure the interval the machine's clock can distinguish.
+    ///
+    /// `clock_getres` is specifically avoided because on Linux it reports the nominal of one
+    /// nanosecond, rather than making an observation.
+    ///
+    /// - Parameter samples: Number of clock reads to take
+    /// - Returns: The smallest interval observed, or zero if the clock can't be read
+    public static func measureResolution(samples: Int = 256) -> Double {
+        var previous = TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &previous) == 0 else { return 0 }
+        var smallest = Double.greatestFiniteMagnitude
+        for _ in 0..<samples {
+            var current = TimeSpec()
+            guard Clock.sys_clock_gettime(Clock.realtime, &current) == 0 else { continue }
+            let delta =
+                Double(current.tv_sec - previous.tv_sec)
+                + Double(current.tv_nsec - previous.tv_nsec) / 1_000_000_000
+            previous = current
+            if delta > 0, delta < smallest { smallest = delta }
+        }
+        return smallest < .greatestFiniteMagnitude ? smallest : 0
+    }
 }
 
 extension Clock.TimeSpec {

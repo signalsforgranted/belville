@@ -113,6 +113,7 @@ public struct InternalMeasurement<Delay> {
     public var rootDelay: NTPDuration
     public var rootDispersion: NTPDuration
     public var leap: LeapIndicator
+    public var synchronised: Bool
     public var precision: Int8
 
     public init(
@@ -122,6 +123,7 @@ public struct InternalMeasurement<Delay> {
         rootDelay: NTPDuration,
         rootDispersion: NTPDuration,
         leap: LeapIndicator,
+        synchronised: Bool,
         precision: Int8
     ) {
         self.delay = delay
@@ -130,6 +132,7 @@ public struct InternalMeasurement<Delay> {
         self.rootDelay = rootDelay
         self.rootDispersion = rootDispersion
         self.leap = leap
+        self.synchronised = synchronised
         self.precision = precision
     }
 }

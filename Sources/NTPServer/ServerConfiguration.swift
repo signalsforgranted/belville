@@ -51,6 +51,13 @@ public struct NTPServerConfiguration: Sendable {
     ///         number of seconds.
     public let pollingInterval: Int8
 
+    /// Largest root dispersion we will still announce alongside synchronisation
+    ///
+    /// It can take a little bit of time for frequency estimates to settle. Announcing
+    /// synchronisation next to a large number tells clients to trust time we don't have sufficient
+    /// data on, so under the bound we report unsynchronised instead.
+    public let maximumDispersion: NTPDuration
+
     public let maxThreads: Int
 
     /// NTS cookie key for performing encryption and authentication
@@ -82,6 +89,10 @@ public struct NTPServerConfiguration: Sendable {
         self.stratum = UInt8(stratum)
 
         self.maxThreads = (config.int(forKey: "ntp_server.max_threads", default: 1))
+
+        self.maximumDispersion = NTPDuration(
+            seconds: config.double(forKey: "ntp_server.max_dispersion", default: 1.0)
+        )
 
         let pollingInterval = config.int(forKey: "ntp_server.min_poll", default: 6)
         if pollingInterval > 127 || pollingInterval < 0 {

@@ -34,6 +34,7 @@ struct CombineTests {
             sourceUncertainty: NTPDuration(seconds: sourceUncertainty),
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
+            synchronised: true,
             lastUpdate: .zero
         )
     }
@@ -52,6 +53,7 @@ struct CombineTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: leap,
+            synchronised: true,
             lastUpdate: .zero
         )
     }

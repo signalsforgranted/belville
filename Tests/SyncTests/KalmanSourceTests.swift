@@ -29,6 +29,7 @@ struct KalmanSourceTests {
             rootDelay: .zero,
             rootDispersion: .zero,
             leap: .normal,
+            synchronised: true,
             precision: 0
         )
     }

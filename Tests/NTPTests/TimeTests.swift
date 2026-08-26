@@ -103,6 +103,14 @@ struct NTPTimeTests {
         #expect(a - b == .max)
     }
 
+    @Test("Durations convert to NTP's log2 precision value")
+    func durationToPrecision() {
+        #expect(NTPDuration(seconds: 1.0).toPrecision() == 0)
+        #expect(NTPDuration(seconds: 0.5).toPrecision() == -1)
+        #expect(NTPDuration(seconds: 60e-9).toPrecision() == -24)
+        #expect(NTPDuration(seconds: 0).toPrecision() == 0)
+    }
+
     @Test("subtracting timestamps where result is negative doesn't crash")
     func negativeHandledSubtractionOfTimestamp() {
         let earlier = Timestamp64(UInt64(5) << 32)

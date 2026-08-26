@@ -342,6 +342,14 @@ extension NTPDuration {
         return seconds * 1_000_000_000 + fractionNanos
     }
 
+    /// Convert the value as NTP's precision value.
+    /// Returning a rounded log2 of seconds, rounded down and clamped.
+    public func toPrecision() -> Int8 {
+        let seconds = self.toSeconds()
+        guard seconds > 0, seconds.isFinite else { return 0 }
+        return Int8(clamping: seconds.exponent)
+    }
+
     /// The magnitude of this duration, discarding its sign.
     public func abs() -> NTPDuration {
         NTPDuration(Swift.abs(rawValue))

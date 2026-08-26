@@ -83,6 +83,7 @@ struct KalmanClockControllerTests {
                     rootDelay: .zero,
                     rootDispersion: .zero,
                     leap: .normal,
+                    synchronised: true,
                     precision: 0
                 )
             )
@@ -175,6 +176,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
+            synchronised: true,
             lastUpdate: .zero
         )
         let snapshot1 = SourceSnapshot(
@@ -190,6 +192,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
+            synchronised: true,
             lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
@@ -228,6 +231,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
+            synchronised: true,
             lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
@@ -269,6 +273,7 @@ struct KalmanClockControllerTests {
                 rootDelay: .zero,
                 rootDispersion: .zero,
                 leap: .normal,
+                synchronised: true,
                 precision: 0
             )
         )
@@ -320,6 +325,7 @@ struct KalmanClockControllerTests {
             sourceUncertainty: .zero,
             sourceDelay: .zero,
             leapIndicator: .normal,
+            synchronised: true,
             lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)

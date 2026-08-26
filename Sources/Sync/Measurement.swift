@@ -45,6 +45,7 @@ public enum TwoWayMeasurement {
         rootDelay: NTPDuration,
         rootDispersion: NTPDuration,
         leap: LeapIndicator,
+        synchronised: Bool,
         precision: Int8
     ) -> InternalMeasurement<NTPDuration> {
         let offset = ((receive - origin) + (transmit - destination)) / 2
@@ -58,6 +59,7 @@ public enum TwoWayMeasurement {
             rootDelay: rootDelay,
             rootDispersion: rootDispersion,
             leap: leap,
+            synchronised: synchronised,
             precision: precision
         )
     }

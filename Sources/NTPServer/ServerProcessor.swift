@@ -18,12 +18,18 @@ import NTP
 public struct NTPServerProcessor: Sendable {
     let config: NTPServerConfiguration
     let serverInformationExt: NTPv5ServerInformation
+    let precision: Int8
     let draftVersionExt: String
     let upstreamSource: (any UpstreamSyncSource)?
 
-    public init(config: NTPServerConfiguration, upstreamSource: (any UpstreamSyncSource)? = nil) {
+    public init(
+        config: NTPServerConfiguration,
+        upstreamSource: (any UpstreamSyncSource)? = nil,
+        precision: Int8 = NTPDuration(seconds: Clock.systemResolution).toPrecision()
+    ) {
         self.config = config
         self.upstreamSource = upstreamSource
+        self.precision = precision
         // Extension values
         // TODO: set these based on configuration
         self.serverInformationExt = .ntpV5
@@ -57,6 +63,7 @@ extension NTPServerProcessor {
         res.mode = .response
         res.stratum = config.stratum
         res.poll = config.pollingInterval
+        res.precision = self.precision
         res.extensions = handleExtensions(req.extensions ?? [])
 
         // In an ideal world, we would not be setting the transmission timestamp at this point,
@@ -71,15 +78,14 @@ extension NTPServerProcessor {
 
         if let upstreamSource {
             res.rootDelay = await upstreamSource.rootDelay.toTime32()
-            res.rootDispersion = await upstreamSource.rootDispersion(at: res.receiveTimestamp).toTime32()
+            let dispersion = await upstreamSource.rootDispersion(at: res.receiveTimestamp)
+            res.rootDispersion = dispersion.toTime32()
             res.leapIndicator = await upstreamSource.leapIndicator
+            if dispersion <= config.maximumDispersion { res.flags.insert(.synchronized) }
         } else {
             res.leapIndicator = .unknown
         }
-        // Synchronisation can only be announced if the leap second status is synchronised,
-        // to prevent a mismatch in status.
         // TODO: work out what this means for non-UTC timescales
-        if res.leapIndicator.isSynchronised { res.flags.insert(.synchronized) }
         return res
     }
 

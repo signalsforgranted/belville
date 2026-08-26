@@ -27,6 +27,7 @@ struct MeasurementTests {
             rootDelay: .zero,
             rootDispersion: .zero,
             leap: .normal,
+            synchronised: true,
             precision: -20
         )
 
@@ -46,6 +47,7 @@ struct MeasurementTests {
             rootDelay: .zero,
             rootDispersion: .zero,
             leap: .normal,
+            synchronised: true,
             precision: -20
         )
         #expect(result.offset == NTPDuration(Int64(8) << 32))
@@ -63,6 +65,7 @@ struct MeasurementTests {
             rootDelay: .zero,
             rootDispersion: .zero,
             leap: .normal,
+            synchronised: true,
             precision: -20
         )
         #expect(result.offset == NTPDuration(Int64(-10) << 32))

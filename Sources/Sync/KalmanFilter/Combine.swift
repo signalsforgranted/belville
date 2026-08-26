@@ -24,6 +24,7 @@ public struct SourceSnapshot: Equatable, Sendable {
     var sourceUncertainty: NTPDuration
     var sourceDelay: NTPDuration
     var leapIndicator: LeapIndicator
+    var synchronised: Bool
     var lastUpdate: Timestamp64
 
     var offset: Double { state.offset }

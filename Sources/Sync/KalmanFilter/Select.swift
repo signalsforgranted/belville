@@ -39,10 +39,8 @@ struct SourceSelector {
         }
 
         // Candidate sources must be under our uncertainty limit
-        // For non-UTC (including leap smeared) sources, the assumption is that
-        // all are in the `normal` case and thus true.
         func isCandidate(_ source: SourceSnapshot, radius: Double) -> Bool {
-            radius <= kalmanConfig.maximumSourceUncertainty && source.leapIndicator.isSynchronised
+            radius <= kalmanConfig.maximumSourceUncertainty && source.synchronised
         }
 
         var bounds: [Bound] = []

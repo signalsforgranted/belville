@@ -31,9 +31,10 @@ struct NTPServerProcessorTests {
     // Stub remove need to impact the local system clock
     struct UpstreamStub: UpstreamSyncSource {
         let leap: LeapIndicator
+        var dispersion: NTPDuration = .zero
         var rootDelay: NTPDuration { get async { .zero } }
         var leapIndicator: LeapIndicator { get async { leap } }
-        func rootDispersion(at time: Timestamp64) async -> NTPDuration { .zero }
+        func rootDispersion(at time: Timestamp64) async -> NTPDuration { dispersion }
     }
 
     // This useful function allows us to duplicate a variable and set some things in one shot.
@@ -73,7 +74,7 @@ struct NTPServerProcessorTests {
         #expect(res!.poll == 6)
     }
 
-    @Test("Synchronisation flag in responses only set when upstream is synchronised")
+    @Test("Synchronisation flag tracks usable timestamps, not leap knowledge")
     func synchronisationFlagSet() async throws {
         let config = try boilerPlateConfiguration()
         let req = NTPv5Packet.default
@@ -83,13 +84,39 @@ struct NTPServerProcessorTests {
         #expect(syncRes!.flags.contains(.synchronized))
         #expect(syncRes!.leapIndicator == .normal)
 
-        let unsynced = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .unknown))
-        let unsyncedRes = await unsynced.handleRequest(req)
-        #expect(!unsyncedRes!.flags.contains(.synchronized))
+        // A source that cannot tell us about leap seconds such as GPS can still provide
+        // usable timestamps, so it is synchronised with an unknown leap status.
+        let leapUnaware = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .unknown))
+        let leapUnawareRes = await leapUnaware.handleRequest(req)
+        #expect(leapUnawareRes!.flags.contains(.synchronized))
+        #expect(leapUnawareRes!.leapIndicator == .unknown)
 
         let standalone = NTPServerProcessor(config: config)
         let standaloneRes = await standalone.handleRequest(req)
         #expect(!standaloneRes!.flags.contains(.synchronized))
         #expect(standaloneRes!.leapIndicator == .unknown)
+    }
+
+    @Test("Synchronisation status is not announced whilst dispersion is out of bound")
+    func highDispersionImpactsSynchronisation() async throws {
+        let config = try boilerPlateConfiguration()
+        let req = NTPv5Packet.default
+        let vague = NTPServerProcessor(
+            config: config,
+            upstreamSource: UpstreamStub(leap: .normal, dispersion: NTPDuration(seconds: 12.0))
+        )
+        let res = await vague.handleRequest(req)
+        #expect(!res!.flags.contains(.synchronized))
+        #expect(res!.leapIndicator == .normal)
+        #expect(res!.rootDispersion.toNTPDuration() > NTPDuration(seconds: 1.0))
+    }
+
+    @Test("Responses report a measured clock precision rather than the one second default")
+    func precisionIsMeasured() async throws {
+        let config = try boilerPlateConfiguration()
+        let res = await NTPServerProcessor(config: config).handleRequest(NTPv5Packet.default)
+        // Assuming a real clock does better than millisecond resolution,
+        // a plain 0 means we never set it.
+        #expect(res!.precision < -10)
     }
 }
