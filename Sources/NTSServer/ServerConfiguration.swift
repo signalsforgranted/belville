@@ -45,7 +45,7 @@ public struct NTSServerConfiguration: Sendable {
 
     /// - Throws: If the TLS certificate configuration is not set or invalid
     public init(config: ConfigReader, cookieKey: NTSCookieKey) throws {
-        self.host = config.string(forKey: "ntske.host", default: "[::]")
+        self.host = config.string(forKey: "ntske.host", default: "::")
         self.port = config.int(forKey: "ntske.port", default: 4460)
         self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
 
@@ -67,9 +67,9 @@ public struct NTSServerConfiguration: Sendable {
 
         self.tlsConfig = tlsConfig
 
-        // This value is currently not persistent, so a service which restarts will
-        // generate a new key on start up and cause a mismatch with existing clients.
-        // Future support for persistent cookies could be added in future if needed.
+        // This value is currently not persistent, so a service which restarts will generate a new
+        // key on start up and cause a mismatch with existing clients. Future support for persistent
+        // cookies could be added in future if needed.
         self.cookieKey = cookieKey
     }
 
@@ -77,7 +77,7 @@ public struct NTSServerConfiguration: Sendable {
     ///
     /// This is useful for testing and non-standard setups.
     public init(config: ConfigReader, cookieKey: NTSCookieKey, tlsConfig: TLSConfiguration) {
-        self.host = config.string(forKey: "ntske.host", default: "[::]")
+        self.host = config.string(forKey: "ntske.host", default: "::")
         self.port = config.int(forKey: "ntske.port", default: 4460)
         self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
         self.tlsConfig = tlsConfig

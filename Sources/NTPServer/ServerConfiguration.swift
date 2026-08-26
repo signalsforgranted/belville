@@ -64,9 +64,13 @@ public struct NTPServerConfiguration: Sendable {
     ///    - config: A `ConfigReader` with all required values set
     ///    - cookieKey: NTS key matching that of the NTS-KE service
     public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
-        self.host = config.string(forKey: "ntp_server.host", default: "[::]")
+        self.host = config.string(forKey: "ntp_server.host", default: "::")
         self.port = config.int(forKey: "ntp_server.port", default: 123)
-        self.supportedVersion = config.int(forKey: "ntp_server.supported_version", default: 5)
+        let supportedVersion = config.int(forKey: "ntp_server.supported_version", default: 5)
+        guard supportedVersion == 5 else {  // TODO: Change when NTPv4 support comes
+            throw NTPServerConfigurationErrors.UnsupportedVersion()
+        }
+        self.supportedVersion = supportedVersion
         self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
@@ -99,5 +103,8 @@ public enum NTPServerConfigurationErrors: Sendable {
 
     /// Polling interval is out of range - i.e. lower than 0 or higher than 127.
     public struct InvalidPollingInterval: NTPServerConfigurationError {}
+
+    /// The configured NTP version is currently unsupported
+    public struct UnsupportedVersion: NTPServerConfigurationError {}
 
 }

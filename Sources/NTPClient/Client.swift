@@ -244,7 +244,8 @@ extension NTPClient {
                 controller: controller,
                 options: config.options,
                 clock: ContinuousClock(),
-                logger: self.logger
+                logger: self.logger,
+                sourceConfig: config.sourceConfig
             )
         }
         return NTPSynchronisation(
@@ -277,6 +278,9 @@ public enum NTPClientErrors: Sendable {
 
     /// Request timed out
     public struct queryTimeOut: NTPClientError {}
+
+    /// The client cookie in response does not match the one sent in the request
+    public struct clientCookieMismatch: NTPClientError {}
 }
 
 public struct NTPSynchronisation: Sendable {
@@ -404,6 +408,11 @@ extension NTPConnection {
                 packet = opened.packet
             } else {
                 packet = response.data.packet
+            }
+
+            guard packet.clientCookie == clientCookie else {
+                self.logger.warning("Client cookie in response does not match the request, discarding")
+                throw NTPClientErrors.clientCookieMismatch()
             }
             return NTPClientResponse(
                 txTimestamp: txTimestamp,

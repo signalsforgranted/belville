@@ -76,6 +76,7 @@ extension NTPSynchroniser {
                         let response = try await connection.query(clientCookie: rng.next())
                         let measurement = processor.internalMeasurement(response)
                         if let message = sourceController.handle(measurement: measurement) {
+                            await controller.sourceUpdate(self.sourceId, usable: true)
                             let update = try await controller.sourceMessage(self.sourceId, message: message)
                             if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
                                 nextTimeUpdate = deadline

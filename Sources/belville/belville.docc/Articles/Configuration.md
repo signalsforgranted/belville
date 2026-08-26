@@ -10,8 +10,8 @@ configuration key `ntske.cert_file`. The environment variable will take preceden
 configuration file.
 
 A missing configuration file is not an error, and belville will start with defaults, serving plain
-NTP on all interfaces on UDP 123, with not NTS or upstream synchronisation. Startup will fail if the
-process lackets privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
+NTP on all interfaces on UDP 123, with no NTS or upstream synchronisation. Startup will fail if the
+process lacks privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
 
 > Note: Whilst this project uses [swift-configuration](https://github.com/apple/swift-configuration)
 > for configuration data models which can support other formats (such as JSON), at time of writing
@@ -42,12 +42,12 @@ the other without, in addition to starting an NTS-KE service.
 ```yaml
 # NTP Server
 ntp_server:
-  host: "[::]"
+  host: "::"
   port: 123
   stratum: 2
   supported_version: 5
   supported_timescale: "UTC"
-  polling_interval: 6
+  min_poll: 6
   max_threads: 4
 
 # Upstream Synchronisation
@@ -63,7 +63,7 @@ ntp_client:
 
 # NTS Key Establishment Server
 ntske:
-  host: "[::]"
+  host: "::"
   port: 4460
   cert_file: "/etc/belville/fullchain.pem"
   key_file: "/etc/belville/prikey.pem"

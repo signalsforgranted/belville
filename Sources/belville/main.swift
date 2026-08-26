@@ -106,8 +106,9 @@ struct Belville {
         //
         // This is setup before the server so that the values for upstream are set and usable,
         // or the server won't know and will run permanently in a unsynchronised state.
-        if let ntpClientConfig = try? NTPClientConfiguration(config: configReader) {
+        if configReader.string(forKey: "ntp_client.servers") != nil {
             do {
+                let ntpClientConfig = try NTPClientConfiguration(config: configReader)
                 let ntpClient = try NTPClient(logger: logger, config: ntpClientConfig)
                 // TODO: allow config to disable this, even if it feels backwards
                 let synchronisation = try await ntpClient.synchroniser(setClock: true)
@@ -136,6 +137,11 @@ struct Belville {
             gracefulShutdownSignals: [.sigterm],
             logger: logger
         )
-        try await serviceGroup.run()
+        do {
+            try await serviceGroup.run()
+        } catch {
+            logger.critical("Service failure - \(error)")
+            exit(1)
+        }
     }
 }

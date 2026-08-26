@@ -131,8 +131,12 @@ public struct NTPClientConfiguration: Sendable {
     public init(config: ConfigReader) throws {
         let serversYAML: String = try config.requiredString(forKey: "ntp_client.servers")
         let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
+        let supportedVersion = config.int(forKey: "ntp_client.supported_version", default: 5)
+        guard supportedVersion == 5 else {  // TODO: Remove when supporting v4
+            throw NTPClientConfigurationErrors.UnsupportedVersion()
+        }
         let options = NTPClientOptions(
-            supportedVersion: config.int(forKey: "ntp_client.supported_version", default: 5),
+            supportedVersion: supportedVersion,
             supportedTimescale: try NTPv5Timescale(
                 timescale: config.string(forKey: "ntp_client.supported_timescale", default: "UTC")
             ),
@@ -159,4 +163,7 @@ public protocol NTPClientConfigurationError: Error {}
 public enum NTPClientConfigurationErrors: Sendable {
     /// The user has not supplied any servers, we need at least one!
     public struct NoServersConfigured: NTPClientConfigurationError {}
+
+    /// When configuration contains a version of NTP we do not currently support
+    public struct UnsupportedVersion: NTPClientConfigurationError {}
 }
