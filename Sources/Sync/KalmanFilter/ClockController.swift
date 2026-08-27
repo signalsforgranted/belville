@@ -199,6 +199,10 @@ public actor KalmanClockController<C: NTPClock> {
                 KalmanMetrics.secondsSinceConsensus.record(elapsed)
                 if !lossReported, elapsed > synchronisationConfig.consensusLossWarning.toSeconds() {
                     logger.warning("No consensus for \(elapsed) seconds - system clock is no longer being disciplined")
+                    // Notify the kernel that the clock is now in an unsynchronised state, so that
+                    // anything reading it (like say, an NTP server) can notify downstream. This can
+                    // be updated upon the next succesful combine.
+                    try clock.setSynchronised(false)
                     lossReported = true
                 }
             }
@@ -257,8 +261,7 @@ public actor KalmanClockController<C: NTPClock> {
         )
 
         // A combined estimate means sources are agreed and the clock is being steered, so we can
-        // now set the clock as being synchronised which was unset by `disableNtpAlgorithm()`. This
-        // is not the same as losing consensus for a single update.
+        // now set the clock as being synchronised which was unset by `disableNtpAlgorithm()`.
         try clock.setSynchronised(true)
 
         if let leap = combined.leapIndicator {

@@ -47,6 +47,25 @@ struct KalmanClockControllerTests {
         func setSynchronised(_ synchronised: Bool) throws { self.isSynchronised = synchronised }
     }
 
+    private static func boilerplateSnapshot(_ clock: ClockId, at time: Timestamp64) -> SourceSnapshot {
+        SourceSnapshot(
+            index: clock,
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: time
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            synchronised: true,
+            lastUpdate: time
+        )
+    }
+
     @Test("in_startup clears after the first accepted measurement")
     func startupFlagUnsets() async throws {
         var SynchronisationConfig = SynchronisationConfig()
@@ -218,22 +237,7 @@ struct KalmanClockControllerTests {
             logger: logger
         )
 
-        let snapshot0 = SourceSnapshot(
-            index: ClockId(0),
-            state: KalmanState(
-                state: Vector<2>([0, 0]),
-                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: .zero
-            ),
-            wander: 0,
-            delay: 0,
-            period: nil,
-            sourceUncertainty: .zero,
-            sourceDelay: .zero,
-            leapIndicator: .normal,
-            synchronised: true,
-            lastUpdate: .zero
-        )
+        let snapshot0 = Self.boilerplateSnapshot(ClockId(0), at: .zero)
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
 
         _ = try await algo.steerFrequency(change: 1e-6)
@@ -312,22 +316,7 @@ struct KalmanClockControllerTests {
         )
         #expect(!testClock.isSynchronised)
 
-        let snapshot = SourceSnapshot(
-            index: ClockId(0),
-            state: KalmanState(
-                state: Vector<2>([0, 0]),
-                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: .zero
-            ),
-            wander: 0,
-            delay: 0,
-            period: nil,
-            sourceUncertainty: .zero,
-            sourceDelay: .zero,
-            leapIndicator: .normal,
-            synchronised: true,
-            lastUpdate: .zero
-        )
+        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: .zero)
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
         _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
         #expect(testClock.isSynchronised)
@@ -417,22 +406,7 @@ struct KalmanClockControllerTests {
         #expect(await algo.lastConsensus == nil)
 
         let at = Timestamp64(UInt64(1_000) << 32)
-        let snapshot = SourceSnapshot(
-            index: ClockId(0),
-            state: KalmanState(
-                state: Vector<2>([0, 0]),
-                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
-                time: at
-            ),
-            wander: 0,
-            delay: 0,
-            period: nil,
-            sourceUncertainty: .zero,
-            sourceDelay: .zero,
-            leapIndicator: .normal,
-            synchronised: true,
-            lastUpdate: at
-        )
+        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: at)
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
         _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
         #expect(await algo.lastConsensus == at)
@@ -442,6 +416,33 @@ struct KalmanClockControllerTests {
         await algo.sourceUpdate(ClockId(0), usable: false)
         _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
         #expect(await algo.lastConsensus == at)
+    }
+
+    @Test("Prolonged loss of consensus tells the kernel the clock is unsynchronised")
+    func consensusLossClearsKernelFlag() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        SynchronisationConfig.consensusLossWarning = NTPDuration(seconds: 1.0)
+        let KalmanConfig = KalmanConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        let at = Timestamp64(UInt64(1_000) << 32)
+        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: at)
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
+        #expect(testClock.isSynchronised)
+
+        let later = Self.boilerplateSnapshot(ClockId(0), at: Timestamp64(UInt64(1_060) << 32))
+        await algo.sourceUpdate(ClockId(0), usable: false)
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(later))
+        #expect(!testClock.isSynchronised)
     }
 
 }
