@@ -23,7 +23,8 @@ import Musl
 #error("Unsupported platform!")
 #endif
 
-/// Square two numbers together. This wrapper function is just to make the intent in context a little more clearer.
+/// Square two numbers together. This wrapper function is just to make the intent in context a
+/// little more clearer.
 func sqr(_ x: Double) -> Double { x * x }
 
 /// Approximation of 1 minus the chi-squared CDF with 1 degree of freedom.
@@ -49,7 +50,7 @@ struct MeasurementStats {
     var weight: Double
 }
 
-/// A unique identifier for each source, which may be removed and then re-spawned on the same address,
+/// A unique identifier for each source, which may be removed and then re-spawned on the same address.
 public struct ClockId: Hashable, Sendable {
     let rawValue: UInt64
 
@@ -62,10 +63,9 @@ public struct ClockId: Hashable, Sendable {
 
     private static let counter: Atomic<UInt64> = Atomic<UInt64>(1)
 
-    /// Increment the clock identifier - as this is an ``Atomic`` type under the
-    /// hood, there is a guarantee that this number will be unique to this
-    /// process. Given a space of 2^64-1, the chance of potential collision are
-    /// low enough to not be a concern here.
+    /// Increment the clock identifier - as this is an ``Atomic`` type under the hood, there is a
+    /// guarantee that this number will be unique to this process. Given a space of 2^64-1, the
+    /// chance of potential collision are low enough to not be a concern here.
     package static func next() -> ClockId {
         ClockId(counter.wrappingAdd(1, ordering: .relaxed).oldValue)
     }

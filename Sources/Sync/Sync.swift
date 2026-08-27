@@ -103,9 +103,9 @@ public enum SourceConfigErrors: Sendable {
 
 }
 
-/// A single incoming measurement from a source. Generic over `Delay`
-/// because two-way (NTP) sources carry a measured `NTPDuration` round-trip
-/// delay, while one-way (e.g. PPS) sources carry no delay information.
+/// A single incoming measurement from a source. Generic over `Delay` because two-way (NTP) sources
+/// carry a measured `NTPDuration` round-trip delay, while one-way (e.g. PPS) sources carry no delay
+/// information.
 public struct InternalMeasurement<Delay> {
     public var delay: Delay
     public var offset: NTPDuration

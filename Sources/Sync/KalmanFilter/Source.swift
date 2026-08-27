@@ -30,9 +30,9 @@ public struct ObservableSourceTimedata {
     public var lastUpdate: Timestamp64
 }
 
-/// How a source estimates its own measurement noise. Two-way sources
-/// derive it from an `AveragingBuffer` of observed round-trip delays;
-/// one-way sources use a caller-supplied fixed estimate (`FixedMeasurementNoise`).
+/// How a source estimates its own measurement noise. Two-way sources derive it from an
+/// `AveragingBuffer` of observed round-trip delays; one-way sources use a caller-supplied fixed
+/// estimate (`FixedMeasurementNoise`).
 public protocol MeasurementNoiseEstimator {
     associatedtype MeasurementDelay
     mutating func update(_ delay: MeasurementDelay)
@@ -46,8 +46,8 @@ public protocol MeasurementNoiseEstimator {
     func delayMean() -> Double
 }
 
-/// Rolling buffer of the last 8 samples, used both for initial-phase offset
-/// averaging and for round-trip-delay-based noise estimation.
+/// Rolling buffer of the last 8 samples, used both for initial-phase offset averaging and for
+/// round-trip-delay-based noise estimation.
 public struct AveragingBuffer: Sendable {
     public var data: [Double]
     public var nextIndex: Int
@@ -91,8 +91,8 @@ extension AveragingBuffer: MeasurementNoiseEstimator {
     public func delayMean() -> Double { mean() }
 }
 
-/// Fixed (non-adaptive) noise estimate for one-way sources, which have no
-/// round-trip delay to measure noise from.
+/// Fixed (non-adaptive) noise estimate for one-way sources, which have no round-trip delay to
+/// measure noise from.
 public struct FixedMeasurementNoise: Sendable {
     public var precision: Double
     public var accuracy: Double
@@ -161,9 +161,8 @@ struct InitialSourceFilter<N: MeasurementNoiseEstimator> {
 
 extension InitialSourceFilter: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
-/// Fully-initialized per-source Kalman filter, plus the adaptive
-/// poll-interval and wander (process-noise) estimation that rides on top
-/// of it.
+/// Fully-initialized per-source Kalman filter, plus the adaptive poll-interval and wander
+/// (process-noise) estimation that rides on top of it.
 struct SourceFilter<N: MeasurementNoiseEstimator> {
     var state: KalmanState
     var clockWander: Double

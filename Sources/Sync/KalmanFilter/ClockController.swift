@@ -151,8 +151,11 @@ public actor KalmanClockController<C: NTPClock> {
         return try updateClock(time: time)
     }
 
-    /// Non-measurement-driven update, invoked when a previously scheduled `nextUpdate` deadline
-    /// fires (e.g. to end a slew).
+    /// Non-measurement-driven update
+    ///
+    /// This is invoked when a previously scheduled `nextUpdate` deadline fires (e.g. to end a
+    /// slew).
+    /// - Returns: The resulting updated internal state
     public func timeUpdate() throws -> InternalStateUpdate {
         try changeDesiredFrequency(newFreq: 0, freqDelta: 0)
     }
