@@ -176,11 +176,11 @@ extension TimeX {
         adjtimex(buf)
     }
 
-    /// Get the current system clock frequency
+    /// Get the current system clock frequency as ppm
     ///
     /// - Throws: When `adjtimex()` returns a negative value
     /// - Returns: The current frequency in ppm.
-    public static func getFrequency() throws -> Double {
+    public static func getFrequencyPPM() throws -> Double {
         var tx = TimeX()
         tx.modes = 0
         guard sys_adjtimex(&tx) >= 0 else {
@@ -189,13 +189,25 @@ extension TimeX {
         return Double(tx.freq) / 65536.0
     }
 
+    /// Get the current system clock frequency offset as fractional frequency
+    ///
+    /// The kernel holds this value as ppm scaled by 2^16, thus resolution is approximately
+    /// 0.0000153 ppm.
+    ///
+    /// - Throws: When `adjtimex()` returns a negative value
+    /// - Returns: The current fractional frequency (seconds per second)
+    public static func getFrequency() throws -> Double {
+        try TimeX.getFrequencyPPM() / 1e6
+    }
+
     /// Set the current system clock frequency offset
     ///
     /// On Linux since 2.6.26 the kernel clamps the frequency offset to ±500 ppm.
+    ///
     /// - Parameter ppm: Frequency in ppm (parts per million)
     /// - Throws: When `adjtimex()` returns a negative value
     /// - Returns: Current time set on the clock
-    public static func setFrequency(_ ppm: Double) throws -> Clock.TimeSpec {
+    public static func setFrequency(ppm: Double) throws -> Clock.TimeSpec {
         var tx = TimeX()
         // ADJ_NANO is required here to ensure correct resolution of `tx.time.tv_usec`, which may be
         // silently set to a different order of magnitude by the operating system, subsequently
@@ -206,9 +218,9 @@ extension TimeX {
             throw TimeXErrors.FrequencySetError()
         }
 
-        #if os(macOS)  // TODO: use anyAppleOS?
-        // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return current time the
-        // same way Linux's adjtimex() does.
+        #if os(anyAppleOS)
+        // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return current time
+        // the same way Linux's adjtimex() does.
         var ts = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &ts) == 0 else {
             throw TimeXErrors.FrequencySetError()
@@ -217,6 +229,16 @@ extension TimeX {
         #else
         return Clock.TimeSpec(tv_sec: tx.time.tv_sec, tv_nsec: tx.time.tv_usec)
         #endif
+    }
+
+    /// Set the current system clock frequency offset
+    ///
+    /// - Parameter freq: Frequency in seconds per second
+    /// - Throws: When `adjtimex()` returns a negative value
+    /// - Returns: Current time set on the clock
+    /// - SeeAlso: ``setFrequency(ppm:)``
+    public static func setFrequency(_ freq: Double) throws -> Clock.TimeSpec {
+        try TimeX.setFrequency(ppm: freq * 1e6)
     }
 
     /// Disable NTP algorithm on the system.
