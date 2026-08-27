@@ -51,7 +51,7 @@ struct Combine {
 
 /// Majority vote on the leap second indicator across selected sources.
 /// A leap mode wins only if at least half of the non-unknown sources
-/// agree; otherwise we return nil.
+/// agree; otherwise we return `nil`.
 func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
     var votesNormal = 0
     var votesAddSecond = 0
@@ -79,7 +79,7 @@ func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
     return nil
 }
 
-/// Combine all snapshots into a single estimate, or return nil.
+/// Combine all snapshots into a single estimate, or return `nil`.
 ///
 /// - Parameters:
 ///   - selection: List of snapshotted sources

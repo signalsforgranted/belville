@@ -29,6 +29,9 @@ public struct SynchronisationConfig: Sendable {
     /// Log and alert when large clock jumps will occur
     var warnOnJump: Bool = true
 
+    /// How long consensus may be lost before it is reported as a fault
+    var consensusLossWarning: NTPDuration = NTPDuration(seconds: 2048)
+
     public init() {}
 
     public init(config: ConfigReader) {
@@ -48,6 +51,12 @@ public struct SynchronisationConfig: Sendable {
         self.warnOnJump = config.bool(
             forKey: "synchronisation.warn_on_jump",
             default: SynchronisationConfig.default.warnOnJump
+        )
+        self.consensusLossWarning = NTPDuration(
+            seconds: config.double(
+                forKey: "synchronisation.consensus_loss_warning_seconds",
+                default: SynchronisationConfig.default.consensusLossWarning.toSeconds()
+            )
         )
     }
 

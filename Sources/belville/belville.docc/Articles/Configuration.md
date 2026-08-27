@@ -118,6 +118,7 @@ in that particular direction, and each threshold defines a "forward" and "revers
 | `synchronisation.startup_step_panic_threshold.backward_seconds` |  unset  | Largest backward step allowed at start up           |
 | `synchronisation.single_step_panic_threshold.forward_seconds`   |  unset  | Largest forward step allowed in one adjustment      |
 | `synchronisation.single_step_panic_threshold.backward_seconds`  |  unset  | Largest backward step allowed in one adjustment     |
+| `synchronisation.consensus_loss_warning_seconds`                |  2048   | Longest duration that consensus may be absent       |
 
 ### Kalman Filter
 

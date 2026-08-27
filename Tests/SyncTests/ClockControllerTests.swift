@@ -399,4 +399,49 @@ struct KalmanClockControllerTests {
         #expect(queued.isEmpty)
     }
 
+    @Test("Consensus is recorded, and a failed round doesn't change it")
+    func consensusIsTracked() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        let KalmanConfig = KalmanConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        // No consensus yet.
+        #expect(await algo.lastConsensus == nil)
+
+        let at = Timestamp64(UInt64(1_000) << 32)
+        let snapshot = SourceSnapshot(
+            index: ClockId(0),
+            state: KalmanState(
+                state: Vector<2>([0, 0]),
+                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                time: at
+            ),
+            wander: 0,
+            delay: 0,
+            period: nil,
+            sourceUncertainty: .zero,
+            sourceDelay: .zero,
+            leapIndicator: .normal,
+            synchronised: true,
+            lastUpdate: at
+        )
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
+        #expect(await algo.lastConsensus == at)
+
+        // A round that reaches no consensus must leave the record alone - the elapsed time
+        // reported on loss is measured from it.
+        await algo.sourceUpdate(ClockId(0), usable: false)
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
+        #expect(await algo.lastConsensus == at)
+    }
+
 }

@@ -17,8 +17,7 @@ public enum KalmanControllerMessage: Sendable {
     case freqChange(steer: Double, time: Timestamp64)
 }
 
-/// A source's filter snapshot, as sent to the clock controller after
-/// absorbing a measurement.
+/// A source's filter snapshot, as sent to the clock controller after absorbing a measurement.
 public struct KalmanSourceMessage: Sendable {
     public var inner: SourceSnapshot
     public init(_ inner: SourceSnapshot) { self.inner = inner }
@@ -61,6 +60,12 @@ public actor KalmanClockController<C: NTPClock> {
     var timedata = TimeSnapshot()
     private var desiredFreq: Double = 0
     var inStartup = true
+
+    /// When consensus was last reached, so prolonged loss can be measured and reported
+    public var lastConsensus: Timestamp64?
+
+    /// Whether the loss has been reported already, so it's not alerted on every single update.
+    private var lossReported = false
 
     private let logger: Logger
 
@@ -146,8 +151,8 @@ public actor KalmanClockController<C: NTPClock> {
         return try updateClock(time: time)
     }
 
-    /// Non-measurement-driven update, invoked when a previously scheduled
-    /// `nextUpdate` deadline fires (e.g. to end a slew).
+    /// Non-measurement-driven update, invoked when a previously scheduled `nextUpdate` deadline
+    /// fires (e.g. to end a slew).
     public func timeUpdate() throws -> InternalStateUpdate {
         try changeDesiredFrequency(newFreq: 0, freqDelta: 0)
     }
@@ -186,6 +191,14 @@ public actor KalmanClockController<C: NTPClock> {
         guard let combined = combine(selection: selection, config: kalmanConfig) else {
             logger.info("No consensus on current time")
             KalmanMetrics.combineQuorumFailures.increment()
+            if let lastConsensus {
+                let elapsed = (time - lastConsensus).toSeconds()
+                KalmanMetrics.secondsSinceConsensus.record(elapsed)
+                if !lossReported, elapsed > synchronisationConfig.consensusLossWarning.toSeconds() {
+                    logger.warning("No consensus for \(elapsed) seconds - system clock is no longer being disciplined")
+                    lossReported = true
+                }
+            }
             return InternalStateUpdate(timeSnapshot: timedata)
         }
 
@@ -211,10 +224,9 @@ public actor KalmanClockController<C: NTPClock> {
         if desiredFreq == 0
             && Swift.abs(offsetDelta) > offsetUncertainty * kalmanConfig.steerOffsetThreshold
         {
-            // offsetDelta is likely an extreme estimate right at the
-            // threshold crossing, so only partially correct it here to
-            // avoid overcorrecting; freqDelta doesn't have that issue once
-            // slewing starts, so it's corrected in full.
+            // offsetDelta is likely an extreme estimate right at the threshold crossing, so only
+            // partially correct it here to avoid overcorrecting; freqDelta doesn't have that issue
+            // once slewing starts, so it's corrected in full.
             nextUpdate = try steerOffset(
                 change: offsetDelta - offsetUncertainty
                     * kalmanConfig.steerOffsetLeftover * offsetDelta.signum,
@@ -241,9 +253,9 @@ public actor KalmanClockController<C: NTPClock> {
             maximumError: timedata.rootDelay
         )
 
-        // A combined estimate means sources are agreed and the clock is being steered, so we can now
-        // set the clock as being synchronised which was unset by `disableNtpAlgorithm()`. This is
-        // not the same as losing consensus for a single update.
+        // A combined estimate means sources are agreed and the clock is being steered, so we can
+        // now set the clock as being synchronised which was unset by `disableNtpAlgorithm()`. This
+        // is not the same as losing consensus for a single update.
         try clock.setSynchronised(true)
 
         if let leap = combined.leapIndicator {
@@ -251,6 +263,11 @@ public actor KalmanClockController<C: NTPClock> {
             timedata.leapIndicator = leap
         }
 
+        if lossReported, let lastConsensus {
+            logger.info("Consensus restored after \((time - lastConsensus).toSeconds()) seconds")
+            lossReported = false
+        }
+        lastConsensus = time
         inStartup = false
 
         return InternalStateUpdate(
@@ -300,8 +317,8 @@ public actor KalmanClockController<C: NTPClock> {
             enqueueSteer(.step(steer: change))
             return InternalStateUpdate(sourceMessage: .step(steer: change))
         } else {
-            // Start (or continue) a slew towards the target offset, unless change is zero, in which case
-            // we just end it here to prevent divide-by-zero further along.
+            // Start (or continue) a slew towards the target offset, unless change is zero, in which
+            // case we just end it here to prevent divide-by-zero further along.
             guard change != 0 else {
                 logger.debug("Update is zero, not slewing the clock")
                 return InternalStateUpdate()
