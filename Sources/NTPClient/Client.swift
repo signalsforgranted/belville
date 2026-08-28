@@ -20,8 +20,8 @@ import NTSClient
 import ServiceLifecycle
 import Sync
 
-/// Responses from servers include the payload that came back, as well as information about the duration
-///
+/// Responses from servers include the payload that came back, as well as computed values from
+/// delay.
 public struct NTPClientResponse {
 
     /// Time the packet was transmitted
@@ -122,7 +122,8 @@ extension NTPClient {
 
     /// Perform DNS queries on the given host name
     ///
-    /// By default we do a AAAA and A record lookup (in that order), and return IPv6 addresses before IPv4.
+    /// By default we do a AAAA and A record lookup (in that order), and return IPv6 addresses
+    /// before IPv4.
     /// - Parameter server: The `NTPServerEndpoint` with host name set.
     /// - Returns: An array of `SocketAddress` on completion, which may be empty if DNS queries fail
     ///            or no hosts were found.

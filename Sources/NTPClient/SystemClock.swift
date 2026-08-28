@@ -15,12 +15,12 @@ import Sync
 
 /// Access and update the system clock
 ///
-/// All functions may throw if the underlying system call fails, this may be because
-/// it's unsupported on the platform (and we failed to identify it during build), or
-/// because of permissions being restricted to the process.
+/// All functions may throw if the underlying system call fails, this may be because it's
+/// unsupported on the platform (and we failed to identify it during build), or because of
+/// permissions being restricted to the process.
 ///
 /// - SeeAlso:
-/// `TimeX` for further descriptions of each of the functions
+///   - `TimeX` for further descriptions of each of the functions
 public struct SystemClock: NTPClock {
 
     public func now() throws -> Timestamp64 {
@@ -56,8 +56,8 @@ public struct SystemClock: NTPClock {
     }
 
     public func statusUpdate(_ leap: LeapIndicator) throws {
-        // Only insertion and deletion can trigger a pending change, if value is LeapIndicator.unknown,
-        // we don't touch it.
+        // Only insertion and deletion can trigger a pending change, if value is
+        // LeapIndicator.unknown, we don't touch it.
         let pendingLeap: TimeX.LeapSecondPending =
             switch leap {
             case .addSecond: .insertSecond
@@ -81,9 +81,9 @@ public enum SystemClockErrors: Sendable {
 
 /// A read-only interface to the system clock
 ///
-/// This is useful in scenarios where we need to test components or the system,
-/// or otherwise just run the client without affecting the system clock. Functions
-/// which require a return value will read the system time, but _never_ change anything.
+/// This is useful in scenarios where we need to test components or the system, or otherwise just
+/// run the client without affecting the system clock. Functions which require a return value will
+/// read the system time, but _never_ change anything.
 public struct QueryOnlyClock<Wrapped: NTPClock>: NTPClock {
 
     let wrapped: Wrapped

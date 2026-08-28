@@ -18,14 +18,15 @@ import Sync
 
 /// Handle resoling upstream server host names, sending of requests, and computating time.
 ///
-/// Like other processors, no direct network interactions happen here to separate actions on the wire
-/// with logic.
+/// Like other processors, no direct network interactions happen here to separate actions on the
+/// wire with logic.
 public struct NTPClientProcessor: Sendable {
 
     let options: NTPClientOptions
 
-    /// NTP version 5 introduces a padding extension type - this is done to make request packet sizes at least
-    /// match response sizes, which acts as a mitigation towards certain types of DDoS attacks.
+    /// NTP version 5 introduces a padding extension type - this is done to make request packet
+    /// sizes at least match response sizes, which acts as a mitigation towards certain types of
+    /// DDoS attacks.
     public let defaultPadding: Int = 160
 
     /// The specific draft version of NTP version 5 we support
@@ -95,9 +96,9 @@ extension NTPClientProcessor {
                 .draftIdentification(self.supportedV5Draft),
             ]
 
-        // TODO: Rethink this pattern
-        // Instead of this "make temp buffer, read/write, return upstream, write to new buffer" it is probably
-        // a better idea to be given one buffer and just write once, reading as needed.
+        // TODO: Rethink this pattern Instead of this "make temp buffer, read/write, return
+        // upstream, write to new buffer" it is probably a better idea to be given one buffer and
+        // just write once, reading as needed.
         var tmpBuffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(request, to: &tmpBuffer)
         let associatedData = tmpBuffer.readBytes(length: tmpBuffer.readableBytes) ?? []
@@ -118,7 +119,8 @@ extension NTPClientProcessor {
     ///   - response: The parsed NTP response
     ///   - material: NTS material used in the request
     ///   - uniqueIdentifier: Identifier sent with the request
-    /// - Returns: NTPv5 packet with protected fields and cookies on success, `nil` when decryption or authentication failed.
+    /// - Returns: NTPv5 packet with protected fields and cookies on success, `nil` when decryption
+    ///            or authentication failed.
     public func openNTSV5Response(
         _ response: NTPResultPacket<NTPv5Packet>,
         material: NTSRequestMaterial,

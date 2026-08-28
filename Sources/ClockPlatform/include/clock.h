@@ -9,15 +9,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //============================================================================//
 
-// Unfortunately the current Swift toolchain does not appear to expose various
-// low-level time primitives into Swift's overlay. Here we attempt to load it
-// in and make available for the `Clock` target to make use of.
+// Unfortunately the current Swift toolchain does not appear to expose various low-level time
+// primitives into Swift's overlay. Here we attempt to load it in and make available for the `Clock`
+// target to make use of.
 #if __has_include(<sys/timex.h>)
 #include <sys/timex.h>
 
-// Many of the Apple/BSD NTP interfaces are named differently from those under
-// Linux, here we just remap them as the data structures and values are near
-// identical.
+// Many of the Apple/BSD NTP interfaces are named differently from those under Linux, here we just
+// remap them as the data structures and values are near identical.
 #if defined(__APPLE__)
 static inline int adjtimex(struct timex *buf) {
     return ntp_adjtime(buf);
