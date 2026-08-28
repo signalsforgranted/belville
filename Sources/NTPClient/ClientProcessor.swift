@@ -31,7 +31,7 @@ public struct NTPClientProcessor: Sendable {
 
     /// The specific draft version of NTP version 5 we support
     // TODO: Conform to draft -09
-    public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-07"
+    public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-09"
 
     public init(_ options: NTPClientOptions) {
         self.options = options
