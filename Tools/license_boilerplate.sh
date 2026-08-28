@@ -1,14 +1,14 @@
 #!/bin/bash
-# ============================================================================
-#  This source file is part of the Belville project.
-# 
-#  Copyright 2025- the Belville authors.
-#  Licensed under Apache License v2.0.
-# 
-#  See LICENSE.txt for license information.
-# 
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
+#   ┌────────────────┐
+#   │   11  12  1    │  This source file is part of the Belville Project.
+#   │  10    |    2  │  Copyright 2025- the Belville authors.
+#   │  9     @ -- 3  │
+#   │   8        4   │  Licensed under Apache License v2.0.
+#   │    7  6  5     │
+#   └────────────────┘
 #  SPDX-License-Identifier: Apache-2.0
-# ============================================================================
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
 
 set -euo pipefail
 
@@ -36,14 +36,29 @@ fi
 LICENSE_LINES=$(wc -l < "$LICENSE_FILE");
 LICENSE=$(cat "$LICENSE_FILE");
 
+strip_existing_header() {
+    awk '
+        state == 0 && /^\/\// {
+            block = block $0 "\n"
+            if ($0 ~ /SPDX-License-Identifier/) spdx = 1
+            next
+        }
+        state == 0 { if (spdx) state = 1; else { printf "%s", block; state = 2 } }
+        state == 1 && /^[[:space:]]*$/ { next }
+        state == 1 { state = 2 }
+        { print }
+        END { if (state == 0 && !spdx) printf "%s", block }
+    ' "$1"
+}
+
 while IFS= read -r -d '' file; do
-    existing_header=$(head -n "$LICENSE_LINES" "$file");
+    existing_header=$(head -n "$LICENSE_LINES" "$file")
     if [[ "$existing_header" == "$LICENSE" ]]; then
-        continue;
+        continue
     fi
-    tmp_file=$(mktemp);
-    cat "$LICENSE_FILE" > "$tmp_file";
-    echo "" >> "$tmp_file"; # Add blank line between license and code
-    cat "$file" >> "$tmp_file";
-    mv "$tmp_file" "$file";
+    tmp_file=$(mktemp)
+    cat "$LICENSE_FILE" > "$tmp_file"
+    echo "" >> "$tmp_file"
+    strip_existing_header "$file" >> "$tmp_file"
+    cat "$tmp_file" > "$file" && rm "$tmp_file"
 done < <(find "$SRC_DIR" -type f -name "$FILE_PATTERN" -not -path "*/.build/*" -print0)
