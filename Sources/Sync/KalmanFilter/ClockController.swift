@@ -48,6 +48,11 @@ public enum KalmanControllerError: Error {
     case clockOperationFailed(Error)
 }
 
+/// Combines measurements from every source and steers the clock.
+///
+/// A single controller is shared by every `NTPSynchroniser` in a client. Each sourcs registers
+/// and feeds measurements back through the returned controller; this shared instance then decides
+/// what the consensus time is and if the clock must be adjusted towards it.
 public actor KalmanClockController<C: NTPClock> {
     var sources: [ClockId: (snapshot: SourceSnapshot?, usable: Bool)] = [:]
 
@@ -61,7 +66,8 @@ public actor KalmanClockController<C: NTPClock> {
     private var desiredFreq: Double = 0
     var inStartup = true
 
-    /// When consensus was last reached, so prolonged loss can be measured and reported
+    /// When consensus was last reached, so prolonged loss can be measured and reported, or `nil` if
+    /// it has not yet happened.
     public var lastConsensus: Timestamp64?
 
     /// Whether the loss has been reported already, so it's not alerted on every single update.
@@ -83,11 +89,20 @@ public actor KalmanClockController<C: NTPClock> {
         self.logger = logger
     }
 
+    /// Take over discipline of the clock.
+    ///
+    /// Disables the kernel's own NTP algorithm so the two don't fight over the same clock.
+    /// This should only be called once before any source is added.
     public func takeControl() throws {
         try clock.disableNtpAlgorithm()
         try clock.statusUpdate(.unknown)
     }
 
+    /// Register a source and get the per-source filter to feed measurements into.
+    /// - Parameters:
+    ///   - id: Identifier for this source
+    ///   - sourceConfig: Polling configuration to apply to this source
+    /// - Returns: The per-source controller that measurements are handed to
     public func addSource(_ id: ClockId, sourceConfig: SourceConfig) -> TwoWayKalmanSourceController {
         sources[id] = (nil, false)
         pendingSteers[id] = []
@@ -100,6 +115,9 @@ public actor KalmanClockController<C: NTPClock> {
         )
     }
 
+    /// Remove a source.
+    ///
+    /// - Parameter id: The clock identifier
     public func removeSource(_ id: ClockId) {
         sources.removeValue(forKey: id)
         pendingSteers.removeValue(forKey: id)
@@ -112,17 +130,27 @@ public actor KalmanClockController<C: NTPClock> {
 
     /// Take, and clear the steers this source has not yet applied.
     ///
-    /// - Parameter id: The clock Identifier
+    /// - Parameter id: The clock identifier
     /// - Returns: Outstanding controller messages
     public func takePendingSteers(_ id: ClockId) -> [KalmanControllerMessage] {
         defer { pendingSteers[id] = [] }
         return pendingSteers[id] ?? []
     }
 
+    /// Update a given source's usability
+    ///
+    /// - Parameters:
+    ///   - id: The clock identifier
+    ///   - usable: State of source
     public func sourceUpdate(_ id: ClockId, usable: Bool) {
         sources[id]?.usable = usable
     }
 
+    /// The current consensus view of the clock.
+    ///
+    /// This is what a server reports to its own clients as its root delay, dispersion, and leap
+    /// seconds.
+    /// - Returns: Snapshot of current time state
     public func currentSnapshot() -> TimeSnapshot { self.timedata }
 
     // MARK: - Test support

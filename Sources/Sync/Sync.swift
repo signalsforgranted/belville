@@ -14,19 +14,39 @@ import NTP
 
 /// Minimal system-clock interface the controller steers.
 ///
-/// This is to allow for several implementations to aid in testing.
+/// This is to allow for several implementations to aid in testing. Every method except for
+/// ``now()`` and ``getFrequency()`` changes the state of the clock and needs privilege.
+/// `QueryOnlyClock` avoids this by making each applicable method a no-op.
 public protocol NTPClock: Sendable {
+
+    /// The clock's current time.
     func now() throws -> Timestamp64
+
+    /// Set the clock's frequency offset.
     func setFrequency(_ freq: Double) throws -> Timestamp64
+
+    /// Get the clock's current frequency offset.
     func getFrequency() throws -> Double
+
+    /// Step the clock by a discrete amount.
     func stepClock(_ offset: NTPDuration) throws -> Timestamp64
+
+    /// Tell the kernel's NTP algorithm its not on control of this clock - we are.
     func disableNtpAlgorithm() throws
+
+    /// Report how far the clock may have drifted.
     func errorEstimateUpdate(estimatedError: NTPDuration, maximumError: NTPDuration) throws
+
+    /// Schedule or cancel an upcoming leap second.
     func statusUpdate(_ leap: LeapIndicator) throws
+
+    /// Mark the system clock as synchronised or not.
     func setSynchronised(_ synchronised: Bool) throws
 }
 
 /// Configuration specific to the polling of each time source
+///
+/// This applies to all sources; per-server tuning is currently not possible.
 public struct SourceConfig: Sendable {
 
     /// Minimum and maximum polling intervals
@@ -54,6 +74,7 @@ public struct SourceConfig: Sendable {
         return Int8(value)
     }
 
+    /// Default configuration, polling between 16 and 1024 seconds.
     public init() {}
 
     public init(config: ConfigReader) throws {
@@ -192,19 +213,40 @@ public struct PollIntervalLimits: Equatable, Sendable {
     public static let `default` = PollIntervalLimits()
 }
 
+/// A duration, in seconds.
 public typealias TimeInterval = Double
 
 /// Represents a sample of time and various values related to it
 public struct TimeSnapshot: Sendable {
+
+    /// Total delay accumulated from this clock back to the root of the synchronisation tree.
     public var rootDelay: NTPDuration = .zero
+
+    /// Time which variance coefficients below are measured from.
     public var rootVarianceBaseTime: Timestamp64 = .zero
+
+    /// Constant term of the root variance polynomial.
     public var rootVarianceBase: Double = 0
+
+    /// Coefficient of elapsed seconds in the root variance polynomial.
     public var rootVarianceLinear: Double = 0
+
+    /// Coefficient of the elapsed seconds squared in the root variance polynomial.
     public var rootVarianceQuadratic: Double = 0
+
+    /// Coefficient of the elapsed seconds cubed in the root variance polynomial.
     public var rootVarianceCubic: Double = 0
+
+    /// Whether a leap second is pending
     public var leapIndicator: LeapIndicator = .unknown
+
+    /// Total of every step applied to the clock since this process commenced.
     public var accumulatedSteps: NTPDuration = .zero
+
+    /// Limit applied to ``accumulatedSteps``, or `nil` for no limit.
     public var accumulatedStepsThreshold: NTPDuration?
+
+    /// Create an empty snapshot, describing an unsynchronised clock.
     public init() {}
 
     /// Calculate the root dispersion

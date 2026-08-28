@@ -12,6 +12,9 @@
 import Configuration
 import NTP
 
+/// Configuration and limits on how far and fast the clock may be adjusted.
+///
+/// These are safety bounds rather than tuning.
 public struct SynchronisationConfig: Sendable {
 
     /// Minimum number of selected sources required for consensus
@@ -32,8 +35,12 @@ public struct SynchronisationConfig: Sendable {
     /// How long consensus may be lost before it is reported as a fault
     var consensusLossWarning: NTPDuration = NTPDuration(seconds: 2048)
 
+    /// Create a configuration with default settings.
     public init() {}
 
+    /// Create a configuration by reading `synchronisation.*` keys.
+    ///
+    /// - Parameter config: Reader to take values from, absent keys use default values.
     public init(config: ConfigReader) {
         self.minimumAgreeingSources = config.int(
             forKey: "synchronisation.minimum_agreeing_sources",
@@ -60,6 +67,8 @@ public struct SynchronisationConfig: Sendable {
         )
     }
 
+    /// Default configuration requiring at least three agreeing sources, and applying no panic
+    /// thresholds.
     public static let `default` = SynchronisationConfig()
 }
 

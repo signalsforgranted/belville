@@ -104,8 +104,12 @@ public struct KalmanConfig: Sendable {
     /// Threshold for detecting external clock meddling.
     var meddlingThreshold: NTPDuration = NTPDuration(seconds: 5.0)
 
+    /// Create a configuration with the default values for all parameters.
     public init() {}
 
+    /// Create a configuration by reading `kalman.*` keys.
+    ///
+    /// - Parameter config: Reader to take values from, absent keys use default values.
     public init(config: ConfigReader) {
         self.precisionLowProbability = config.double(
             forKey: "kalman.precision_low_probability",
@@ -207,6 +211,7 @@ public struct KalmanConfig: Sendable {
         )
     }
 
+    /// Default tuning, suitable for NTP use on the internet without adjustment.
     public static let `default` = KalmanConfig()
 
 }
