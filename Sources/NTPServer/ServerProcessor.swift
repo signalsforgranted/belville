@@ -82,6 +82,13 @@ extension NTPServerProcessor {
             res.rootDispersion = dispersion.toTime32()
             res.leapIndicator = await upstreamSource.leapIndicator
             if dispersion <= config.maximumDispersion { res.flags.insert(.synchronized) }
+        } else if config.localStratum {
+            res.rootDelay = NTPDuration.zero.toTime32()
+            res.rootDispersion = config.localStratumDispersion.toTime32()
+            res.leapIndicator = .unknown
+            if config.localStratumDispersion <= config.maximumDispersion {
+                res.flags.insert(.synchronized)
+            }
         } else {
             res.leapIndicator = .unknown
         }

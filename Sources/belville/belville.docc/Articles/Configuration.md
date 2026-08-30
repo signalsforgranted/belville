@@ -29,6 +29,8 @@ A very minimal server configuration might look like:
 ntp_server:
   host: "2001:0db8::123"
   stratum: 1
+  local_stratum: false
+  local_stratum_dispersion: 0.01
 ```
 
 This would fall back to using defaults, thus the service would start listening to UDP 123, serving

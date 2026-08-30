@@ -26,13 +26,35 @@ struct NTPServerConfigurationTests {
         ])
     }
 
-    @Test("invalid stratum are not supported")
+    @Test("Invalid stratum are not supported")
     func invalidStratum() throws {
         #expect(throws: NTPServerConfigurationErrors.InvalidStratum.self) {
             let provider = boilerPlateProvider()
             provider.setValue(430, forKey: "ntp_server.stratum")
             let config = ConfigReader(provider: provider)
             let _ = try NTPServerConfiguration(config: config)
+        }
+    }
+
+    @Test("Local stratum and its dispersion are read from configuration")
+    func localStratumValues() throws {
+        let provider = boilerPlateProvider()
+        provider.setValue(true, forKey: "ntp_server.local_stratum")
+        provider.setValue(0.25, forKey: "ntp_server.local_stratum_dispersion")
+        let config = try NTPServerConfiguration(config: ConfigReader(provider: provider))
+        #expect(config.localStratum)
+        #expect(config.localStratumDispersion == NTPDuration(seconds: 0.25))
+    }
+
+    @Test("local stratum requires a stratum of 1 to 15")
+    func invalidLocalStratum() throws {
+        for stratum in [0, 16, 255] {
+            #expect(throws: NTPServerConfigurationErrors.InvalidLocalStratum.self) {
+                let provider = boilerPlateProvider()
+                provider.setValue(ConfigValue(.int(stratum), isSecret: false), forKey: "ntp_server.stratum")
+                provider.setValue(true, forKey: "ntp_server.local_stratum")
+                let _ = try NTPServerConfiguration(config: ConfigReader(provider: provider))
+            }
         }
     }
 }

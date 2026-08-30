@@ -42,6 +42,14 @@ public struct NTPServerConfiguration: Sendable {
     /// with them.
     public let stratum: UInt8
 
+    /// Whether this server's clock is disciplined by a stratum 1 source (e.g. GNSS, PPS) and thus
+    /// may be served as a reference even with no NTP source.
+    public let localStratum: Bool
+
+    /// The dispersion (uncertainty) the server claims for its own clock when transmitting time from
+    /// a non-NTP source when ``localStratum`` is set.
+    public let localStratumDispersion: NTPDuration
+
     /// Minimum polling interval advertised to clients, represented as a log2 value in seconds
     ///
     /// The default of 6 advertises 2^6, or 64 seconds. A value of 127 tells clients politely not
@@ -66,7 +74,6 @@ public struct NTPServerConfiguration: Sendable {
     // TODO: Add more options:
     // * MAC Extension
 
-    ///
     /// - Parameters:
     ///    - config: A `ConfigReader` with all required values set
     ///    - cookieKey: NTS key matching that of the NTS-KE service
@@ -81,15 +88,26 @@ public struct NTPServerConfiguration: Sendable {
         self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
-
-        let stratum = config.int(forKey: "ntp_server.stratum", default: 16)
-        if stratum > 255 || stratum < 0 {
+        let stratum = config.int(forKey: "ntp_server.stratum", default: 0)
+        // TODO: Warn when value is > 15 && < 255
+        guard (0...255).contains(stratum) else {
             throw NTPServerConfigurationErrors.InvalidStratum()
-        }  // TODO: Warn when value is > 15 && < 255
+        }
         self.stratum = UInt8(stratum)
+
+        let localStratum = config.bool(forKey: "ntp_server.local_stratum", default: false)
+        if localStratum, !(1...15).contains(stratum) {
+            throw NTPServerConfigurationErrors.InvalidLocalStratum()
+        }
+        self.localStratum = localStratum
 
         self.maxThreads = (config.int(forKey: "ntp_server.max_threads", default: 1))
 
+        let localStratumDispersion = config.double(forKey: "ntp_server.local_stratum_dispersion", default: 0.01)
+        guard localStratumDispersion.isFinite, localStratumDispersion >= 0 else {
+            throw NTPServerConfigurationErrors.InvalidLocalStratumDispersion()
+        }
+        self.localStratumDispersion = NTPDuration(seconds: localStratumDispersion)
         self.maximumDispersion = NTPDuration(
             seconds: config.double(forKey: "ntp_server.max_dispersion", default: 1.0)
         )
@@ -109,13 +127,19 @@ public protocol NTPServerConfigurationError: Error, Equatable {}
 /// All errors when handling configuration
 public enum NTPServerConfigurationErrors: Sendable {
 
-    /// Stratum is out of range - i.e. a number less than 1 or higher than 255 was set.
+    /// Stratum is out of range.
     public struct InvalidStratum: NTPServerConfigurationError {}
+
+    /// Local stratum is set but the stratum number is out of range (> 15).
+    public struct InvalidLocalStratum: NTPServerConfigurationError {}
+
+    /// Local dispersion value is not valid.
+    public struct InvalidLocalStratumDispersion: NTPServerConfigurationError {}
 
     /// Polling interval is out of range - i.e. lower than 0 or higher than 127.
     public struct InvalidPollingInterval: NTPServerConfigurationError {}
 
-    /// The configured NTP version is currently unsupported
+    /// The configured NTP version is currently unsupported.
     public struct UnsupportedVersion: NTPServerConfigurationError {}
 
 }
