@@ -34,7 +34,13 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
         self.logger.trace("Received request from \(request.remoteAddress)")
         let parsedRequest: NTPResultPacket<NTPv5Packet>
         do {
+            var peek = request.data
+            let header = try NTPParser.parseHead(&peek)
             // TODO: Support v4
+            guard header.version == 5 else {
+                self.logger.debug("Dropping packet with version \(header.version) from \(request.remoteAddress)")
+                return
+            }
             parsedRequest = try NTPParser.parseV5(request.data)
             context.fireChannelRead(
                 wrapInboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: parsedRequest))

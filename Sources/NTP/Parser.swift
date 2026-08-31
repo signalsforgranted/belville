@@ -16,9 +16,9 @@ import NIOCore
 /// the leap second indicator, the version, and mode. We specify mode as a raw `UInt8` as doing `any
 /// NTPMode` with the protocol is discouraged.
 public struct NTPHeader {
-    let leapIndicator: LeapIndicator
-    let version: UInt8
-    let mode: UInt8
+    public let leapIndicator: LeapIndicator
+    public let version: UInt8
+    public let mode: UInt8
 }
 
 /// Result type of parsing an NTP packet, combining the parsed packet with associated data so that
