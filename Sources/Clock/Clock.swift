@@ -40,7 +40,7 @@ public struct Clock: RawRepresentable {
     public typealias TimeSpec = timespec
 
     /// `timeval` data structure
-    //
+    ///
     /// This comprises of two values:
     /// * `tv_sec` whole seconds
     /// * `tv_usec` microsecondn

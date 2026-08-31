@@ -25,7 +25,7 @@ public struct NTSEncoder {
     /// - Parameters:
     ///   - records: Array of NTSRecords in order
     ///   - buffer: To write data to
-    /// - Throws when values appear invalid or the buffer cannot be written to
+    /// - Throws: when values appear invalid or the buffer cannot be written to
     public static func writePacket(
         _ records: [NTSRecord],
         to buffer: inout ByteBuffer

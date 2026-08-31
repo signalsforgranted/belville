@@ -42,7 +42,7 @@ extension NTPClientProcessor {
 
     /// Collect all values needed for internal measurement
     /// - Parameter res: Response from an NTP server
-    /// - Returns:
+    /// - Returns: The measurement values for the Kalman filter
     func internalMeasurement(_ res: NTPClientResponse) -> InternalMeasurement<NTPDuration> {
         TwoWayMeasurement.compute(
             origin: Timestamp64.fromTimeSpecToTimestamp64(res.txTimestamp),
@@ -61,7 +61,7 @@ extension NTPClientProcessor {
     /// Construct an version 5 request.
     ///
     /// - Parameter clientCookie: A random value for the client cookie
-    /// - Returns:
+    /// - Returns: An unauthenticated NTPv5 request packet.
     public func buildV5Request(clientCookie: UInt64) -> NTPv5Packet {
         var request = NTPv5Packet.default
         request.extensions = setupV5Extensions()

@@ -137,7 +137,7 @@ public struct Time32: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - seconds: Whole seconds, 0 to 15
-    ///   - fraction: Fractional seconds in units of 1/2^28, 0 to 168 435 455.
+    ///   - fraction: Fractional seconds in units of 1/2^28, 0 to 268 435 455.
     /// - Throws: When either value exceeds its field width
     public init(seconds: UInt8, fraction: UInt32) throws {
         // Maximum permitted value is just under 16 seconds

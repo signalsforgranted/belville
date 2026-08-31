@@ -13,14 +13,18 @@ import Crypto
 import NIOCore
 import NTP
 
-/// Handle the
+/// Encrypt and decrypt NTS related NTP extension fields.
+///
+/// This is where the AEAD encyrption happens as the `NTP` target deliberately does not perform any
+/// cryptographic functions.
 public struct NTSExtensions {
 
     /// - Parameters:
-    ///   - packet:
-    ///   - associatedData:
+    ///   - packet: Parsed packet whose authenticator extension has been opened
+    ///   - associatedData: The packet bytes up to the authenticator, which are authenticated but
+    ///                     not encrypted
     ///   - key: The encryption key to use to decrypt
-    /// - Returns: An array of NTP extensions from the payload, or nil on failure
+    /// - Returns: An array of NTP extensions from the payload, or `nil` on failure
     public static func openAuthenticator(
         in packet: NTPv5Packet,
         associatedData: [UInt8]?,
@@ -49,9 +53,9 @@ public struct NTSExtensions {
 
     /// - Parameters:
     ///   - plaintextExtensions: The payload of extensions to encrypt and sign
-    ///   - associatedData:
+    ///   - associatedData: Packet bytes up to the authenticator to authenticate but not encrypt
     ///   - key: The symmetric key to encrypt with
-    /// - Throws:
+    /// - Throws: When the AEAD seal operation fails
     /// - Returns: An `NTPExtension.ntsAuthenticator` extension with encrypted payload
     public static func sealAuthenticator(
         plaintextExtensions: [NTPExtension],

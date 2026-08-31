@@ -83,8 +83,8 @@ func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
 ///
 /// - Parameters:
 ///   - selection: List of snapshotted sources
-///   - config: A ``SyncConfig``
-/// - Returns:
+///   - config: A `SyncConfig`
+/// - Returns: The combined estimate, or `nil` when insufficient sources agree
 func combine(selection: [SourceSnapshot], config: KalmanConfig) -> Combine? {
     guard let first = selection.first else { return nil }
 

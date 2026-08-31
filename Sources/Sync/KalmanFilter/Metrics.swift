@@ -15,11 +15,11 @@ enum KalmanMetrics {
 
     /// How many usable sources were candidates for this update, versus how many of the selection
     /// algorithm actually accepted. If the selected amount sits below
-    /// ``SynchronisationConfig.minimumAgreeingSources``, the chance of losing sync is high.
+    /// `SynchronisationConfig.minimumAgreeingSources`, the chance of losing sync is high.
     static let selectionCandidates = Gauge(label: "kalman.selection_candidates")
     static let selectionSelected = Gauge(label: "kalman.selection_selected")
 
-    /// Incremented whenever ``combine(selection:algorithmConfig:)`` returns `nil` — there weren't
+    /// Incremented whenever `combine(selection:algorithmConfig:)` returns `nil` — there weren't
     /// enough agreeing sources to produce a combined estimate at all, so the clock wasn't steered
     /// this round.
     static let combineQuorumFailures = Counter(label: "kalman_combine_quorum_failures_total")
@@ -36,7 +36,7 @@ enum KalmanMetrics {
     static let clockFreqOffset = Gauge(label: "kalman_clock_freq_offset")
 
     /// Incremented when `checkOffsetSteer` rejects an offset as too large to step automatically
-    /// (``KalmanControllerError .clockStepThresholdExceeded```). Should be essentially never in a
+    /// (`KalmanControllerError.clockStepThresholdExceeded`). Should be essentially never in a
     /// healthy system — every occurrence means the daemon refused to silently apply a suspiciously
     /// large correction.
     static let clockStepThresholdExceeded = Counter(label: "kalman_clock_step_threshold_exceeded_total")

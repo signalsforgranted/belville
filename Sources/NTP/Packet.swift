@@ -70,9 +70,9 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 // TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's) /
 //Reference ID
 ///
-/// Where a stratum 1 server is acquiring time from a non-NTP source such as / GPS or radio, these
-//are sent as part of NTPv4 packets. In NTPv5, these are / used as part of the calculation of the
-//reference ID used for checking / synchronisation loops.
+/// Identifies where a server sources time from. On a stratum 1 server acquiring time from a non-NTP
+/// source such as GNSS, this is sent as part of an NTPv4 response, or used in NTPv5 separately to
+/// check within a ``BloomFilter`` if there is a synchronisation loop.
 ///
 /// - SeeAlso:
 ///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
