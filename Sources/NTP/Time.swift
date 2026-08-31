@@ -299,7 +299,7 @@ extension NTPDuration {
     /// - Parameters:
     ///   - left: The duration to divide
     ///   - right: The divisor, which must not be zero
-    /// - Returns: The quotient, truncated towards zeto
+    /// - Returns: The quotient, truncated towards zero
     public static func / (left: NTPDuration, right: Int64) -> NTPDuration {
         NTPDuration(left.rawValue / right)
     }

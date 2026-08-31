@@ -26,7 +26,7 @@ public struct NTSServerProcessor: Sendable {
     }
 }
 
-/// Reppresents what was first selected based on the incoming request, to be handed off
+/// Represents what was first selected based on the incoming request, to be handed off
 /// in the response. As we have to split the processor into two parts, this carries state
 /// between them.
 public enum NTSNegotiation: Sendable {

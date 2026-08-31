@@ -84,14 +84,14 @@ public enum NTPExtension: Sendable, Equatable {
 
     /// Reference ID request
     ///
-    /// Allows for clients to request part of the bloom filter held by the server, to get an
+    /// Allows for clients to request part of the Bloom filter held by the server, to get an
     /// incremental update. We don't store the padding, it holds no explicit value and may be
     /// calculated when being encoded.
     case referenceIdRequest(UInt16, length: Int)
 
     /// Reference ID response
     ///
-    /// This is a partial or full bloom filters from a server's given state of observed upstream
+    /// This is a partial or full Bloom filters from a server's given state of observed upstream
     /// reference identifiers.
     case referenceIdResponse([UInt8])  // TODO: This should be its own type
 

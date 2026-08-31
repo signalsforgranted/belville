@@ -16,7 +16,7 @@ import NIOSSL
 import NTS
 import ServiceLifecycle
 
-/// An Network Time Security Key Establishment (NTS-KE) server.
+/// A Network Time Security Key Establishment (NTS-KE) server.
 public struct NTSServer: Service {
     public let config: NTSServerConfiguration
     private let logger: Logger

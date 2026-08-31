@@ -262,16 +262,16 @@ public protocol NTPClientError: Error, Equatable {}
 // TODO: Make casing of errors consistent across code-base
 public enum NTPClientErrors: Sendable {
 
-    /// When a user requested more than one server be requested against in a one-shot context
+    /// More than one server was configured for a one-shot query
     public struct onlyOneServerAllowed: NTPClientError {}
 
-    /// When no hosts provided could be resolved
+    /// No hosts provided could be resolved
     public struct noHostsResolved: NTPClientError {}
 
     /// We're unable to get time from the local clock
     public struct unableToAcquireLocalClock: NTPClientError {}
 
-    /// When the client receives an insufficient amount of data in response
+    /// The client receives an insufficient amount of data in response
     public struct notEnoughBytes: NTPClientError {}
 
     /// Authentication of the packet with NTS fails

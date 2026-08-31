@@ -50,7 +50,7 @@ public struct NTSParser {
     ///
     /// - Parameters:
     ///   - crit: The critical flag
-    ///   - tyoe: NTS record type
+    ///   - type: NTS record type
     ///   - length: Length in bytes, not including the header
     ///   - buffer: ByteBuffer to read data from
     /// - Returns: An ``NTSRecord``, with `.unknownRecordType` type set if the type cannot be identified

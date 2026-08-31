@@ -377,7 +377,7 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
 
     /// Minimum polling interval as a log2 value in seconds.
     ///
-    /// In responses it is the server's value that the client is expected to adhear, and is valid
+    /// In responses it is the server's value that the client is expected to adhere to, and is valid
     /// even when the stratum is 0. A value of 127 from a server is a polite request to not send any
     /// further requests. This is different in meaning from NTPv4, where it supersedes the
     /// Kiss-o'-Death RATE and DENY codes.

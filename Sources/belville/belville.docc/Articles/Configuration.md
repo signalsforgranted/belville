@@ -74,9 +74,9 @@ ntske:
 
 ## NTP Client Tuning Parameters
 
-Belville exposes all available parameters to tune its synchronisation algorithms via configuration.
-These are for most use cases not required by end users to configure, so we've left specific examples
-out. To set these, include them in the configuration file e.g.:
+Belville exposes every parameter of its synchronisation algorithms. These rarely need changing, and
+the terms used in the tables below are explained in <doc:Synchronisation>.
+To set one, include it in the configuration file e.g.:
 
 ```yaml
 source:
@@ -109,7 +109,7 @@ Poll intervals are log2 values in seconds, so 4 is 16 seconds and 10 is 1 024 se
 ### Synchronisation Safety
 
 The panic thresholds bound how far the clock may be adjusted. An unset bound means there is no limit
-in that particular direction, and each threshold defines a "forward" and "reverse"  boundary.
+in that particular direction, and each threshold defines a "forward" and "reverse" boundary.
 
 |                              Key                                | Default | Description                                         |
 |-----------------------------------------------------------------|---------|-----------------------------------------------------|

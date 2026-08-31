@@ -43,7 +43,7 @@ public struct Clock: RawRepresentable {
     ///
     /// This comprises of two values:
     /// * `tv_sec` whole seconds
-    /// * `tv_usec` microsecondn
+    /// * `tv_usec` microseconds
     public typealias TimeVal = timeval
 
     /// Wrap a raw `clockid_t`.

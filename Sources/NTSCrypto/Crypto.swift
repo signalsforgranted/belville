@@ -156,7 +156,7 @@ enum S2V {
     ///   - key: The S2V (CMAC) subkey - one half of a split SIV key.
     ///   - components:  The ordered vector of byte strings to authenticate
     /// - Throws: Whenever a throw in the underlying CMAC calls fail.
-    /// - Returns: The 128-bit synethetic IV `V`.
+    /// - Returns: The 128-bit synthetic IV `V`.
     static func compute(key: SymmetricKey, components: [[UInt8]]) throws -> [UInt8] {
         precondition(!components.isEmpty, "S2V requires at least one component")
 
@@ -169,9 +169,9 @@ enum S2V {
         return try cmac(key: key, message: t)
     }
 
-    /// Doubles a 128-bit clock in GF(2^128).
+    /// Doubles a 128-bit block in GF(2^128).
     ///
-    /// This is the same operation AES-CMAC itelf uses to derive its own subkeys, S2V uses it
+    /// This is the same operation AES-CMAC itself uses to derive its own subkeys; S2V uses it
     /// to combine multiple CMAC outputs.
     static func dbl(_ block: [UInt8]) -> [UInt8] {
         var result = [UInt8](repeating: 0, count: block.count)

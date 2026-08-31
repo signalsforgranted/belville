@@ -13,7 +13,7 @@ import Metrics
 
 enum KalmanMetrics {
 
-    /// How many usable sources were candidates for this update, versus how many of the selection
+    /// How many usable sources were candidates for this update, versus how many the selection
     /// algorithm actually accepted. If the selected amount sits below
     /// `SynchronisationConfig.minimumAgreeingSources`, the chance of losing sync is high.
     static let selectionCandidates = Gauge(label: "kalman.selection_candidates")

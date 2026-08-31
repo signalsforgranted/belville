@@ -74,7 +74,7 @@ public struct SourceConfig: Sendable {
         return Int8(value)
     }
 
-    /// Default configuration, polling between 16 and 1024 seconds.
+    /// Default configuration, polling between 16 and 1 024 seconds.
     public init() {}
 
     public init(config: ConfigReader) throws {

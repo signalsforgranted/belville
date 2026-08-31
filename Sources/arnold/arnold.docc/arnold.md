@@ -9,7 +9,7 @@ command line arguments set:
 
 - **One-shot** (default) - sends a single NTP requests and prints the output. System time is not
   adjusted.
-- **Synchronisation** (`--sync`) - runs until interupted, polling for time at a set interval
+- **Synchronisation** (`--sync`) - runs until interrupted, polling for time at a set interval
   reported by the server. When `--set-clock` is added, the system clock will be disciplined.
 - **Handshake** (`--only-nts`) - performs a handshake with an NTS-KE, printing what was negotiated
   without making an NTP query. Useful for checking an NTS-KE server separately.

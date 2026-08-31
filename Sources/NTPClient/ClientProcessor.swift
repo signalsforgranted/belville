@@ -16,7 +16,7 @@ import NTSClient
 import NTSCrypto
 import Sync
 
-/// Handle resoling upstream server host names, sending of requests, and computating time.
+/// Handle resolving upstream server host names, sending of requests, and computing time.
 ///
 /// Like other processors, no direct network interactions happen here to separate actions on the
 /// wire with logic.
@@ -25,7 +25,7 @@ public struct NTPClientProcessor: Sendable {
     let options: NTPClientOptions
 
     /// NTP version 5 introduces a padding extension type - this is done to make request packet
-    /// sizes at least match response sizes, which acts as a mitigation towards certain types of
+    /// sizes at least match response sizes, which acts as a mitigation against certain types of
     /// DDoS attacks.
     public let defaultPadding: Int = 160
 

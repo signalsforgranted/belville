@@ -50,7 +50,7 @@ public enum KalmanControllerError: Error {
 
 /// Combines measurements from every source and steers the clock.
 ///
-/// A single controller is shared by every `NTPSynchroniser` in a client. Each sourcs registers
+/// A single controller is shared by every `NTPSynchroniser` in a client. Each source registers
 /// and feeds measurements back through the returned controller; this shared instance then decides
 /// what the consensus time is and if the clock must be adjusted towards it.
 public actor KalmanClockController<C: NTPClock> {

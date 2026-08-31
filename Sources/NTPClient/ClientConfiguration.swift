@@ -20,7 +20,7 @@ public struct NTPServerEndpoint: Sendable, Decodable {
 
     /// Hostname
     ///
-    /// This can be either a literal IP adddress or hostname.
+    /// This can be either a literal IP address or hostname.
     public let host: String
 
     /// Port number of server

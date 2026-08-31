@@ -59,11 +59,11 @@ public enum NTSRecord: Sendable, Hashable {
     /// record value is not in line with the enum's `rawValue` but must be set to 0x4001.
     case ntpv5DraftVersion(Bool, String)
 
-    /// The falll back when the type cannot be identified
+    /// The fall back when the type cannot be identified
     case unknownRecordType(Bool, UInt16, [UInt8])
 }
 
-/// Next Protocol Negotation
+/// Next Protocol Negotiation
 ///
 /// Not to be confused with TLS's former extension of the same name, this describes which
 /// NTP version should be used.
