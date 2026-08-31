@@ -1,13 +1,13 @@
 # Configuration
 
-Belville's configuration file is YAML, given as the only command line argument.
+All configuration definitions and values.
 
 ## Overview
 
-All high-level keys can also be provided as environment variables - the naming convention is
-uppercase the key and replace periods with underscores. For example, `NTSKE_CERT_FILE` matches the
-configuration key `ntske.cert_file`. The environment variable will take precedence over the
-configuration file.
+Belville's configuration file is YAML, given as the only command line argument. However high-level
+keys can also be provided as environment variables - the naming convention is uppercase the key and
+replace periods with underscores. For example, `NTSKE_CERT_FILE` matches the configuration key
+`ntske.cert_file`. The environment variable will take precedence over the configuration file.
 
 A missing configuration file is not an error, and belville will start with defaults, serving plain
 NTP on all interfaces on UDP 123, with no NTS or upstream synchronisation. Startup will fail if the
@@ -71,6 +71,66 @@ ntske:
   cert_file: "/etc/belville/fullchain.pem"
   key_file: "/etc/belville/prikey.pem"
 ```
+
+## Service Configuration
+
+### NTP Server
+
+The service which answers queries from downstream clients.
+
+|                  Key                  | Default |                               Description                                |
+|---------------------------------------|---------|--------------------------------------------------------------------------|
+| `ntp_server.host`                     | `"::"`  | Interface to bind for incoming queries                                   |
+| `ntp_server.port`                     | 123     | UDP port to listen on                                                    |
+| `ntp_server.supported_version`        | 5       | NTP version served, only 5 is currently accepted                         |
+| `ntp_server.supported_timescale`      | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
+| `ntp_server.stratum`                  | 0       | Stratum advertised to clients, 0 - 255                                   |
+| `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream, needs a stratum of 1 - 15     |
+| `ntp_server.local_stratum_dispersion` | 0.01    | Seconds of uncertainty claimed for the local clock under `local_stratum` |
+| `ntp_server.max_dispersion`           | 1.0     | Largest root dispersion in seconds still announced as synchronised       |
+| `ntp_server.min_poll`                 | 6       | Minimum poll interval advertised to clients, as a log2 value in seconds  |
+| `ntp_server.max_threads`              | 1       | Threads the server may use                                               |
+
+### NTP Client
+
+Upstream synchronisation. The presence of `ntp_client.servers` is what enables it at all; without
+the key the local clock is left alone.
+
+|               Key                | Default  |                          Description                           |
+|----------------------------------|----------|----------------------------------------------------------------|
+| `ntp_client.servers`             | required | Nested YAML comprising of the list of upstream endpoints below |
+| `ntp_client.supported_version`   | 5        | NTP version offered upstream, only 5 is currently accepted     |
+| `ntp_client.supported_timescale` | `"UTC"`  | Timescale requested from upstream                              |
+| `ntp_client.max_threads`         | 1        | Threads the client may use                                     |
+
+#### Upstream Endpoints
+
+Each entry of the `ntp_client.servers` list. Note that `pollInterval` is a plain number of seconds
+rather than a log2 value, unlike the poll intervals elsewhere.
+
+|      Key       |   Default    |                                Description                                 |
+|----------------|--------------|----------------------------------------------------------------------------|
+| `host`         | required     | Hostname, or a literal IPv4 or IPv6 address                                |
+| `port`         | required     | UDP port of the upstream server                                            |
+| `pollInterval` | 64           | Starting poll interval in seconds, a server may ask us to adjust it        |
+| `nts`          | unset        | NTS-KE details for this server, comprising of the four keys below          |
+| `nts.host`     | the NTP host | Host of the NTS-KE service                                                 |
+| `nts.port`     | 4460         | TCP port of the NTS-KE service                                             |
+| `nts.caCerts`  | empty        | PEM encoded certificates to trust in addition to the system store          |
+| `nts.caFiles`  | empty        | Paths to PEM encoded certificates to trust in addition to the system store |
+
+### NTS Key Establishment Server
+
+The presence of `ntske.cert_file` is what starts the NTS-KE service. TLS is pinned to a minimum of
+1.3, and the AEAD algorithm and next protocol lists are not yet configurable.
+
+|        Key        |   Default   |                      Description                      |
+|-------------------|-------------|-------------------------------------------------------|
+| `ntske.host`      | `"::"`      | Interface to bind for key establishment               |
+| `ntske.port`      | 4460        | TCP port to listen on                                 |
+| `ntske.cert_file` | required    | Path to the PEM encoded certificate chain             |
+| `ntske.key_file`  | required    | Path to the PEM encoded private key                   |
+| `ntske.alpn`      | `"ntske/1"` | TLS application-layer protocol negotiation identifier |
 
 ## NTP Client Tuning Parameters
 

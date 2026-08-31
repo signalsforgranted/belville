@@ -17,19 +17,26 @@ command line arguments set:
 When performing synchronisation or one shot, passing in `--use-nts` will use NTS with the query,
 defaulting to the same host as the NTP server specified.
 
-### Advanced Configuration
+### Configuration
+
+Arnold also reads its configuration from the environment under an `ARNOLD_` prefix, but a command
+line argument always overrides the matching variable.
+
+|        Key         |   Default    |                    Description                     |
+|--------------------|--------------|----------------------------------------------------|
+| `ARNOLD_VERBOSE`   | `false`      | Increase logging verbosity                         |
+| `ARNOLD_NTP_PORT`  | 123          | UDP port to query                                  |
+| `ARNOLD_SYNC`      | `false`      | Poll continuously instead of making a single query |
+| `ARNOLD_SET_CLOCK` | `false`      | Discipline the local system clock                  |
+| `ARNOLD_NTS_HOST`  | the NTP host | Host of the NTS-KE service                         |
+| `ARNOLD_NTS_PORT`  | 4460         | TCP port of the NTS-KE service                     |
+
+Not all configuration variables are exposed as command line options; all synchronisation and tuning
+parameters are also available when using synchronisation is enabled. The list of keys, their
+meanings, and default values can be found in the documentation for the belville executable.
 
 > Warning: Changing these settings can impact the precision and accuracy of your system time.
 > Please make adjustments with thought and care.
-
-For synchronisation and tuning parameters, arnold exposes the ability to set these only via environment variables which must be prefixed with `ARNOLD_` in the name. For example:
-
-```bash
-ARNOLD_SYNCHRONISATION_MINIMUM_AGREEING_SOURCES=1 arnold 0.ntp.example --sync
-```
-
-The list of keys, their meanings, and default values can be found in the documentation for the
-belville executable.
 
 ### Output
 
