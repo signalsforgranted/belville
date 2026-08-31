@@ -11,7 +11,9 @@
 
 import Clock
 
-/// Timestamp64 is an NTP type used for timestamps, specifically for the transmit and receive values,
+/// Primary representation of time
+///
+/// Timestamp64 is the main NTP timestamp format, specifically for the transmit and receive values,
 /// which are used for the base of all time acquisition and ongoing synchronisation. It comprises of
 /// a 32-bit integer for whole seconds, and a 32-bit integer which is a sub-second fractional
 /// representation.

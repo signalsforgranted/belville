@@ -1,10 +1,10 @@
 # ``NTP``
 
-Parsing and encoding NTP messages.
+Parsing and encoding NTP messages
 
 ## Overview
 
-This module only handles serialisation of NTP messages on the wire. ∑No logic, synchronisation, or
+This module only handles serialisation of NTP messages on the wire. No logic, synchronisation, or
 cryptography is handled here - you'll find those in `NTPClient`, `NTPServer`, `Sync` and `NTSCrypto`
 respectively.
 
@@ -17,11 +17,18 @@ Messages can be read with ``NTPParser`` and written with ``NTPEncoder``.
 An epoch is a point in time where a timescale starts counting from. Several epochs are important for
 us when performing calculations between various timescales:
 
-|        Date       |    Offset     |   Epoch   |
-|-------------------|---------------|-----------|
-| January 1st, 1900 |             0 | NTP Era 0 |
-| January 1st, 1970 | 2 208 988 800 | UNIX      |
-| January 1st, 1972 | 2 272 060 800 | UTC       |
+|        Date        |    Offset     |   Epoch   |
+|--------------------|---------------|-----------|
+| January 1st, 1970  | 2 208 988 800 | UNIX      |
+| January 1st, 1972  | 2 272 060 800 | UTC       |
+| January 1st, 1900  |             0 | NTP Era 0 |
+| February 8th, 2036 |        63 104 | NTP Era 1 |
+
+### Eras
+
+As NTP uses a 32-bit unsigned integer for representing whole seconds, an NTP timestamp will
+experience roll-over after approximately 136 years. As the first era was defined at the year 1900,
+this means in 2036 the first new NTP era will commence.
 
 ### Sub-second resolution
 

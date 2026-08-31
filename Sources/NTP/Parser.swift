@@ -12,6 +12,8 @@
 import NIOCore
 
 // TODO: Could this be replaced by NTPPacket?
+/// Common header fields shared across versions
+///
 /// Header is an internal concept that handles the first octet of all NTP headers, which contains
 /// the leap second indicator, the version, and mode. We specify mode as a raw `UInt8` as doing `any
 /// NTPMode` with the protocol is discouraged.
