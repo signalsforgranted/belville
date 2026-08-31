@@ -218,7 +218,7 @@ extension TimeX {
             throw TimeXErrors.FrequencySetError()
         }
 
-        #if os(anyAppleOS)
+        #if canImport(Darwin)
         // Darwin's timex struct has no `time` member, ntp_adjtime() doesn't return current time
         // the same way Linux's adjtimex() does.
         var ts = Clock.TimeSpec()
@@ -348,7 +348,7 @@ extension TimeX {
     /// - Throws: If the system call fails
     /// - Returns: Current time as reported by the system clock
     public static func stepClock(_ offsetNanoseconds: Int64) throws -> Clock.TimeSpec {
-        #if os(macOS)  // TODO: use anyAppleOS?
+        #if canImport(Darwin)
         // Darwin has no ADJ_SETOFFSET - ntp_adjtime can't atomically step the clock by a given
         // delta, so instead we step it manually by reading the current time, add the offset, set
         // the absolute sum of those values.

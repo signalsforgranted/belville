@@ -21,7 +21,6 @@
 static inline int adjtimex(struct timex *buf) {
     return ntp_adjtime(buf);
 }
-#define adjtimex ntp_adjtime
 #define ADJ_FREQUENCY MOD_FREQUENCY
 #define ADJ_STATUS MOD_STATUS
 #define ADJ_ESTERROR MOD_ESTERROR
