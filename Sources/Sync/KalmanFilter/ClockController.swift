@@ -91,7 +91,7 @@ public actor KalmanClockController<C: NTPClock> {
 
     /// Take over discipline of the clock.
     ///
-    /// Disables the kernel's own NTP algorithm so the two don't fight over the same clock.
+    /// Disables the kernel's own NTP algorithm so the two don't attempt to steer the same clock.
     /// This should only be called once before any source is added.
     public func takeControl() throws {
         try clock.disableNtpAlgorithm()

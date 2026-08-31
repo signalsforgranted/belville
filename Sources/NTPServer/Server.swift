@@ -204,7 +204,7 @@ extension NTPServer {
     }
 
     /// For NTPv5 (as of draft -09) each server must generate a random 120-bit identifier as a
-    /// reference ID, comprising of 10 12-bit values to fit within the Bloom Filter.
+    /// reference ID, comprising of 10 12-bit values to fit within the Bloom filter.
     static func generateReferenceId() -> [UInt8] {
         (0..<15).map { _ in UInt8.random(in: .min ... .max) }
     }

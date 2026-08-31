@@ -108,8 +108,12 @@ Poll intervals are log2 values in seconds, so 4 is 16 seconds and 10 is 1 024 se
 
 ### Synchronisation Safety
 
-The panic thresholds bound how far the clock may be adjusted. An unset bound means there is no limit
-in that particular direction, and each threshold defines a "forward" and "reverse" boundary.
+The panic thresholds bound how far the clock may be adjusted. When a proposed correction exceeds
+one, we refuse the adjustment and report a fault rather than applying it, because a wildly wrong
+correction is worse than a clock that is merely late. Start-up is separated out because the very
+first correction after boot is legitimately large (the machine may have been powered off for months)
+while the same movement later almost certainly means a source has gone wrong. An unset bound means
+there is no limit in that direction, and each threshold defines a "forward" and "reverse" boundary.
 
 |                              Key                                | Default | Description                                         |
 |-----------------------------------------------------------------|---------|-----------------------------------------------------|
@@ -149,6 +153,6 @@ in that particular direction, and each threshold defines a "forward" and "revers
 | `kalman.slew_minimum_duration`         |   8.0   | Minimum duration of a slew, in seconds                                    |
 | `kalman.maximum_frequency_steer`       |  495e-6 | Absolute maximum frequency correction, in s/s                             |
 | `kalman.ignore_server_dispersion`      | `false` | Ignore a server's advertised dispersion when synchronising                |
-| `kalman.meddling_threshold`            |   5.0   | Seconds of unexplained clock movement before external meddling is assumed |
+| `kalman.meddling_threshold`            |   5.0   | Seconds of clock movement the filter cannot account for |
 
 1: `kalman.step_threshold` should not be set to a value exceeding `synchronisation.*_panic_threshold` values.

@@ -42,7 +42,7 @@ public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
 
 /// Parse an NTP packet
 ///
-/// There's two ways to use this struct:
+/// This struct can be used in two ways:
 ///
 /// If you know that packets are going to always be a specific version, call the parse function that
 /// matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``.

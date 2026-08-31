@@ -4,8 +4,9 @@ Parsing and encoding NTP messages.
 
 ## Overview
 
-This module only handles serialisation of NTP messages on the wire. No logic, synchronisation, or
-cryptography is handled here - you'll find those 
+This module only handles serialisation of NTP messages on the wire. ∑No logic, synchronisation, or
+cryptography is handled here - you'll find those in `NTPClient`, `NTPServer`, `Sync` and `NTSCrypto`
+respectively.
 
 Messages can be read with ``NTPParser`` and written with ``NTPEncoder``.
 

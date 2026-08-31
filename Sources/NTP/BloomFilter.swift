@@ -16,7 +16,7 @@
 /// and servers. Clients receiving filters from servers will check for their own reference ID in the
 /// filter, servers will transmit their upstream filters also with their reference ID included.
 ///
-/// All identifiers are boiled down to 120 bits in length. For servers that support version 5 only
+/// All identifiers are reduced to 120 bits in length. For servers that support version 5 only
 /// and synchronise from other NTP servers, this value is a random value. For other sources, it's
 /// the first 120 bits of the MD5 of the reference ID value - this can come from one defined in the
 /// IANA registry (e.g. "GPS"), or the IP address or hostname of the server if it's an older version

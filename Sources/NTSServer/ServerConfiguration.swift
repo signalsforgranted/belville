@@ -22,7 +22,7 @@ public struct NTSServerConfiguration: Sendable {
     /// TCP port
     public let port: Int
 
-    /// The TLS ALPN identifier
+    /// The TLS ALPN (Application-Layer Protocol Negotiation) identifier
     ///
     /// - SeeAlso:
     //  [IANA TLS Extension Registry] (https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids)

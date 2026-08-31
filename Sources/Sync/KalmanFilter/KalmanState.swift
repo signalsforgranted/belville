@@ -24,10 +24,11 @@ import Musl
 #endif
 
 /// Square two numbers together. This wrapper function is just to make the intent in context a
-/// little more clearer.
+/// little clearer.
 func sqr(_ x: Double) -> Double { x * x }
 
-/// Approximation of 1 minus the chi-squared CDF with 1 degree of freedom.
+/// Approximation of 1 minus the chi-squared cumulative distribution function (CDF),
+/// with 1 degree of freedom.
 ///
 /// - SeeAlso:
 ///     - [Wikipedia: Error function](https://en.wikipedia.org/wiki/Error_function)
@@ -58,7 +59,7 @@ public struct ClockId: Hashable, Sendable {
         self.rawValue = rawValue
     }
 
-    /// In the contexts of sending or receiving, "system" is us!
+    /// When sending or receiving, `system` identifies this process's own clock.
     static let system: ClockId = ClockId(0)
 
     private static let counter: Atomic<UInt64> = Atomic<UInt64>(1)

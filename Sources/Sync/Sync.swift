@@ -31,7 +31,7 @@ public protocol NTPClock: Sendable {
     /// Step the clock by a discrete amount.
     func stepClock(_ offset: NTPDuration) throws -> Timestamp64
 
-    /// Tell the kernel's NTP algorithm its not on control of this clock - we are.
+    /// Tell the kernel's NTP algorithm that it no longer controls the clock.
     func disableNtpAlgorithm() throws
 
     /// Report how far the clock may have drifted.

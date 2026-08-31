@@ -14,10 +14,10 @@ be supported.
 
 ### NTS-KE Server
 
-Provides NTS-KE (Network Time Security Key Exchange), which performs a handshake with clients to
-transmit cryptographic keys for decryption and authentication of NTP messages from the server. By
+Provides NTS-KE (Network Time Security Key Establishment), which performs a handshake with clients
+to transmit cryptographic keys for decryption and authentication of NTP messages from the server. By
 default this service is not enabled, but can be enabled if the certificate and private key
-configuration parameters are provided where it will listen on TCP 4660 unless set otherwise.
+configuration parameters are provided where it will listen on TCP port 4460 unless set otherwise.
 
 ### Upstream NTP Client
 
@@ -27,8 +27,8 @@ common radio or telephone based time signals; these are stratum 1. A server sync
 stratum 1 server is stratum 2, one synchronising from that is stratum 3, and so on — the number
 counts hops away from the reference, so a lower number is closer to it. To take a place in that
 hierarchy, an NTP client runs alongside the NTP server, updating the system time and relaying its
-synchronisation status to the server. Server which send a stratum higher than 15 are signalling that
-clients should not attempt to synchronise to them unless explicitly configured to.
+synchronisation status to the server. Servers which send a stratum higher than 15 are signalling
+that clients should not attempt to synchronise to them unless explicitly configured to.
 
 ## Topics
 

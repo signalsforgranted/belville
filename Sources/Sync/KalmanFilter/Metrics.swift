@@ -19,7 +19,7 @@ enum KalmanMetrics {
     static let selectionCandidates = Gauge(label: "kalman.selection_candidates")
     static let selectionSelected = Gauge(label: "kalman.selection_selected")
 
-    /// Incremented whenever `combine(selection:algorithmConfig:)` returns `nil` — there weren't
+    /// Incremented whenever `combine(selection:config:)` returns `nil` — there weren't
     /// enough agreeing sources to produce a combined estimate at all, so the clock wasn't steered
     /// this round.
     static let combineQuorumFailures = Counter(label: "kalman_combine_quorum_failures_total")

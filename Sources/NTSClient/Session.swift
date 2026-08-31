@@ -61,7 +61,7 @@ extension NTSSessionStore {
     /// Store cookies provided by a response from the NTP server.
     public func store(cookies: [[UInt8]]) { self.cookies.append(contentsOf: cookies) }
 
-    /// Refill the cookie jar with more cookies and update session state after an NTS-KE request has been performed.
+    /// Request more cookies and update session state after an NTS-KE request has been performed.
     public func refill(with session: NTSSession) {
         self.session = session
         self.cookies = session.parameters.cookies

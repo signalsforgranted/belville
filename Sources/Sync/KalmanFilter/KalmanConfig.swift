@@ -101,7 +101,7 @@ public struct KalmanConfig: Sendable {
     /// Ignore a server's advertised dispersion when synchronising.
     var ignoreServerDispersion: Bool = false
 
-    /// Threshold for detecting external clock meddling.
+    /// Seconds of clock movement the filter cannot account for.
     var meddlingThreshold: NTPDuration = NTPDuration(seconds: 5.0)
 
     /// Create a configuration with the default values for all parameters.

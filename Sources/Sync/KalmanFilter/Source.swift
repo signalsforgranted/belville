@@ -162,7 +162,7 @@ struct InitialSourceFilter<N: MeasurementNoiseEstimator> {
 extension InitialSourceFilter: Sendable where N: Sendable, N.MeasurementDelay: Sendable {}
 
 /// Fully-initialized per-source Kalman filter, plus the adaptive poll-interval and wander
-/// (process-noise) estimation that rides on top of it.
+/// (process-noise) estimation that layers on top of it.
 struct SourceFilter<N: MeasurementNoiseEstimator> {
     var state: KalmanState
     var clockWander: Double

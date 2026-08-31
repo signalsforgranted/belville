@@ -67,8 +67,7 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
     public var isSynchronised: Bool { self != .unknown }
 }
 
-// TODO: Do logic to handle String vs IPv4 vs. MD5 (used for IPv6 addresses and NTPv5 ref's) /
-//Reference ID
+/// Reference ID
 ///
 /// Identifies where a server sources time from. On a stratum 1 server acquiring time from a non-NTP
 /// source such as GNSS, this is sent as part of an NTPv4 response, or used in NTPv5 separately to

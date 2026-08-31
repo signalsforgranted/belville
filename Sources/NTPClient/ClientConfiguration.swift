@@ -161,7 +161,7 @@ public struct NTPClientConfiguration: Sendable {
 public protocol NTPClientConfigurationError: Error {}
 
 public enum NTPClientConfigurationErrors: Sendable {
-    /// The user has not supplied any servers, we need at least one!
+    /// At least one server is required
     public struct NoServersConfigured: NTPClientConfigurationError {}
 
     /// When configuration contains a version of NTP we do not currently support

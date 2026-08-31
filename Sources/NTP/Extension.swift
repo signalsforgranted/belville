@@ -120,7 +120,7 @@ extension NTPExtension {
 
     /// Parse a given payload into one of the supported extension types.
     ///
-    /// We don't preserve the length field of extensions as it can always be calculated. If an
+    /// The length field of extensions is not preserved as it can always be calculated. If an
     /// extension cannot be matched because it's unsupported, the `.unknownExtension` is used and
     /// the data left untransformed.
     /// - Parameters:

@@ -15,7 +15,7 @@ import NTP
 
 /// Encrypt and decrypt NTS related NTP extension fields.
 ///
-/// This is where the AEAD encyrption happens as the `NTP` target deliberately does not perform any
+/// This is where the AEAD encryption happens as the `NTP` target deliberately does not perform any
 /// cryptographic functions.
 public struct NTSExtensions {
 
@@ -45,7 +45,8 @@ public struct NTSExtensions {
                     associatedData: [associatedData, nonce]
                 )
             else { return nil }
-            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of the packet it came in (RFC 8915, Section 5.6)
+            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of
+            // the packet it came in (RFC 8915, Section 5.6)
             return try? NTPParser.parseProtectedExtensionFields(plaintext, ntpVersion: 4)
         }
         return nil
@@ -64,7 +65,8 @@ public struct NTSExtensions {
     ) throws -> NTPExtension {
         var buffer = ByteBufferAllocator().buffer(capacity: 256)
         for ext in plaintextExtensions {
-            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of the packet it came in (RFC 8915, Section 5.6)
+            // Plain text inside should always be parsed as if it is NTPv4 padding, regardless of
+            // the packet it came in (RFC 8915, Section 5.6)
             try NTPExtension.to(ext, version: 4, to: &buffer)
         }
         let plaintext = buffer.readBytes(length: buffer.readableBytes) ?? []

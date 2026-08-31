@@ -45,6 +45,10 @@ public enum AESSIVCMAC256 {
 
 /// Various functions for performing AES-SIV.
 ///
+/// SIV (Synthetic Initialisation Vector) mode derives its IV from the plaintext and associated data
+/// rather than taking one as input, so an accidentally repeated nonce leaks only that two messages
+/// were identical. NTS requires it for exactly that reason.
+///
 /// - SeeAlso:
 ///     - [RFC 5297](https://www.rfc-editor.org/info/rfc5297/)
 enum SIVEngine {
@@ -98,7 +102,8 @@ enum SIVEngine {
         return plaintext
     }
 
-    /// Split key in its S2V (authentication) and CTR (encryption) subkeys
+    /// Split key in its S2V (string-to-vector, used for authentication) and CTR (counter mode, used
+    /// for encryption) subkeys
     ///
     /// - Parameters:
     ///   - key: The combined key

@@ -24,7 +24,7 @@ public struct NTSClientConfiguration: Sendable {
     /// TLS configuration to use when connecting to the NTS-KE server
     let tlsConfig: TLSConfiguration
 
-    /// AEAD algorithms requested
+    /// AEAD (Authenticated Encryption with Associated Data) algorithms requested
     let offeredAlgorithms: [AEADNegotiationAlgorithm]
 
     /// NTP versions to offer in the NTS request

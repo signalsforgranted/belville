@@ -243,9 +243,10 @@ extension TimeX {
 
     /// Disable NTP algorithm on the system.
     ///
-    /// - Important: This function has a TOCTOU risk - it's possible another NTP client configured
-    ///              to synchronise the system clock running on the system at the same time could
-    ///              modify state between our check and update, leading to clashes between the two.
+    /// - Important: This function has a TOCTOU (time-of-check to time-of-use) risk - it's possible
+    ///              another NTP client configured to synchronise the system clock running on the
+    ///              system at the same time could modify state between our check and update,
+    ///              leading to clashes between the two.
     /// - Throws: If read or update system calls fail
     public static func disableNtpAlgorithm() throws {
         var tx = TimeX()
