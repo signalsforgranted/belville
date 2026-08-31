@@ -16,6 +16,11 @@ import Testing
 @testable import NTPServer
 
 struct NTPServerProcessorTests {
+    static let knownReferenceId: [UInt8] = [
+        0xa7, 0xea, 0xf9, 0x4f, 0xa7, 0xaa, 0xda, 0x34,
+        0x33, 0x9c, 0xf8, 0x31, 0x7f, 0x36, 0x24,
+    ]
+
     func boilerPlateConfiguration() throws -> NTPServerConfiguration {
         let provider = MutableInMemoryProvider(initialValues: [
             "ntp_server.host": "localhost",
@@ -50,7 +55,7 @@ struct NTPServerProcessorTests {
     @Test("requests for unsupported features/versions are ignored")
     func testNTPRequestChecks() async throws {
         let req = NTPv5Packet.default
-        let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
+        let processor = try NTPServerProcessor(config: boilerPlateConfiguration(), bloomFilter: BloomFilter())
         let tests: [NTPv5Packet] = [
             with(req) { $0.version = 4 },
             with(req) { $0.mode = .response },
@@ -66,7 +71,7 @@ struct NTPServerProcessorTests {
     @Test("the NTP server processor does set time fields correctly")
     func timestampsSet() async throws {
         let req = NTPv5Packet.default
-        let processor = try NTPServerProcessor(config: boilerPlateConfiguration())
+        let processor = try NTPServerProcessor(config: boilerPlateConfiguration(), bloomFilter: BloomFilter())
         let res = await processor.handleRequest(req)
         #expect(res != nil)
         #expect(res!.receiveTimestamp > .zero)
@@ -79,19 +84,27 @@ struct NTPServerProcessorTests {
         let config = try boilerPlateConfiguration()
         let req = NTPv5Packet.default
 
-        let synced = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .normal))
+        let synced = NTPServerProcessor(
+            config: config,
+            upstreamSource: UpstreamStub(leap: .normal),
+            bloomFilter: BloomFilter()
+        )
         let syncRes = await synced.handleRequest(req)
         #expect(syncRes!.flags.contains(.synchronized))
         #expect(syncRes!.leapIndicator == .normal)
 
-        // A source that cannot tell us about leap seconds such as GPS can still provide
-        // usable timestamps, so it is synchronised with an unknown leap status.
-        let leapUnaware = NTPServerProcessor(config: config, upstreamSource: UpstreamStub(leap: .unknown))
+        // A source that cannot tell us about leap seconds such as GPS can still provide usable
+        // timestamps, so it is synchronised with an unknown leap status.
+        let leapUnaware = NTPServerProcessor(
+            config: config,
+            upstreamSource: UpstreamStub(leap: .unknown),
+            bloomFilter: BloomFilter()
+        )
         let leapUnawareRes = await leapUnaware.handleRequest(req)
         #expect(leapUnawareRes!.flags.contains(.synchronized))
         #expect(leapUnawareRes!.leapIndicator == .unknown)
 
-        let standalone = NTPServerProcessor(config: config)
+        let standalone = NTPServerProcessor(config: config, bloomFilter: BloomFilter())
         let standaloneRes = await standalone.handleRequest(req)
         #expect(!standaloneRes!.flags.contains(.synchronized))
         #expect(standaloneRes!.leapIndicator == .unknown)
@@ -103,7 +116,8 @@ struct NTPServerProcessorTests {
         let req = NTPv5Packet.default
         let vague = NTPServerProcessor(
             config: config,
-            upstreamSource: UpstreamStub(leap: .normal, dispersion: NTPDuration(seconds: 12.0))
+            upstreamSource: UpstreamStub(leap: .normal, dispersion: NTPDuration(seconds: 12.0)),
+            bloomFilter: BloomFilter()
         )
         let res = await vague.handleRequest(req)
         #expect(!res!.flags.contains(.synchronized))
@@ -114,9 +128,38 @@ struct NTPServerProcessorTests {
     @Test("Responses report a measured clock precision rather than the one second default")
     func precisionIsMeasured() async throws {
         let config = try boilerPlateConfiguration()
-        let res = await NTPServerProcessor(config: config).handleRequest(NTPv5Packet.default)
+        let res = await NTPServerProcessor(config: config, bloomFilter: BloomFilter()).handleRequest(
+            NTPv5Packet.default
+        )
         // Assuming a real clock does better than millisecond resolution,
         // a plain 0 means we never set it.
         #expect(res!.precision < -10)
+    }
+
+    @Test("Reference ID requests are answered with the matching slice of the filter")
+    func referenceIdRequestAnswered() async throws {
+        let config = try boilerPlateConfiguration()
+        var filter = BloomFilter()
+        try filter.add(Self.knownReferenceId)
+        let processor = NTPServerProcessor(config: config, bloomFilter: filter)
+
+        func respond(offset: UInt16, length: Int) async -> [UInt8]? {
+            var req = NTPv5Packet.default
+            req.extensions = [.referenceIdRequest(offset, length: length)]
+            for ext in await processor.handleRequest(req)?.extensions ?? [] {
+                if case .referenceIdResponse(let chunk) = ext { return chunk }
+            }
+            return nil
+        }
+
+        var reassembled: [UInt8] = []
+        for fragment in 0..<4 {
+            let chunk = await respond(offset: UInt16(fragment * 128), length: 128)
+            #expect(chunk?.count == 128, "The response must be the length that was requested")
+            reassembled += chunk ?? []
+        }
+        #expect(reassembled == filter.chunk(offset: 0, length: 512))
+        #expect(reassembled.contains { $0 != 0 }, "The reassembled filter carries our reference ID")
+        #expect(await respond(offset: 385, length: 128) == nil)
     }
 }

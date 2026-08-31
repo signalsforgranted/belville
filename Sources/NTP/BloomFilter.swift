@@ -33,13 +33,11 @@
 /// - SeeAlso:
 ///     - ``ReferenceID``
 ///     - [Wikipedia: Bloom filter](https://en.wikipedia.org/wiki/Bloom_filter)
-public struct BloomFilter {
+public struct BloomFilter: Sendable {
     /// The Bloom filter
-    ///
-    /// Internally we store the filter as [UInt8] as this is how Swift NIO handles bytes on the
-    /// wire. However this gets a bit tricky when each "piece" of a reference ID is 12 bits instead
-    /// of 8, so all methods use UInt16 and "cap" the values to < 4096 and then transform.
     var filter: [UInt8]
+
+    /// Size constant - 4096 / 8 = 512
     let size: Int = 512
     // let var refId = [] TODO: Store refid so we can check any other filters
 
@@ -51,14 +49,12 @@ public struct BloomFilter {
 
 extension BloomFilter {
 
-    /// Add the reference ID to the filter
+    /// Add the reference ID to the filter.
     ///
-    /// - Parameter refId: [UInt16] with the computed reference identifier
+    /// - Parameter refId: Reference ID with computed value
     /// - Throws: when values in the reference ID are invalid
-    public mutating func add(_ refId: [UInt16]) throws {
-        if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
-        for position in refId {
-            if position > 4095 { throw BloomFilterErrors.InvalidReferenceIdSize() }
+    public mutating func add(_ refId: [UInt8]) throws {
+        for position in try Self.split(refId) {
             let (offset, pos) = self.position(position)
             self.filter[offset] |= (1 << pos)
         }
@@ -66,19 +62,26 @@ extension BloomFilter {
 
     /// Test if a reference ID is contained in the filter.
     ///
-    /// - Parameter refId: [UInt16] with the computed reference identifier
+    /// - Parameter refId: Reference ID
     /// - Returns: `false` if the identifier is definitely absent, `true` if it may be present.
     /// - Throws: when values in the reference ID are invalid
-    public func contains(_ refId: [UInt16]) throws -> Bool {
-        if refId.count != 10 { throw BloomFilterErrors.InvalidReferenceIdRange() }
-        for position in refId {
-            if position > 4095 { throw BloomFilterErrors.InvalidReferenceIdSize() }
+    public func contains(_ refId: [UInt8]) throws -> Bool {
+        for position in try Self.split(refId) {
             let (offset, pos) = self.position(position)
-            if self.filter[offset] & (1 << pos) == 0 {
-                return false
-            }
+            if self.filter[offset] & (1 << pos) == 0 { return false }
         }
         return true
+    }
+
+    /// Return a slice of the filter to use in a response for a reference ID request.
+    ///
+    /// - Parameters:
+    ///   - offset: Offset into the filter, as given in the request
+    ///   - length: Number of bytes requested
+    /// - Returns: The requested slice or `nil` when out of range
+    public func chunk(offset: Int, length: Int) -> [UInt8]? {
+        guard length > 0, offset >= 0, offset <= self.size - length else { return nil }
+        return Array(self.filter[offset..<(offset + length)])
     }
 
     // Return the byte offset into the filter, and the bit index within that byte.
@@ -88,15 +91,25 @@ extension BloomFilter {
         return (offset, position)
     }
 
+    /// Split a 120-bit reference ID as 15 element 8-bit values into 10 12-bit values.
+    /// - Throws: If the size of `refId` is not 15 (120 bits)
+    static func split(_ refId: [UInt8]) throws -> [UInt16] {
+        guard refId.count == 15 else { throw BloomFilterErrors.InvalidReferenceIdRange() }
+        var positions: [UInt16] = []
+        positions.reserveCapacity(10)
+        for group in stride(from: 0, to: 15, by: 3) {
+            positions.append(UInt16(refId[group]) << 4 | UInt16(refId[group + 1] >> 4))
+            positions.append(UInt16(refId[group + 1] & 0x0f) << 8 | UInt16(refId[group + 2]))
+        }
+        return positions
+    }
+
 }
 
 public protocol BloomFilterError: Error, Equatable {}
 
 /// All errors in handling Bloom filter and reference ID interactions
 public enum BloomFilterErrors: Sendable {
-    /// The array containing reference ID information is not exactly 10 elements long
+    /// The array containing reference ID information is not exactly 15 elements long
     public struct InvalidReferenceIdRange: BloomFilterError {}
-
-    /// The reference ID is > 4095
-    public struct InvalidReferenceIdSize: BloomFilterError {}
 }

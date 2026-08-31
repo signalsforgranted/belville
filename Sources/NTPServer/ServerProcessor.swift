@@ -21,11 +21,13 @@ public struct NTPServerProcessor: Sendable {
     let precision: Int8
     let draftVersionExt: String
     let upstreamSource: (any UpstreamSyncSource)?
+    let bloomFilter: BloomFilter
 
     public init(
         config: NTPServerConfiguration,
         upstreamSource: (any UpstreamSyncSource)? = nil,
-        precision: Int8 = NTPDuration(seconds: Clock.systemResolution).toPrecision()
+        precision: Int8 = NTPDuration(seconds: Clock.systemResolution).toPrecision(),
+        bloomFilter: BloomFilter
     ) {
         self.config = config
         self.upstreamSource = upstreamSource
@@ -34,6 +36,7 @@ public struct NTPServerProcessor: Sendable {
         // TODO: set these based on configuration
         self.serverInformationExt = .ntpV5
         self.draftVersionExt = "draft-ietf-ntp-ntpv5-09"
+        self.bloomFilter = bloomFilter
     }
 }
 
@@ -110,6 +113,10 @@ extension NTPServerProcessor {
                 }
             case .uniqueIdentifier(let identifier):
                 resExt.append(.uniqueIdentifier(identifier))
+            case .referenceIdRequest(let offset, let length):
+                if let chunk = self.bloomFilter.chunk(offset: Int(offset), length: length) {
+                    resExt.append(.referenceIdResponse(chunk))
+                }
             default:
                 continue
             }

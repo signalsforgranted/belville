@@ -206,7 +206,7 @@ extension NTPExtension {
         case 0xf503:  // Reference ID Request
             if let offset = buffer.readInteger(endianness: .big, as: UInt16.self) {
                 buffer.moveReaderIndex(forwardBy: (payloadLength - 2))
-                return .referenceIdRequest(offset)
+                return .referenceIdRequest(offset, length: payloadLength)
             }
 
         case 0xf504:  // Reference ID Response
@@ -296,8 +296,9 @@ extension NTPExtension {
             payloadBuffer.writeInteger(keyId, endianness: .big)
         // TODO: handle logic to stop, calculate MAC, insert into buffer
 
-        case .referenceIdRequest(let offset):
+        case .referenceIdRequest(let offset, let length):
             payloadBuffer.writeInteger(offset, endianness: .big)
+            payloadBuffer.writeRepeatingByte(0, count: max(0, length - 2))
 
         case .referenceIdResponse(let bloomFilterSegment):
             payloadBuffer.writeBytes(bloomFilterSegment)

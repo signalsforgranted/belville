@@ -87,6 +87,6 @@ struct NTPParserTests {
         let packet = try NTPParser.parseV5(buffer).packet
         #expect(packet.version == 5)
         #expect(packet.mode == .request)
-        #expect(packet.extensions![1] == .referenceIdRequest(0))
+        #expect(packet.extensions![1] == .referenceIdRequest(0, length: 16))
     }
 }

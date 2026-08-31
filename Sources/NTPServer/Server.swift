@@ -23,10 +23,20 @@ import ServiceLifecycle
 /// the user-friendly side of running a server with a given set of configuration.
 ///
 public struct NTPServer: Service {
+
+    /// Server configuration
     public let config: NTPServerConfiguration
-    private let referenceId: [UInt8]?
+
+    /// This server's reference ID
+    private let referenceId: [UInt8]
+
+    /// Logger
     private let logger: Logger
+
+    /// Thread group for all tasks in the server
     private let group: MultiThreadedEventLoopGroup
+
+    ///
     private let upstreamSource: (any UpstreamSyncSource)?
 
     // TODO: Is this necessary?
@@ -36,24 +46,8 @@ public struct NTPServer: Service {
         self.upstreamSource = upstreamSource
         self.group = MultiThreadedEventLoopGroup(numberOfThreads: config.maxThreads)
 
-        // ## Reference Identifiers
-        //
-        // In NTPv4 this is either 32 bits comprising of:
-        // * Up to 4 ASCII (uppercase) letters matching the non-NTP source (e.g. "GPS")
-        // * IPv4 address (as a raw representation)
-        // * First four octects of the MD5 of the IPv6 address
-        //
-        // In NTPv5, the reference ID is 120 bits sourced from either:
-        // * The first 120 bits of an MD5 of a non-NTP time-source (if stratum 1)
-        // * Random bunch of bits, if using NTP as an upstream (stratum > 1)
-        // TODO: NTPv4 and reference ID support
-        if config.supportedVersion == 4 {
-
-        } else if config.supportedVersion == 5 {
-
-        }
-
-        self.referenceId = [0]
+        // TODO: Support v4 and stratum 1 reference Identifiers (GPS, IP addresses, etc)
+        self.referenceId = Self.generateReferenceId()
 
     }
 }
@@ -66,7 +60,16 @@ extension NTPServer {
     public func run() async throws {
         let config = self.config
         let logger = self.logger
-        let processor = NTPServerProcessor(config: config, upstreamSource: self.upstreamSource)
+        // TODO: Find way to expose the the filter for use cases like:
+        //       * Monitoring presence of known keys (e.g. "GPS")
+        //       * Check usage of the filter (how "full" it is)
+        var bloomFilter = BloomFilter()
+        try bloomFilter.add(self.referenceId)
+        let processor = NTPServerProcessor(
+            config: config,
+            upstreamSource: self.upstreamSource,
+            bloomFilter: bloomFilter
+        )
 
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
         do {
@@ -74,9 +77,10 @@ extension NTPServer {
                 for eventLoop in self.group.makeIterator() {
                     group.addTask {
                         let bootstrap = DatagramBootstrap(group: eventLoop)
-                            // Enable SO_REUSEADDR and SO_REUSEPORT so that multiple handlers can listen in.
-                            // This is not perfect, a client which consistently uses the same source port and IP
-                            // will always (at least on Linux) hit the same handler.
+                            // Enable SO_REUSEADDR and SO_REUSEPORT so that multiple handlers can
+                            // listen in. This is not perfect, a client which consistently uses the
+                            // same source port and IP will always (at least on Linux) hit the same
+                            // handler.
                             .channelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
                             .channelOption(ChannelOptions.socketOption(.init(rawValue: SO_REUSEPORT)), value: 1)
                             .channelInitializer { channel in
@@ -197,6 +201,12 @@ extension NTPServer {
         var sealed = response
         sealed.extensions = (sealed.extensions ?? []) + [authenticator]
         return sealed
+    }
+
+    /// For NTPv5 (as of draft -09) each server must generate a random 120-bit identifier as a
+    /// reference ID, comprising of 10 12-bit values to fit within the Bloom Filter.
+    static func generateReferenceId() -> [UInt8] {
+        (0..<15).map { _ in UInt8.random(in: .min ... .max) }
     }
 
 }

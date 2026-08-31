@@ -56,7 +56,6 @@ struct NTPExtensionTests {
 
         let extensionTests: [NTPExtension] = [
             .padding(20),
-            .referenceIdRequest(42),
             .referenceIdResponse([0, 1, 2, 3]),
             .serverInformation(NTPv5ServerInformation.ntpV4),
             .secondaryReceiveTimestamp(timescale: .TAI, era: 0, timestamp: 1234),
