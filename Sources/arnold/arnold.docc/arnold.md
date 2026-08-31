@@ -17,6 +17,20 @@ command line arguments set:
 When performing synchronisation or one shot, passing in `--use-nts` will use NTS with the query,
 defaulting to the same host as the NTP server specified.
 
+### Advanced Configuration
+
+> Warning: Changing these settings can impact the precision and accuracy of your system time.
+> Please make adjustments with thought and care.
+
+For synchronisation and tuning parameters, arnold exposes the ability to set these only via environment variables which must be prefixed with `ARNOLD_` in the name. For example:
+
+```bash
+ARNOLD_SYNCHRONISATION_MINIMUM_AGREEING_SOURCES=1 arnold 0.ntp.example --sync
+```
+
+The list of keys, their meanings, and default values can be found in the documentation for the
+belville executable.
+
 ### Output
 
 On a successful request arnold will return information from the server, along with a series of

@@ -156,7 +156,10 @@ struct Arnold {
             logger: logger,
             config: NTPClientConfiguration(
                 servers: [NTPServerEndpoint(host: options.ntpHost, port: ntpPort, nts: ntsEndpoint)],
-                options: NTPClientOptions()
+                options: NTPClientOptions(),
+                sourceConfig: try SourceConfig(config: envConfig),
+                kalmanConfig: KalmanConfig(config: envConfig),
+                synchronisationConfig: SynchronisationConfig(config: envConfig)
             )
         )
 
