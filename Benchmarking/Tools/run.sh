@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # Path to the Benchmarks/ directory, assuming run inside the repository
-PROJECT_BASE="${PROJECT_BASE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+PROJECT_BASE="${PROJECT_BASE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
 # Directory with implementation configuration
 CONFIG_DIR="${PROJECT_BASE}/Benchmarking/Tools"
@@ -56,7 +56,7 @@ Set up and run an NTP implementation, capturing all packets with tcpdump.
       -p <udp_port>   UDP port to capture (default: 123)
 
       Client:
-      -s <host>       Hst/IP of server to query
+      -s <host>       Host/IP of server to query
       -c <count>      Number of requests to make
       -n <interval>   Milliseconds to wait (±20% jitter) between requests
 HELP
@@ -67,12 +67,19 @@ HELP
 check() {
 
     if [ "$EUID" -ne 0 ]; then
-        echo "Error: Please run this script with sudo (NOT root)." >&2
-        exit 1
+        echo "Error: Please run this script with sudo (NOT root)." >&2  && exit 1
     fi
     if ! command -v tcpdump >/dev/null 2>&1; then
-        echo "Error: Can't find tcpdump, please install it." >&2
-        exit 1
+        echo "Error: Can't find tcpdump, please install it." >&2  && exit 1
+    fi
+    if [[ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)" != "performance" ]]; then
+        echo "Error: CPU governor is not 'performance'." >&2  && exit 1
+    fi
+    if [[ "$MODE" == "server" && ! -x "$BELVILLE_EXECUTABLE" ]]; then
+        echo "Error: no release build at $BELVILLE_EXECUTABLE" >&2  && exit 1
+    fi
+    if [[ "$MODE" == "client" && ! -x "$WYNNE_EXECUTABLE" ]]; then
+        echo "Error: no release build at $WYNNE_EXECUTABLE" >&2  && exit 1
     fi
 }
 
@@ -81,18 +88,22 @@ run() {
     # Before we go anywhere...
     check
     if [[ -z "${JOB_NAME:-}" ]]; then
-        echo "Error: -j is required!" >&2
-        exit 1
+        echo "Error: -j is required!" >&2  && exit 1
     fi
-
+    if [[ "$MODE" == "client" && -z "${SERVER_HOST:-}" ]]; then
+        echo "Error: -s is required in client mode!" >&2  && exit 1
+    fi
+    client_timeout="$(( (CLIENT_COUNT * CLIENT_INTERVAL * 2) / 1000 + 60 ))"
     prefix="${JOB_NAME}_${MODE}"
     OUTPUT_DIR="${DATA_DIR}/${prefix}"
     PCAP_FILE="${OUTPUT_DIR}/capture.pcap"
     LOG_FILE="${OUTPUT_DIR}/tcpdump.log"
+    META_FILE="${OUTPUT_DIR}/metadata.txt"
 
     # Create a folder to put all the files
     mkdir -p "$OUTPUT_DIR"
     chown "$SUDO_USER" "$OUTPUT_DIR"
+    write_metadata
     
     # Fire off packet capture, wait until we're ready before continuing
     tcpdump -i "$PCAP_IFACE" -Z "$SUDO_USER" -j host -s 0 -n -p \
@@ -114,7 +125,7 @@ run() {
       echo "Server started and ready - please start the client, then interrupt when complete."
       wait "$SERVER_PID"
     else # Client mode
-        timeout $CLIENT_DURATION "${WYNNE_EXECUTABLE}" "$SERVER_HOST" --ntp-port "$PCAP_PORT" --count "$CLIENT_COUNT" --interval "$CLIENT_INTERVAL" \
+        timeout "$client_timeout" "${WYNNE_EXECUTABLE}" "$SERVER_HOST" --ntp-port "$PCAP_PORT" --count "$CLIENT_COUNT" --interval "$CLIENT_INTERVAL" \
             > "${OUTPUT_DIR}/samples" 2> "${OUTPUT_DIR}/wynne.log"
     fi
 }
@@ -125,15 +136,35 @@ stop_capture() {
     sleep 1
     kill -INT "$TCPDUMP_PID" 2>/dev/null || true
     wait "$TCPDUMP_PID" 2>/dev/null || true
+    grep -E "packets (captured|received|dropped)" "$LOG_FILE" >> "$META_FILE"
+    chown -R "$SUDO_USER" "$OUTPUT_DIR"
 }
 trap stop_capture EXIT
+
+write_metadata() {
+    cat > "$META_FILE" <<META
+job=$JOB_NAME
+role=$MODE
+date=$(date -Is)
+host=$(uname -n)
+kernel=$(uname -r)
+commit=$(git -C "$PROJECT_BASE" rev-parse --short HEAD)
+uncommitted=$(git -C "$PROJECT_BASE" status --porcelain | wc -l)
+governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
+port=$PCAP_PORT
+iface=$PCAP_IFACE
+tstamp=host
+count=$CLIENT_COUNT
+interval=$CLIENT_INTERVAL
+META
+}
 
 # Check arguments and start process
 if [[ $# -eq 0 ]]; then
     help;
 fi
 MODE="$1"; shift;
-while getopts "i:j:p:s:c:n:" opt; do
+while getopts ":i:j:p:s:c:n:h" opt; do
     case "$opt" in
         i) PCAP_IFACE="$OPTARG" ;;
         j) JOB_NAME="$OPTARG" ;;
@@ -142,7 +173,8 @@ while getopts "i:j:p:s:c:n:" opt; do
         c) CLIENT_COUNT="$OPTARG" ;;
         n) CLIENT_INTERVAL="$OPTARG" ;;
         h) help ;;
-        \?) echo "Unknown options -$OPTARG" 1>&2 && exit 1 ;;
+        :)  echo "Option -$OPTARG requires an argument" >&2; exit 1 ;;
+        \?) echo "Unknown option -$OPTARG" 1>&2 && exit 1 ;;
     esac
 done
 
