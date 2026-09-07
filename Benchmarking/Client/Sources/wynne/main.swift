@@ -124,7 +124,9 @@ struct Wynne {
         // from taking some data with it on the way out.
         setvbuf(stdout, nil, _IOLBF, 0)
 
-        let ntsEndpoint: NTSEndpoint? = options.useNts ? NTSEndpoint(
+        let ntsEndpoint: NTSEndpoint? =
+            options.useNts
+            ? NTSEndpoint(
                 host: ntsKeHost,
                 port: ntsKePort,
                 additionalTrustRootFiles: options.extraCert.map { [$0] } ?? []
@@ -144,67 +146,67 @@ struct Wynne {
 
         do {
 
-        // At the moment Clock's RNG() is package only, so let's use what it uses.
-        var rng = SystemRandomNumberGenerator()
-        var failures = 0
+            // At the moment Clock's RNG() is package only, so let's use what it uses.
+            var rng = SystemRandomNumberGenerator()
+            var failures = 0
 
-        // Headers should match the row print out below
-        print("cookie,t1_ns,t2_ns,t3_ns,t4_ns,offset_ns,delay_ns,stratum,precision,leap,synchronised")
+            // Headers should match the row print out below
+            print("cookie,t1_ns,t2_ns,t3_ns,t4_ns,offset_ns,delay_ns,stratum,precision,leap,synchronised")
 
-        for attempt in 0..<options.count {
-            logger.debug(
-                "Sending request #\(attempt) to \(String(describing: ntpClient.config.servers.first?.host)):\(String(describing: ntpClient.config.servers.first?.port))"
-            )
-
-            do {
-                let cookie = rng.next()
-                let res = try await ntpClient.query(clientCookie: cookie)
-                if !(cookie == res.data.clientCookie) {
-                    logger.error("Response does not match request!")
-                }
-
-                let measurement = TwoWayMeasurement.compute(
-                    origin: Timestamp64.fromTimeSpecToTimestamp64(res.txTimestamp),
-                    receive: res.data.receiveTimestamp,
-                    transmit: res.data.transmitTimestamp,
-                    destination: Timestamp64.fromTimeSpecToTimestamp64((res.rxTimestamp)),
-                    roundTripDelay: res.roundTripDelay,
-                    rootDelay: res.data.rootDelay.toNTPDuration(),
-                    rootDispersion: res.data.rootDispersion.toNTPDuration(),
-                    leap: res.data.leapIndicator,
-                    synchronised: res.data.flags.contains(.synchronized),
-                    precision: res.data.precision
+            for attempt in 0..<options.count {
+                logger.debug(
+                    "Sending request #\(attempt) to \(String(describing: ntpClient.config.servers.first?.host)):\(String(describing: ntpClient.config.servers.first?.port))"
                 )
 
-                // Print out results to STDOUT
-                let row = [
-                    "\(cookie)",
-                    "\(res.txTimestamp.nanoseconds)",
-                    "\(res.data.receiveTimestamp.fromNTPUTCtoTimeSpec().nanoseconds)",
-                    "\(res.data.transmitTimestamp.fromNTPUTCtoTimeSpec().nanoseconds)",
-                    "\(res.rxTimestamp.nanoseconds)",
-                    "\(measurement.offset.toNanoseconds())",
-                    "\(measurement.delay.toNanoseconds())",
-                    "\(res.data.stratum)",
-                    "\(res.data.precision)",
-                    "\(res.data.leapIndicator.rawValue)",
-                    res.data.flags.contains(.synchronized) ? "1" : "0",
-                ]
-                print(row.joined(separator: ","))
-                
-            } catch {
-                failures += 1
-                logger.error("Request failed")
+                do {
+                    let cookie = rng.next()
+                    let res = try await ntpClient.query(clientCookie: cookie)
+                    if !(cookie == res.data.clientCookie) {
+                        logger.error("Response does not match request!")
+                    }
+
+                    let measurement = TwoWayMeasurement.compute(
+                        origin: Timestamp64.fromTimeSpecToTimestamp64(res.txTimestamp),
+                        receive: res.data.receiveTimestamp,
+                        transmit: res.data.transmitTimestamp,
+                        destination: Timestamp64.fromTimeSpecToTimestamp64((res.rxTimestamp)),
+                        roundTripDelay: res.roundTripDelay,
+                        rootDelay: res.data.rootDelay.toNTPDuration(),
+                        rootDispersion: res.data.rootDispersion.toNTPDuration(),
+                        leap: res.data.leapIndicator,
+                        synchronised: res.data.flags.contains(.synchronized),
+                        precision: res.data.precision
+                    )
+
+                    // Print out results to STDOUT
+                    let row = [
+                        "\(cookie)",
+                        "\(res.txTimestamp.nanoseconds)",
+                        "\(res.data.receiveTimestamp.fromNTPUTCtoTimeSpec().nanoseconds)",
+                        "\(res.data.transmitTimestamp.fromNTPUTCtoTimeSpec().nanoseconds)",
+                        "\(res.rxTimestamp.nanoseconds)",
+                        "\(measurement.offset.toNanoseconds())",
+                        "\(measurement.delay.toNanoseconds())",
+                        "\(res.data.stratum)",
+                        "\(res.data.precision)",
+                        "\(res.data.leapIndicator.rawValue)",
+                        res.data.flags.contains(.synchronized) ? "1" : "0",
+                    ]
+                    print(row.joined(separator: ","))
+
+                } catch {
+                    failures += 1
+                    logger.error("Request failed")
+                }
+
+                if options.interval > 0 && attempt < options.count - 1 {
+                    let spread = options.interval / 5
+                    let jitter = spread > 0 ? Int(rng.next() % UInt64(spread * 2 + 1)) - spread : 0
+                    try await Task.sleep(for: .milliseconds(options.interval + jitter))
+                }
             }
 
-            if options.interval > 0 && attempt < options.count - 1 {
-                let spread = options.interval / 5
-                let jitter = spread > 0 ? Int(rng.next() % UInt64(spread * 2 + 1)) - spread : 0
-                try await Task.sleep(for: .milliseconds(options.interval + jitter))
-            }
-        }
-
-        if failures == options.count { exit(1) }
+            if failures == options.count { exit(1) }
 
         } catch {
             logger.critical("Unable to start up - \(error)")
