@@ -154,6 +154,7 @@ governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
 port=$PCAP_PORT
 iface=$PCAP_IFACE
 tstamp=host
+precision=ns
 count=$CLIENT_COUNT
 interval=$CLIENT_INTERVAL
 META

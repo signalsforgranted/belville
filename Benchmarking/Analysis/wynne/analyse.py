@@ -168,11 +168,13 @@ class Wynne:
             if row is not None:
                 sample['client_rx_error'] = row['t4_ns'] - t4
                 sample['offset_error'] = row['offset_ns'] - ((t2 - t1) + (t3 - t4)) // 2 # TODO: Can't we use this from
-                # TODO: Multi-line if is hard to read.
-                if (row['t1_ns'] != claimed_t1
-                        or row['t2_ns'] != Wynne.ntp_to_unix_ns(claimed_t2)
-                        or row['t3_ns'] != Wynne.ntp_to_unix_ns(claimed_t3)):
+                claimed = ((row['t1_ns'], claimed_t1),
+                           (row['t2_ns'], Wynne.ntp_to_unix_ns(claimed_t2)),
+                           (row['t3_ns'], Wynne.ntp_to_unix_ns(claimed_t3)))
+                # ±1 ns: wynne's raw clock reads versus the same instants round-tripped
+                if any(abs(a - b) > 1 for a, b in claimed):
                     counts['parse_mismatches'] += 1
+
             samples.append(sample)
 
         counts['paired'] = len(samples)
