@@ -20,7 +20,7 @@ package struct RNG: RandomNumberGenerator {
     private var baseRNG: SystemRandomNumberGenerator
 
     package init() {
-        #if canImport(Darwin) || os(Linux) || os(Android)
+        #if canImport(Darwin) || os(Linux)
         self.baseRNG = SystemRandomNumberGenerator()
         #else
         fatalError("Platform does not have a supported CSPRNG")

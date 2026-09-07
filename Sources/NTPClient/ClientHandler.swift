@@ -15,6 +15,7 @@ import NIOCore
 import NIOPosix
 import NTP
 
+/// Process inbound (and outbound) NTP messages from a client perspective.
 internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
     typealias InboundOut = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>

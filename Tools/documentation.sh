@@ -10,6 +10,8 @@
 #  SPDX-License-Identifier: Apache-2.0
 # ──────────────────────────────────────────────────────────────────────────────────────────────── #
 
+# Lint, generate, and preview documentation for the project.
+
 set -euo pipefail
 
 # Base path to the project.

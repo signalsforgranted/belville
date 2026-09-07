@@ -15,8 +15,10 @@ import NTP
 import ServiceLifecycle
 import Sync
 
-/// Synchroniser is a loop which triggers queries to configured NTP servers, updates the state of
-/// the Kalman Filter, and then decides on the next period to poll for an update, before sleeping.
+/// Synchroniser is a loop which triggers queries to configured NTP servers.
+///
+/// Updates the state of the Kalman Filter, and then decide on the next period to poll for an update,
+/// before sleeping.
 public struct NTPSynchroniser<C: NTPClock, Clk: _Concurrency.Clock>: Service where Clk.Duration == Duration {
 
     private let connection: any NTPQuerier

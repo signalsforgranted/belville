@@ -14,7 +14,7 @@ import NTP
 
 /// Configuration and limits on how far and fast the clock may be adjusted.
 ///
-/// These are safety bounds rather than tuning.
+/// These are parameters for safety of the system clock, not tuning parameters.
 public struct SynchronisationConfig: Sendable {
 
     /// Minimum number of selected sources required for consensus
@@ -86,8 +86,8 @@ public struct StepThreshold: Sendable {
         self.backward = backward
     }
 
-    /// `true` when `change` does not exceed the configured threshold in its
-    /// direction. A `nil` bound means "no limit in that direction".
+    /// - Returns: `true` when `change` does not exceed the configured threshold in its
+    ///            direction. A `nil` bound means "no limit in that direction".
     public func isWithin(_ change: NTPDuration) -> Bool {
         if change >= 0 {
             return forward.map { change <= $0 } ?? true

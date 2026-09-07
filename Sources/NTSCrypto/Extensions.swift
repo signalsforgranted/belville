@@ -16,9 +16,12 @@ import NTP
 /// Encrypt and decrypt NTS related NTP extension fields.
 ///
 /// This is where the AEAD encryption happens as the `NTP` target deliberately does not perform any
-/// cryptographic functions.
+/// cryptographic functions. At present only `AES-SIV-CMAC-256` is supported, as it's required by
+/// the protocol specification.
 public struct NTSExtensions {
 
+    /// Open (decrypt) the authenticator extension.
+    ///
     /// - Parameters:
     ///   - packet: Parsed packet whose authenticator extension has been opened
     ///   - associatedData: The packet bytes up to the authenticator, which are authenticated but
@@ -52,6 +55,8 @@ public struct NTSExtensions {
         return nil
     }
 
+    /// Seal (encrypt) the authenticator extension.
+    ///
     /// - Parameters:
     ///   - plaintextExtensions: The payload of extensions to encrypt and sign
     ///   - associatedData: Packet bytes up to the authenticator to authenticate but not encrypt

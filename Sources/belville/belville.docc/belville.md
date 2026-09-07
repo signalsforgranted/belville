@@ -35,3 +35,7 @@ that clients should not attempt to synchronise to them unless explicitly configu
 ### Configuring belville
 
 - <doc:Configuration>
+
+### Synchronisation Concepts
+
+- <doc:Synchronisation>

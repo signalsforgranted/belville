@@ -246,6 +246,8 @@ public actor KalmanClockController<C: NTPClock> {
             """
         )
 
+        // Before we start making any changes to the system clock, disable the NTP algorithm
+        // so no other processes can clash with our adjustments.
         if inStartup {
             try clock.disableNtpAlgorithm()
         }

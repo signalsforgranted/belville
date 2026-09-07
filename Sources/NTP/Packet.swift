@@ -141,7 +141,7 @@ public struct NTPv4Packet: Sendable, Equatable {
     /// | Stratum | Value                                                            |
     /// |---------|------------------------------------------------------------------|
     /// |    0    | Server is not available for synchronisation.                     |
-    /// |    1    | Server derives time from a non-NTP time source (e.g. GPS)        |
+    /// |    1    | Server derives time from a non-NTP time source (e.g. GNSS)       |
     /// |   2-15  | Server derives time from other NTP source(s).                    |
     /// |   > 15  | Clients should not synchronise, unless explicitly configured to. |
     ///
@@ -368,7 +368,7 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
     /// | Stratum | Value                                                            |
     /// |---------|------------------------------------------------------------------|
     /// |    0    | Server is not available for synchronisation.                     |
-    /// |    1    | Server derives time from a non-NTP time source (e.g. GPS)        |
+    /// |    1    | Server derives time from a non-NTP time source (e.g. GNSS)       |
     /// |   2-15  | Server derives time from other NTP source(s).                    |
     /// |   > 15  | Clients should not synchronise, unless explicitly configured to. |
     ///
@@ -430,7 +430,7 @@ public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
 
     /// NTP Extensions decrypted and authenticated from an NTS Authenticator Extension Field.
     ///
-    /// Note that cryptography is not handled in this module.
+    /// - Note: Cryptographic functions are handled in `NTSCrypto`.
     public var protectedExtensions: [NTPExtension]?
 
     /// Create a version 5 packet with every field specified.

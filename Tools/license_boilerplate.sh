@@ -10,8 +10,12 @@
 #  SPDX-License-Identifier: Apache-2.0
 # ──────────────────────────────────────────────────────────────────────────────────────────────── #
 
+# Generate the license boilerplate (like you see above).
+# TODO: Support non-swift code, at present Bash, Python, C etc are hand-cranked.
+
 set -euo pipefail
 
+# Work across all source code, including fuzz tests, benchmarks, etc.
 SRC_DIR="../"
 FILE_PATTERN="*.swift"
 LICENSE_FILE="./LICENSE_HEADER.txt"

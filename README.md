@@ -9,10 +9,26 @@ This project is named after [Ruth Belville](https://en.wikipedia.org/wiki/Ruth_B
 known as the Greenwich Time Lady, who synchronised her pocket watch from the Greenwich Observatory
 and synchronised other people's clocks as a service.
 
+## Building and Running
+
+> [!WARNING]
+> This code is currently considered pre-release and **must not** be used for serving time publicly.
+
+Building the project is as simple `swift build`, however do note that the release configuration
+should be preferred when performing any non-debug work as debug versions can be considerably less
+performant and accurate. Currently only Linux and macOS are supported.
+
 ## Testing and Development
 
 Unit tests are present and coverage is monitored but not strongly enforced. These tests must not
-require network connectivity or send/receive packets.
+require network connectivity, or attempt to modify the local system clock. You can run the tests with
+`swift test`.
+
+### Benchmarking
+
+The `Benchmarking` directory contains tooling for performing measurements of both client and server
+to validate the precision, jitter, and accuracy. This is not a measurement of throughput or capacity.
+Please see the [README](Benchmarking/README.md) for more details.
 
 ### Fuzzing
 

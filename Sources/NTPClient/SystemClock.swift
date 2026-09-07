@@ -13,7 +13,7 @@ import Clock
 import NTP
 import Sync
 
-/// Access and update the system clock
+/// Access and update the system clock.
 ///
 /// All functions may throw if the underlying system call fails, this may be because it's
 /// unsupported on the platform (and we failed to identify it during build), or because of

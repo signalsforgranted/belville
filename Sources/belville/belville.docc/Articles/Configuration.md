@@ -27,7 +27,7 @@ A very minimal server configuration might look like:
 
 ```yaml
 ntp_server:
-  host: "2001:0db8::123"
+  host: "::"
   stratum: 1
   local_stratum: false
   local_stratum_dispersion: 0.01

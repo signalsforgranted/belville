@@ -11,7 +11,7 @@
 
 import NIOCore
 
-/// Encode ``NTPPacket`` to the wire
+/// Encode a ``NTPPacket`` to the wire.
 public struct NTPEncoder {
 
     /// Encode and write an NTPv5 packet to the given buffer

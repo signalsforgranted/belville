@@ -21,7 +21,6 @@ import ServiceLifecycle
 ///
 /// Handle the setup, teardown and running of networking for the server. For most use cases, this is
 /// the user-friendly side of running a server with a given set of configuration.
-///
 public struct NTPServer: Service {
 
     /// Server configuration

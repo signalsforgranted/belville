@@ -32,6 +32,7 @@ public struct NTSCookieKey: Sendable {
     }
 }
 
+/// Represents a plain text (not encrypted) form of an NTS cookie, including keys.
 public struct NTSCookiePlaintext: Sendable {
     public let algorithm: AEADNegotiationAlgorithm
     public let serverToClientKey: [UInt8]

@@ -10,6 +10,8 @@
 #  SPDX-License-Identifier: Apache-2.0
 # ──────────────────────────────────────────────────────────────────────────────────────────────── #
 
+# Set up and run a capture of time requests/responses.
+
 set -euo pipefail
 
 # Path to the Benchmarks/ directory, assuming run inside the repository
@@ -31,7 +33,7 @@ BELVILLE_EXECUTABLE="${PROJECT_BASE}/.build/release/belville"
 # Total number of requests the client should make in the run
 CLIENT_COUNT="900"
 
-# Time interval between requests to server (± 20%)
+# Time interval between requests to server (± 20%) in milliseconds
 CLIENT_INTERVAL="50"
 
 # UDP port to capture
@@ -43,6 +45,8 @@ PCAP_IFACE="eth0"
 help() {
     cat <<HELP
 Set up and run an NTP implementation, capturing all packets with tcpdump.
+Each run has a folder created in the Data directory based on the mode and
+job name.
 
     Usage: run.sh <MODE> [OPTIONS]
 
@@ -141,6 +145,10 @@ stop_capture() {
 }
 trap stop_capture EXIT
 
+# Write out some environment metadata to file with the job, including:
+# * Time of run
+# * Kernel, host, and network information
+# * Git HEAD, current modified files
 write_metadata() {
     cat > "$META_FILE" <<META
 job=$JOB_NAME
