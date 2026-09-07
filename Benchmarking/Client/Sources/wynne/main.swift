@@ -13,11 +13,12 @@ import ArgumentParser
 import Clock
 import Configuration
 import Logging
-import NIOPosix
 import NTP
 import NTPClient
 import NTSClient
 import Sync
+// NIOPosix re-imports Glibc and friends, it gets the flag too.
+@preconcurrency import NIOPosix
 
 // Required for exit() and setvbuf(3)
 #if os(macOS)
