@@ -13,13 +13,15 @@ def main() -> None:
                         help='Path to client packet capture')
     parser.add_argument('server', type=str,
                         help='Path to server packet capture')
+    parser.add_argument('--samples', type=str, default=None,
+                        help='CSV of query values recorded by the client')
     parser.add_argument('--port', type=int, required=False, default=123,
                         help='The server\'s listening UDP port (default: 123)')
     parser.add_argument('--warmup', type=int, default=0,
                         help='Seconds to discard at the start of the run')
     args = parser.parse_args()
 
-    samples, counts = Wynne.analyse(args.client, args.server, args.port)
+    samples, counts = Wynne.analyse(args.client, args.server, args.port, args.samples)
 
     if not samples:
         raise SystemExit('No paired exchanges found, exiting!')
@@ -47,6 +49,8 @@ def generate_report(samples: list[dict[str, int]], counts: dict[str, int], warmu
 
     for metric in metrics:
         values = sorted(s[metric] for s in samples)
+        if not values:
+            continue
         cells = '  '.join(
             f'{name} {spaced(Wynne.percentile(values, p)):>12}'
             for name, p in (('p50', 50), ('p90', 90), ('p99', 99), ('max', 100))

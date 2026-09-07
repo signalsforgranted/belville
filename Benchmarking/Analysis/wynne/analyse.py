@@ -1,3 +1,4 @@
+import csv
 import math
 import struct
 from decimal import Decimal
@@ -20,7 +21,7 @@ class Wynne:
     NS = 1_000_000_000
 
     WITHIN_HOST = ('server_turnaround', 'server_rx_error', 'server_tx_error',
-                   'client_tx_error', 'true_rtt')
+                   'client_tx_error', 'client_rx_error', 'true_rtt', 'offset_error')
     CROSS_HOST = ('forward_delay', 'reverse_delay')
 
     @staticmethod
@@ -57,6 +58,18 @@ class Wynne:
         return struct.unpack_from(">QQQ", payload, 24)
     
     @staticmethod
+    def read_samples(path: str) -> dict[int, dict[str, int]]:
+        """Timing and information recorded for each request by wynne
+        :param path: File path to the CSV wynne produces
+        :returns: Rows keyed by cookie
+        """
+        rows: dict[int, dict[str, int]] = {}
+        with open(path, newline='') as fh:
+            for row in csv.DictReader(fh):
+              rows[int(row['cookie'])] = {k: int(v) for k, v in row.items()}
+        return rows
+
+    @staticmethod
     def scan(path: str, port: int = 123):
         """Capture wire times and packet data from a single capture
         :param path: File path to the pcap file
@@ -90,7 +103,7 @@ class Wynne:
         return seen, duplicate
 
     @staticmethod
-    def analyse(client: str, server: str, port: int = 123):
+    def analyse(client: str, server: str, port: int = 123, samples: str | None = None):
         """Analyse the packets,
         :param client: File path to the client pcap file
         :param server: File path to the server pcap file
@@ -99,39 +112,48 @@ class Wynne:
         """
         at_client, client_dupes = Wynne.scan(client, port)
         at_server, server_dupes = Wynne.scan(server, port)
+        recorded_client = Wynne.read_samples(samples) if samples else {}
 
         samples: list[dict[str, int]] = []
-        lost_outbound = lost_return = unanswered = poisoned = capture_gaps = 0
 
+        counts = {
+            'lost_outbound': 0,
+            'lost_return': 0,
+            'unanswered': 0,
+            'parse_mismatches': 0,
+            'poisoned': 0
+        }
+
+        # TODO: Move this logic out separately, this is too big!
         for cookie, c in at_client.items():
             s = at_server.get(cookie, {})
             if c.get('poisoned') or s.get('poisoned'):
-                poisoned += 1
+                counts['poisoned'] += 1
                 continue
             if 'to_server' not in c: # client saw the response, missed the request
-                capture_gaps += 1
+                counts['capture_gaps'] += 1
                 continue
             if not s: # never reached the server at all
                 if 'from_server' in c:
                     capture_gaps += 1
                 else:
-                    lost_outbound += 1
+                    counts['lost_outbound'] += 1
                 continue
             if 'to_server' not in s: # server received the response, missed the request
-                capture_gaps += 1
+                counts['capture_gaps'] += 1
                 continue
             if 'from_server' not in s: # the server never replied
-                unanswered += 1
+                counts['unanswered'] += 1
                 continue
             if 'from_server' not in c: # the reply never got back
-                lost_return += 1
+                counts['lost_return'] += 1
                 continue
             t1, t4 = c['to_server'], c['from_server']
             t2, t3 = s['to_server'], s['from_server']
             claimed_t1 = Wynne.ntp_to_unix_ns(c['request'][2])
             _, claimed_t2, claimed_t3 = s['response']
-            samples.append({
-                't1': t1, # Useful for filtering out warmup
+            sample = {
+                't1': t1,
                 'server_turnaround': t3 - t2,
                 'server_rx_error': Wynne.ntp_to_unix_ns(claimed_t2) - t2,
                 'server_tx_error': t3 - Wynne.ntp_to_unix_ns(claimed_t3),
@@ -139,14 +161,21 @@ class Wynne:
                 'true_rtt': t4 - t1,
                 'forward_delay': t2 - t1,
                 'reverse_delay': t4 - t3,
-            })
-        counts = {
-            'paired': len(samples),
-            'lost_outbound': lost_outbound,
-            'lost_return': lost_return,
-            'unanswered': unanswered,
-            'duplicates': client_dupes + server_dupes,
-            'capture_gaps': capture_gaps + len(at_server.keys() - at_client.keys()),
-            'poisoned': poisoned
-        }
+            }
+            row = record.get(cookie)
+            if now is not None:
+                sample['client_rx_error'] = row['t4_ns'] - t4
+                sample['offset_error'] = row['offset_ns'] - ((t2 - t1) + (t3 - t4)) // 2 # TODO: Can't we use this from
+                # TODO: Multi-line if is hard to read.
+                if (row['t1_ns'] != claimed_t1
+                        or row['t2_ns'] != Wynne.ntp_to_unix_ns(claimed_t2)
+                        or row['t3_ns'] != Wynne.ntp_to_unix_ns(claimed_t3)):
+                    parse_mismatches += 1
+            samples.append(sample)
+
+        counts['paired'] = len(samples)
+        counts['capture_gaps'] = capture_gaps + len(at_server.keys() - at_client.keys()),
+        counts['duplicates'] = client_dupes + server_dupes
+        counts['samples_matched'] = len(record)
+
         return samples, counts
