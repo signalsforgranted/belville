@@ -48,14 +48,15 @@ def generate_report(samples: list[dict[str, int]], counts: dict[str, int], warmu
         print('Cross-host metrics suppressed: No common time reference')
 
     for metric in metrics:
-        values = sorted(s[metric] for s in samples)
+        values = sorted(s[metric] for s in samples if metric in s)
         if not values:
             continue
         cells = '  '.join(
             f'{name} {spaced(Wynne.percentile(values, p)):>12}'
             for name, p in (('p50', 50), ('p90', 90), ('p99', 99), ('max', 100))
         )
-        print(f'{metric:>18}  {cells}  ns')
+        suffix = '' if len(values) == len(samples) else f'  (n {spaced(len(values))})'
+        print(f'{metric:>18}  {cells}  ns{suffix}')
 
 
 if __name__ == '__main__':

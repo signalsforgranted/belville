@@ -117,11 +117,13 @@ class Wynne:
         samples: list[dict[str, int]] = []
 
         counts = {
+            'paired': 0,
             'lost_outbound': 0,
             'lost_return': 0,
             'unanswered': 0,
             'parse_mismatches': 0,
-            'poisoned': 0
+            'poisoned': 0,
+            'capture_gaps': 0
         }
 
         # TODO: Move this logic out separately, this is too big!
@@ -135,7 +137,7 @@ class Wynne:
                 continue
             if not s: # never reached the server at all
                 if 'from_server' in c:
-                    capture_gaps += 1
+                    counts['capture_gaps'] += 1
                 else:
                     counts['lost_outbound'] += 1
                 continue
@@ -162,20 +164,20 @@ class Wynne:
                 'forward_delay': t2 - t1,
                 'reverse_delay': t4 - t3,
             }
-            row = record.get(cookie)
-            if now is not None:
+            row = recorded_client.get(cookie)
+            if row is not None:
                 sample['client_rx_error'] = row['t4_ns'] - t4
                 sample['offset_error'] = row['offset_ns'] - ((t2 - t1) + (t3 - t4)) // 2 # TODO: Can't we use this from
                 # TODO: Multi-line if is hard to read.
                 if (row['t1_ns'] != claimed_t1
                         or row['t2_ns'] != Wynne.ntp_to_unix_ns(claimed_t2)
                         or row['t3_ns'] != Wynne.ntp_to_unix_ns(claimed_t3)):
-                    parse_mismatches += 1
+                    counts['parse_mismatches'] += 1
             samples.append(sample)
 
         counts['paired'] = len(samples)
-        counts['capture_gaps'] = capture_gaps + len(at_server.keys() - at_client.keys()),
+        counts['capture_gaps'] += len(at_server.keys() - at_client.keys())
         counts['duplicates'] = client_dupes + server_dupes
-        counts['samples_matched'] = len(record)
+        counts['samples_matched'] = len(recorded_client)
 
         return samples, counts

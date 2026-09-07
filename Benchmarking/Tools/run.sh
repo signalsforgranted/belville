@@ -106,7 +106,7 @@ run() {
     write_metadata
     
     # Fire off packet capture, wait until we're ready before continuing
-    tcpdump -i "$PCAP_IFACE" -Z "$SUDO_USER" -j host -s 0 -n -p \
+    tcpdump -i "$PCAP_IFACE" -Z "$SUDO_USER" -j host --time-stamp-precision=nano -s 0 -n -p \
         -w "$PCAP_FILE" "udp port $PCAP_PORT" 2> "$LOG_FILE" &
     TCPDUMP_PID=$!
     until grep -q "listening on" "$LOG_FILE"; do
