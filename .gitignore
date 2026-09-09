@@ -9,3 +9,4 @@ DerivedData
 .swiftpm
 Tests/hpack-test-case
 cachegrind.out.*
+__pycache__
