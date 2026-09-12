@@ -9,23 +9,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //────────────────────────────────────────────────────────────────────────────────────────────────//
 
-import NIOCore
+import BelvilleFuzz
 import NTP
 
-private func fuzzInput(_ bytes: UnsafeRawBufferPointer, _ count: Int) throws {
-    var buffer = ByteBufferAllocator().buffer(capacity: count)
-    buffer.writeBytes(bytes)
-    let _ = try NTPParser.parseV5(buffer)
-}
-
 @_cdecl("LLVMFuzzerTestOneInput")
-@MainActor
 public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
-    do {
-        let bytes = UnsafeRawBufferPointer(start: start, count: count)
-        let _ = try fuzzInput(bytes, count)
-    } catch {
-        return -1
+    FuzzHarness.run(start, count) { buffer in 
+        _ = try NTPParser.parseV5(buffer)
     }
-    return 0
 }

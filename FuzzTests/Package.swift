@@ -23,12 +23,17 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
     ],
     targets: [
+        .target(
+            name: "BelvilleFuzz",
+            dependencies: [.product(name: "NIOCore", package: "swift-nio")]
+        ),
         .executableTarget(
             name: "NTPFuzz",
             dependencies: [
+                .target(name: "BelvilleFuzz"),
                 .product(name: "NTP", package: "belville"),
                 .product(name: "NIOCore", package: "swift-nio"),
             ]
-        )
+        ),
     ]
 )

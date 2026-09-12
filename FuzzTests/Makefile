@@ -35,9 +35,12 @@ FLAGS = -print_funcs=0 \
 		-max_total_time=${MAX_TIME} \
 		-artifact_prefix=${FAILCASES_DIR}
 
-# Swift's backtracer apparently intercepts the deliberate crashes produced and exits before
-# libFuzzer can write the reproduction input. This is only on Linux and shouldn't impact Apple OS's.
-ENV = SWIFT_BACKTRACE=enable=no
+# SWIFT_BACKTRACE: On Linux, Swift's backtracker appears to handle IGILL before libFuzzer gets it,
+#                  disabling it lets libFuzzer write out data itself.
+# FUZZ_RECORD_PATH: On Apple arm64, a Swift trap raises SIGTRAP (which libFuzzer doesn't handle), so
+#					FuzzHarness intercepts and writes the last input out so it's not lost.
+ENV = SWIFT_BACKTRACE=enable=no \
+	  FUZZ_RECORD_PATH=${FAILCASES_DIR}last-input.bin
 
 # Create required directories if they don't exist, and build the swift project.
 build:
