@@ -249,6 +249,8 @@ public struct NTPParser {
             if header.1 == 4 {  // Zero-length fields are permitted
                 extensions.append(try NTPExtension.from(header.0, 0, to: &buffer))
                 continue
+            } else if header.1 < 4 {
+                throw NTPParseErrors.ExtensionInvalidLength()
             }
             let ext = try NTPExtension.from(header.0, header.1, to: &buffer)
             extensions.append(ext)
@@ -257,6 +259,7 @@ public struct NTPParser {
             if version == 5 {
                 let payloadLength = Int(header.1) - 4
                 let padding = (4 - (payloadLength % 4)) % 4
+                guard buffer.readableBytes >= padding else { throw NTPParseErrors.ExtensionTruncated() }
                 buffer.moveReaderIndex(forwardBy: padding)
             }
         }
@@ -268,12 +271,18 @@ public protocol NTPParseError: Error, Equatable {}
 
 public enum NTPParseErrors: Sendable {
 
-    /// When reading the buffer string fails
+    /// Reading the buffer string fails
     public struct ParseFailure: NTPParseError {}
 
-    /// When parsing version 4 packets fail
+    /// Parsing version 4 packets fail
     public struct V4ParseFailure: NTPParseError {}
 
-    /// When parsing version 5 packets fail
+    /// Parsing version 5 packets fail
     public struct V5ParseFailure: NTPParseError {}
+
+    /// The extension field length is set to a value too low
+    public struct ExtensionInvalidLength: NTPParseError {}
+
+    /// An extension field's padding runs past the end of buffer
+    public struct ExtensionTruncated: NTPParseError {}
 }
