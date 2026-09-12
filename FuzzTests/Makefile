@@ -23,6 +23,9 @@ BIN_DIR = ./.build/debug
 # Fixtures directory - Containing known good examples.
 FIXTURES_DIR ?= ../Tests/NTPTests/Fixtures
 
+# Seed directory - Contains various synthetic examples which should expand coverage
+SEEDS_DIR = Seeds/${TARGET}
+
 # Directory of corpus (fuzz state)
 CORPUS_BASE = Corpus/${TARGET}
 CORPUS_DIR = ${CORPUS_BASE}/
@@ -68,7 +71,7 @@ fuzz: build
 
 # Populate test fixtures into the corpus
 seed: build
-	@${REPLAY_ENV} ${BIN_DIR}/${TARGET} -merge=1 ${CORPUS_DIR} ${FIXTURES_DIR} ${MERGE_FLAGS}
+	@${REPLAY_ENV} ${BIN_DIR}/${TARGET} -merge=1 ${CORPUS_DIR} ${SEEDS_DIR} ${FIXTURES_DIR} ${MERGE_FLAGS}
 
 # Prune the corpus to the smallest set whilst preserving coverage
 minimise: build
