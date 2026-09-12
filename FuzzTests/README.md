@@ -9,6 +9,7 @@ Each test has several sub-folders matching its name set up:
 * `Corpus/` - Fuzzing working state, used by and populated by the fuzzer.
 * `FailCases/` - Specific examples of cases where a crash, stall, memory leak has been found
 * `Dictionaries/` - Dictionary for each target based on the payload to steer fuzzing
+* `Seeds/` - Synthetic examples of inputs which should steer coverage
 
 ## Building
 
