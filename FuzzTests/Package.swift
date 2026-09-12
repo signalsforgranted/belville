@@ -35,5 +35,13 @@ let package = Package(
                 .product(name: "NIOCore", package: "swift-nio"),
             ]
         ),
+        .executableTarget(
+            name: "NTSFuzz",
+            dependencies: [
+                .target(name: "BelvilleFuzz"),
+                .product(name: "NTS", package: "belville"),
+                .product(name: "NIOCore", package: "swift-nio"),
+            ]
+        ),
     ]
 )
