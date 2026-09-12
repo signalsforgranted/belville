@@ -15,6 +15,9 @@ import PackageDescription
 
 let package = Package(
     name: "FuzzTesting",
+    platforms: [
+        .macOS(.v26)
+    ],
     dependencies: [
         .package(name: "belville", path: ".."),
         .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
