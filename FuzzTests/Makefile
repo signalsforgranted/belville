@@ -9,7 +9,7 @@
 #  SPDX-License-Identifier: Apache-2.0
 # ──────────────────────────────────────────────────────────────────────────────────────────────── #
 
-.PHONY: build clean fuzz
+.PHONY: build clean fuzz seed minimise
 
 # Name of the fuzz test to perform by default NTP.
 TARGET ?= NTPFuzz
@@ -20,16 +20,23 @@ MAX_TIME ?= 60
 # Folder where fuzz executables live.
 BIN_DIR = ./.build/debug
 
+# Fixtures directory - Containing known good examples.
+FIXTURES_DIR ?= ../Tests/NTPTests/Fixtures
+
 # Directory of corpus (fuzz state)
-CORPUS_DIR = Corpus/${TARGET}/
+CORPUS_BASE = Corpus/${TARGET}
+CORPUS_DIR = ${CORPUS_BASE}/
 
 # Failure directory
 FAILCASES_DIR = FailCases/${TARGET}/
 
+# Flags when doing a merge of fuzz data
+MERGE_FLAGS = -print_funcs=0 -timeout=10
+
 # Fuzz run flags:
 # -print_funcs prevents libFuzzer forking the symboliser, which can hang.
 # -timeout is overridden, because anything which takes 10 seconds in our use case is probably broken.
-FLAGS = -print_funcs=0 \
+FUZZ_FLAGS = -print_funcs=0 \
 		-print_final_stats=1 \
 		-timeout=10 \
 		-max_total_time=${MAX_TIME} \
@@ -39,7 +46,7 @@ FLAGS = -print_funcs=0 \
 #                  disabling it lets libFuzzer write out data itself.
 # FUZZ_RECORD_PATH: On Apple arm64, a Swift trap raises SIGTRAP (which libFuzzer doesn't handle), so
 #					FuzzHarness intercepts and writes the last input out so it's not lost.
-ENV = SWIFT_BACKTRACE=enable=no \
+FUZZ_ENV = SWIFT_BACKTRACE=enable=no \
 	  FUZZ_RECORD_PATH=${FAILCASES_DIR}last-input.bin
 
 # Create required directories if they don't exist, and build the swift project.
@@ -53,4 +60,14 @@ clean:
 
 # Run the fuzzer, pointing it towards the corpus
 fuzz: build
-	@${ENV} ${BIN_DIR}/${TARGET} ${CORPUS_DIR} ${FLAGS}
+	@${FUZZ_ENV} ${BIN_DIR}/${TARGET} ${CORPUS_DIR} ${FUZZ_FLAGS}
+
+# Populate test fixtures into the corpus
+seed: build
+	@${REPLAY_ENV} ${BIN_DIR}/${TARGET} -merge=1 ${CORPUS_DIR} ${FIXTURES_DIR} ${MERGE_FLAGS}
+
+# Prune the corpus to the smallest set whilst preserving coverage
+minimise: build
+	@rm -rf ${CORPUS_BASE}.new && mkdir -p ${CORPUS_BASE}.new
+	@${REPLAY_ENV} ${BIN_DIR}/${TARGET} -merge=1 ${CORPUS_BASE}.new ${CORPUS_DIR} ${MERGE_FLAGS}
+	@rm -rf ${CORPUS_BASE} && mv ${CORPUS_BASE}.new ${CORPUS_BASE}

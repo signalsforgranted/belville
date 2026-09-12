@@ -5,8 +5,8 @@ NTS messages, but not command line input or configuration.
 
 Each test has several sub-folders matching its name set up:
 
-* `Sources/` - Each executable running code
-* `Corpus/` - Holding of fuzz state
+* `Sources/` - Each executable running code as well as a shared library for tooling
+* `Corpus/` - Fuzzing working state, used by and populated by the fuzzer.
 * `FailCases/` - Specific examples of cases where a crash, stall, memory leak has been found
 
 ## Building
@@ -22,3 +22,13 @@ Supply the specific test name as the variable TARGET and run the fuzz task:
 ```bash
 TARGET="NTPFuzz" make fuzz
 ```
+
+### When a Crash is Found
+
+On certain systems (namely macOS on Apple Silicon) crashes are not written out, if this happens the
+input data will be written out to `FailCases/<TARGET>/last-input.bin`. **Move the file** as to
+prevent it from being overwritten on the next run. You can then use this to reproduce the crash and
+fix it.
+
+Once it's fixed, please make sure there is two copies of the file in both `FailCases` _and_ `Corpus`
+folders under the specific target run.
