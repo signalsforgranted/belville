@@ -123,7 +123,7 @@ public struct NTSParser {
             }
             return .serverNegotiation(crit, server)
         case 7:  // Server port
-            guard let port: UInt16 = buffer.readInteger() else {
+            guard length == 2, let port: UInt16 = buffer.readInteger(endianness: .big) else {
                 throw NTSParseErrors.PortParseFailure()
             }
             return .portNegotiation(crit, port)
