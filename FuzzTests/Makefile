@@ -49,7 +49,7 @@ FUZZ_FLAGS = -print_funcs=0 \
 		-artifact_prefix=${FAILCASES_DIR} \
 		$(if $(wildcard ${DICT}),-dict=${DICT},)
 
-# SWIFT_BACKTRACE: On Linux, Swift's backtracker appears to handle IGILL before libFuzzer gets it,
+# SWIFT_BACKTRACE: On Linux, Swift's backtracker appears to handle SIGILL before libFuzzer gets it,
 #                  disabling it lets libFuzzer write out data itself.
 # FUZZ_RECORD_PATH: On Apple arm64, a Swift trap raises SIGTRAP (which libFuzzer doesn't handle), so
 #					FuzzHarness intercepts and writes the last input out so it's not lost.
