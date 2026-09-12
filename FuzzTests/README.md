@@ -34,8 +34,8 @@ fix it.
 
 Once it's fixed, please make sure there is two copies of the file in both `FailCases` _and_ `Corpus`
 folders under the specific target run, and that the copy to `FailCases` is committed with a name
-that reflects what part of the code it tests. Use `make reduce` afterwards so the `Corpus` directory
-incorporates the change and cleans up outstanding duplication.
+that reflects what part of the code it tests. Use `make minimise` afterwards so the `Corpus`
+directory incorporates the change and cleans up outstanding duplication.
 
 ## Adding a New Fuzzing Target
 
@@ -46,7 +46,7 @@ If you have samples of "good" data such as packet captures or other inputs, add 
 corpus by running:
 
 ```bash
-TARGET="NewTarget" FIXTURES_DIR="path/to/your/samples" make seed reduce
+TARGET="NewTarget" FIXTURES_DIR="path/to/your/samples" make seed minimise
 ```
 
 This will update the corpus to include your data and reduce the corpus directory down.
