@@ -1,0 +1,2 @@
+# Core dumps from crashes and from fuzzer runs
+core.*

@@ -1,0 +1,53 @@
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
+#   ┌────────────────┐
+#   │   11  12  1    │  This source file is part of the Belville Project.
+#   │  10    |    2  │  Copyright 2025- the Belville authors.
+#   │  9     @ -- 3  │
+#   │   8        4   │  Licensed under Apache License v2.0.
+#   │    7  6  5     │
+#   └────────────────┘
+#  SPDX-License-Identifier: Apache-2.0
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
+
+.PHONY: build clean fuzz
+
+# Name of the fuzz test to perform by default NTP.
+TARGET ?= NTPFuzz
+
+# Maximum time to run a fuzz. Kept low in development.
+MAX_TIME ?= 60
+
+# Folder where fuzz executables live.
+BIN_DIR = ./.build/debug
+
+# Directory of corpus (fuzz state)
+CORPUS_DIR = Corpus/${TARGET}/
+
+# Failure directory
+FAILCASES_DIR = FailCases/${TARGET}/
+
+# Fuzz run flags:
+# -print_funcs prevents libFuzzer forking the symboliser, which can hang.
+# -timeout is overridden, because anything which takes 10 seconds in our use case is probably broken.
+FLAGS = -print_funcs=0 \
+		-print_final_stats=1 \
+		-timeout=10 \
+		-max_total_time=${MAX_TIME} \
+		-artifact_prefix=${FAILCASES_DIR}
+
+# Swift's backtracer apparently intercepts the deliberate crashes produced and exits before
+# libFuzzer can write the reproduction input. This is only on Linux and shouldn't impact Apple OS's.
+ENV = SWIFT_BACKTRACE=enable=no
+
+# Create required directories if they don't exist, and build the swift project.
+build:
+	@mkdir -p ${CORPUS_DIR} ${FAILCASES_DIR}
+	@swift build -c debug --sanitize=fuzzer
+
+# Sometimes builds get broken when configuration changes, clean up
+clean:
+	@rm -rf .build
+
+# Run the fuzzer, pointing it towards the corpus
+fuzz: build
+	@${ENV} ${BIN_DIR}/${TARGET} ${CORPUS_DIR} ${FLAGS}
