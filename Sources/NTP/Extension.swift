@@ -141,8 +141,7 @@ extension NTPExtension {
         let payloadLength: Int = Int(length - 4)
 
         // Note when adding new types: Extension payloads are padded to the nearest 4 octets for
-        // NTPv4, so if you don't read all bytes in the length, please call
-        // `buffer.moveReaderIndex()` and move the index along.
+        // NTPv4, so if you don't read all bytes in the length, please move the index along.
         switch type {
 
         case 0x0104:  // Unique Identifier (RFC 8915)
@@ -157,7 +156,9 @@ extension NTPExtension {
 
         case 0x0304:  // NTS Cookie Placeholder (RFC 8915)
             // This value is not read, we just move on
-            buffer.moveReaderIndex(forwardBy: payloadLength)
+            guard buffer.readSlice(length: payloadLength) != nil else {
+                throw NTPErrors.ExtensionFieldTruncated()
+            }
             return .ntsCookiePlaceholder(payloadLength)
 
         case 0x404:
@@ -173,7 +174,9 @@ extension NTPExtension {
             let (nonceLength, ciphertextLength) = (Int(lengths.0), Int(lengths.1))
             guard let nonce = buffer.readBytes(length: nonceLength) else { throw NTPErrors.AuthenticatorReadFailure() }
             let noncePadding = (4 - (nonceLength % 4)) % 4
-            buffer.moveReaderIndex(forwardBy: noncePadding)
+            guard buffer.readSlice(length: noncePadding) != nil else {
+                throw NTPErrors.ExtensionFieldTruncated()
+            }
 
             guard let ciphertext = buffer.readBytes(length: ciphertextLength) else {
                 throw NTPErrors.AuthenticatorReadFailure()
@@ -182,7 +185,9 @@ extension NTPExtension {
             let totalRead = 4 + nonceLength + noncePadding + ciphertextLength + ciphertextPadding
             // The remainder is additional padding, whose minimum length we do not validate here.
             guard payloadLength >= totalRead else { throw NTPErrors.AuthenticatorReadFailure() }
-            buffer.moveReaderIndex(forwardBy: payloadLength - totalRead)
+            guard buffer.readSlice(length: payloadLength - totalRead) != nil else {
+                throw NTPErrors.ExtensionFieldTruncated()
+            }
             return .ntsAuthenticator(nonce: nonce, ciphertext: ciphertext)
 
         case 0xf101:  // draft-grant-ntp-server-identifier-extension-00
@@ -192,7 +197,9 @@ extension NTPExtension {
             }
 
         case 0xf501:  // Padding
-            buffer.moveReaderIndex(forwardBy: payloadLength)
+            guard buffer.readSlice(length: payloadLength) != nil else {
+                throw NTPErrors.ExtensionFieldTruncated()
+            }
             return .padding(payloadLength)
 
         case 0xf502:  // MAC
@@ -205,7 +212,9 @@ extension NTPExtension {
 
         case 0xf503:  // Reference ID Request
             if let offset = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                buffer.moveReaderIndex(forwardBy: (payloadLength - 2))
+                guard buffer.readSlice(length: payloadLength - 2) != nil else {
+                    throw NTPErrors.ExtensionFieldTruncated()
+                }
                 return .referenceIdRequest(offset, length: payloadLength)
             }
 
@@ -216,7 +225,9 @@ extension NTPExtension {
 
         case 0xf505:  // Server Information
             if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                buffer.moveReaderIndex(forwardBy: (payloadLength - 2))
+                guard buffer.readSlice(length: payloadLength - 2) != nil else {
+                    throw NTPErrors.ExtensionFieldTruncated()
+                }
                 return .serverInformation(
                     NTPv5ServerInformation(rawValue: serverInfo)
                 )
@@ -374,6 +385,9 @@ public enum NTPErrors: Sendable {
 
     /// The length of an extension field is less than 4 bytes
     public struct ExtensionFieldTooShort: NTPError {}
+
+    /// Length of the extension field does not match what's left to read
+    public struct ExtensionFieldTruncated: NTPError {}
 
     /// An unknown version 5 timescale is set
     public struct UnknownTimescale: NTPError {}

@@ -14,7 +14,7 @@ import NTP
 
 @_cdecl("LLVMFuzzerTestOneInput")
 public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
-    FuzzHarness.run(start, count) { buffer in 
+    FuzzHarness.run(start, count) { buffer in
         _ = try NTPParser.parseV5(buffer)
     }
 }

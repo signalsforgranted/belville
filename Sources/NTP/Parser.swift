@@ -81,7 +81,9 @@ public struct NTPParser {
         var buffer = buffer
         let header = try parseHead(&buffer)
 
-        buffer.moveReaderIndex(forwardBy: 1)
+        guard buffer.readSlice(length: 1) != nil else {
+            throw NTPParseErrors.V4ParseFailure()
+        }
         return try parseV4Body(&buffer, header: header)
     }
 
@@ -142,7 +144,9 @@ public struct NTPParser {
     public static func parseV5(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv5Packet> {
         var buffer = buffer
         let header = try parseHead(&buffer)
-        buffer.moveReaderIndex(forwardBy: 1)
+        guard buffer.readSlice(length: 1) != nil else {
+            throw NTPParseErrors.V5ParseFailure()
+        }
         return try parseV5Body(&buffer, header: header)
     }
 
