@@ -32,4 +32,21 @@ prevent it from being overwritten on the next run. You can then use this to repr
 fix it.
 
 Once it's fixed, please make sure there is two copies of the file in both `FailCases` _and_ `Corpus`
-folders under the specific target run.
+folders under the specific target run, and that the copy to `FailCases` is committed with a name
+that reflects what part of the code it tests. Use `make reduce` afterwards so the `Corpus` directory
+incorporates the change and cleans up outstanding duplication.
+
+## Adding a New Fuzzing Target
+
+First, add a new executable target to [Package.swift](Package.swift) and write the code for it. This
+should be kept as simple as possible. Look at existing targets for inspiration.
+
+If you have samples of "good" data such as packet captures or other inputs, add these into the
+corpus by running:
+
+```bash
+TARGET="NewTarget" FIXTURES_DIR="path/to/your/samples" make seed reduce
+```
+
+This will update the corpus to include your data and reduce the corpus directory down.
+
