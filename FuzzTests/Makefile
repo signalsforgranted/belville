@@ -30,6 +30,9 @@ CORPUS_DIR = ${CORPUS_BASE}/
 # Failure directory
 FAILCASES_DIR = FailCases/${TARGET}/
 
+# Dictionary
+DICT = Dictionaries/${TARGET}.dict
+
 # Flags when doing a merge of fuzz data
 MERGE_FLAGS = -print_funcs=0 -timeout=10
 
@@ -40,7 +43,8 @@ FUZZ_FLAGS = -print_funcs=0 \
 		-print_final_stats=1 \
 		-timeout=10 \
 		-max_total_time=${MAX_TIME} \
-		-artifact_prefix=${FAILCASES_DIR}
+		-artifact_prefix=${FAILCASES_DIR} \
+		$(if $(wildcard ${DICT}),-dict=${DICT},)
 
 # SWIFT_BACKTRACE: On Linux, Swift's backtracker appears to handle IGILL before libFuzzer gets it,
 #                  disabling it lets libFuzzer write out data itself.

@@ -8,6 +8,7 @@ Each test has several sub-folders matching its name set up:
 * `Sources/` - Each executable running code as well as a shared library for tooling
 * `Corpus/` - Fuzzing working state, used by and populated by the fuzzer.
 * `FailCases/` - Specific examples of cases where a crash, stall, memory leak has been found
+* `Dictionaries/` - Dictionary for each target based on the payload to steer fuzzing
 
 ## Building
 
