@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //────────────────────────────────────────────────────────────────────────────────────────────────//
 
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 
 import PackageDescription
 
