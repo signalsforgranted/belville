@@ -22,3 +22,7 @@ underlying system call fails.
 
 - ``TimeXError``
 - ``TimeXErrors``
+
+### Hardware
+
+- <doc:PPS>
