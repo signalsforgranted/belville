@@ -137,21 +137,23 @@ The presence of `ntske.cert_file` is what starts the NTS-KE service. TLS is pinn
 ### PPS
 
 For sub-second synchronisation with a pulse-per-second source, PPS can be enabled on operating
-systems where it is supported (currently only Linux).
+systems where it is supported (currently only Linux). The default configuration values should be
+appropriate for deployments acquiring a PPS signal from a GNSS receiver.
 
-The default configuration values should be appropriate for deployments acquiring a PPS signal from a
-GNSS receiver.
+> Note: When a system has more than one PPS device, the device identifier is not guaranteed to be
+> stable over reboots. Check which device is which with `cat /sys/class/pps/pps*/name`, and consider
+> using a udev symlink instead of relying on the device number.
 
-|                Key                 |   Default   |                  Description                   |
-|------------------------------------|-------------|------------------------------------------------|
-| `pps.device`                       |  required   | Path to the device (e.g. `/dev/pps0`)          |
-| `pps.correction_nanoseconds`       |      0      | Fixed correction to apply to the time based on |
-| `pps.jitter_seconds`               |   100e-9    | Standard deviation of timestamping each pulse  |
-| `pps.accuracy_seconds`             |    1e-6     | Accuracy of the reference pulses (1 µs)        |
-| `pps.precision_log2_seconds`       |    -23      | Reported precision as power of 2 seconds       |
-| `pps.arming_threshold_seconds`     |    0.05     | Largest dispersion which identifies the second |
-| `pps.fetch_interval_seconds`  |    500      | Interval to fetch time from the PPS source     |
-| `pps.pulse_timeout_seconds`        |     10      | Timeout if no PPS signal is received           |
+|                   Key                     |   Default   |                  Description                   |
+|-------------------------------------------|-------------|------------------------------------------------|
+| `ntp_client.pps.device`                   |  required   | Path to the device (e.g. `/dev/pps0`)          |
+| `ntp_client.pps.correction_nanoseconds`   |      0      | Fixed correction to apply to the time based on |
+| `ntp_client.pps.jitter_seconds`           |    1e-6     | Standard deviation of timestamping each pulse  |
+| `ntp_client.pps.accuracy_seconds`         |    1e-6     | Accuracy of the reference pulses (1 µs)        |
+| `ntp_client.pps.precision_log2_seconds`   |    -23      | Reported precision as power of 2 seconds       |
+| `ntp_client.pps.arming_threshold_seconds` |    0.05     | Largest dispersion which identifies the second |
+| `ntp_client.pps.fetch_interval_seconds`   |    0.5      | Interval to fetch time from the PPS source     |
+| `ntp_client.pps.pulse_timeout_seconds`    |     10      | Timeout if no PPS signal is received           |
 
 ## NTP Client Tuning Parameters
 

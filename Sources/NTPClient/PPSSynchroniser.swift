@@ -63,6 +63,8 @@ extension PPSSynchroniser {
             var lastSequence: UInt32?
             var lastPulse = self.clock.now
             var armed = false
+            var contributed = false
+            var pending: PPSPulse?
 
             while !Task.isCancelled {
                 do {
@@ -73,16 +75,18 @@ extension PPSSynchroniser {
                         nextTimeUpdate = Self.deadline(from: update.nextUpdate, clock: self.clock)
                     }
 
-                    guard let pulse = try self.source.fetch(), pulse.sequence != lastSequence else {
-                        if self.clock.now >= lastPulse.advanced(by: endpoint.pulseTimeout) {
-                            await controller.sourceUpdate(self.sourceId, usable: false)
-                            armed = false
-                        }
-                        continue
+                    // Hold onto a new pulse until the gate opens
+                    if let pulse = try self.source.fetch(), pulse.sequence != lastSequence {
+                        lastSequence = pulse.sequence
+                        lastPulse = self.clock.now
+                        pending = pulse
+                    } else if self.clock.now >= lastPulse.advanced(by: endpoint.pulseTimeout) {
+                        await controller.sourceUpdate(self.sourceId, usable: false)
+                        armed = false
                     }
-                    lastSequence = pulse.sequence
-                    lastPulse = self.clock.now
-                    guard self.clock.now >= nextFeed else { continue }
+                    // Supply the newest pulse held matching the rate the filter demands
+                    guard self.clock.now >= nextFeed, let pulse = pending else { continue }
+                    pending = nil
                     let timestamp = Timestamp64.fromTimeSpecToTimestamp64(pulse.time)
 
                     // Pulses mark a second, but not *which* second, so we rely on a two-way source
@@ -119,11 +123,23 @@ extension PPSSynchroniser {
                         )
                     }
                     if let message = sourceController.handle(measurement: measurement) {
+                        if !contributed {
+                            contributed = true
+                            logger.info("PPS source contributing to consensus")
+                        }
                         await controller.sourceUpdate(self.sourceId, usable: true)
                         let update = try await controller.sourceMessage(self.sourceId, message: message)
                         if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
                             nextTimeUpdate = deadline
                         }
+                    } else {
+                        logger.debug(
+                            """
+                            PPS pulse \(pulse.sequence) not absorbed - measurement is \
+                            \((timestamp - sourceController.observe().lastUpdate).toSeconds() * 1e3)ms \
+                            relative to filter, offset \(measurement.offset.toSeconds() * 1e3)ms
+                            """
+                        )
                     }
                     let feedSeconds = sourceController.desiredPollInterval().asDuration().toSeconds()
                     nextFeed = self.clock.now.advanced(by: .seconds(feedSeconds))

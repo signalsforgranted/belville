@@ -441,9 +441,9 @@ public actor KalmanClockController<C: NTPClock> {
             sources[id]?.snapshot = snapshot
         }
         if synchronisationConfig.warnOnJump {
-            logger.warning("Jumped offset by \(change * 1e3)ms. This might cause issues with other software.")
+            logger.warning("Frequency changed by \(change * 1e6)ppm. This might cause issues with other software.")
         } else {
-            logger.info("Jumped offset by \(change * 1e3)ms")
+            logger.info("Frequency changed by \(change * 1e6)ppm")
         }
         enqueueSteer(.freqChange(steer: actualChange, time: freqUpdateTime))
         return InternalStateUpdate(

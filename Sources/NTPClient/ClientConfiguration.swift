@@ -72,7 +72,7 @@ public struct PPSEndpoint: Sendable {
     var correction: NTPDuration = .zero
 
     /// Standard deviation in timestamping each pulse, in seconds.
-    var jitter: Double = 100e-9
+    var jitter: Double = 1e-6
 
     /// Accuracy of the reference pulses, in seconds.
     var accuracy: Double = 1e-6
