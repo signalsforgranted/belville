@@ -89,12 +89,12 @@ The service which answers queries from downstream clients.
 | `ntp_server.local_stratum_dispersion` | 0.01    | Seconds of uncertainty claimed for the local clock under `local_stratum` |
 | `ntp_server.max_dispersion`           | 1.0     | Largest root dispersion in seconds still announced as synchronised       |
 | `ntp_server.min_poll`                 | 6       | Minimum poll interval advertised to clients, as a log2 value in seconds  |
-| `ntp_server.max_threads`              | 1       | Threads the server may use                                               |
+| `ntp_server.max_threads`              | 1       | Maximum number of threads the server may use                             |
 
 ### NTP Client
 
-Upstream synchronisation. The presence of `ntp_client.servers` is what enables it at all; without
-the key the local clock is left alone.
+Upstream synchronisation. Setting `ntp_client.servers` will enable synchronisation of local clock,
+with it absent the clock will not be updated.
 
 |               Key                | Default  |                          Description                           |
 |----------------------------------|----------|----------------------------------------------------------------|
@@ -110,14 +110,14 @@ rather than a log2 value, unlike the poll intervals elsewhere.
 
 |      Key       |   Default    |                                Description                                 |
 |----------------|--------------|----------------------------------------------------------------------------|
-| `host`         | required     | Hostname, or a literal IPv4 or IPv6 address                                |
-| `port`         | required     | UDP port of the upstream server                                            |
-| `pollInterval` | 64           | Starting poll interval in seconds, a server may ask us to adjust it        |
-| `nts`          | unset        | NTS-KE details for this server, comprising of the four keys below          |
+| `host`         |   required   | Hostname, or a literal IPv4 or IPv6 address                                |
+| `port`         |   required   | UDP port of the upstream server                                            |
+| `pollInterval` |     64       | Starting poll interval in seconds, a server may ask us to adjust it        |
+| `nts`          |    unset     | NTS-KE details for this server, comprising of the four keys below          |
 | `nts.host`     | the NTP host | Host of the NTS-KE service                                                 |
-| `nts.port`     | 4460         | TCP port of the NTS-KE service                                             |
-| `nts.caCerts`  | empty        | PEM encoded certificates to trust in addition to the system store          |
-| `nts.caFiles`  | empty        | Paths to PEM encoded certificates to trust in addition to the system store |
+| `nts.port`     |    4460      | TCP port of the NTS-KE service                                             |
+| `nts.caCerts`  |    empty     | PEM encoded certificates to trust in addition to the system store          |
+| `nts.caFiles`  |    empty     | Paths to PEM encoded certificates to trust in addition to the system store |
 
 ### NTS Key Establishment Server
 
@@ -126,11 +126,32 @@ The presence of `ntske.cert_file` is what starts the NTS-KE service. TLS is pinn
 
 |        Key        |   Default   |                      Description                      |
 |-------------------|-------------|-------------------------------------------------------|
-| `ntske.host`      | `"::"`      | Interface to bind for key establishment               |
-| `ntske.port`      | 4460        | TCP port to listen on                                 |
-| `ntske.cert_file` | required    | Path to the PEM encoded certificate chain             |
-| `ntske.key_file`  | required    | Path to the PEM encoded private key                   |
+| `ntske.host`      |   `"::"`    | Interface to bind for key establishment               |
+| `ntske.port`      |   4460      | TCP port to listen on                                 |
+| `ntske.cert_file` |  required   | Path to the PEM encoded certificate chain             |
+| `ntske.key_file`  |  required   | Path to the PEM encoded private key                   |
 | `ntske.alpn`      | `"ntske/1"` | TLS application-layer protocol negotiation identifier |
+
+## Hardware-based Configuration
+
+### PPS
+
+For sub-second synchronisation with a pulse-per-second source, PPS can be enabled on operating
+systems where it is supported (currently only Linux).
+
+The default configuration values should be appropriate for deployments acquiring a PPS signal from a
+GNSS receiver.
+
+|                Key                 |   Default   |                  Description                   |
+|------------------------------------|-------------|------------------------------------------------|
+| `pps.device`                       |  required   | Path to the device (e.g. `/dev/pps0`)          |
+| `pps.correction_nanoseconds`       |      0      | Fixed correction to apply to the time based on |
+| `pps.jitter_seconds`               |   100e-9    | Standard deviation of timestamping each pulse  |
+| `pps.accuracy_seconds`             |    1e-6     | Accuracy of the reference pulses (1 µs)        |
+| `pps.precision_log2_seconds`       |    -23      | Reported precision as power of 2 seconds       |
+| `pps.arming_threshold_seconds`     |    0.05     | Largest dispersion which identifies the second |
+| `pps.fetch_interval_milliseconds`  |    500      | Interval to fetch time from the PPS source     |
+| `pps.pulse_timeout_seconds`        |     10      | Timeout if no PPS signal is received           |
 
 ## NTP Client Tuning Parameters
 
@@ -213,6 +234,6 @@ there is no limit in that direction, and each threshold defines a "forward" and 
 | `kalman.slew_minimum_duration`         |   8.0   | Minimum duration of a slew, in seconds                                    |
 | `kalman.maximum_frequency_steer`       |  495e-6 | Absolute maximum frequency correction, in s/s                             |
 | `kalman.ignore_server_dispersion`      | `false` | Ignore a server's advertised dispersion when synchronising                |
-| `kalman.meddling_threshold`            |   5.0   | Seconds of clock movement the filter cannot account for |
+| `kalman.meddling_threshold`            |   5.0   | Seconds of clock movement the filter cannot account for                   |
 
 1: `kalman.step_threshold` should not be set to a value exceeding `synchronisation.*_panic_threshold` values.

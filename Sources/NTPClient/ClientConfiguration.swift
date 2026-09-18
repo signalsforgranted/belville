@@ -59,6 +59,79 @@ public struct NTPServerEndpoint: Sendable, Decodable {
     }
 }
 
+/// A pulse-per-second (PPS) source, for disciplining the sub-second section of the clock.
+///
+/// Pulses only say when the second occured, not which second, so any PPS source supplements NTP
+/// servers rather than standing in for them completely.
+public struct PPSEndpoint: Sendable {
+
+    /// Path of the PPS device, e.g. "`/dev/pps0`".
+    public let device: String
+
+    /// Correction applied to each pulse's offset, either due to cable or receiver delay.
+    var correction: NTPDuration = .zero
+
+    /// Standard deviation in timestamping each pulse, in seconds.
+    var jitter: Double = 100e-9
+
+    /// Accuracy of the reference pulses, in seconds.
+    var accuracy: Double = 1e-6
+
+    /// Reported precision for this source, as seconds as
+    var precision: Int8 = -23
+
+    /// Largest root dispersion at which a pulse can identify the second.
+    var armingThreshold: NTPDuration = .init(seconds: 0.05)
+
+    /// How often the device is sampled.
+    var fetchIntervalSeconds: Double = 0.5
+
+    /// How long without a new pulse before the source is considered unusable.
+    var pulseTimeoutSeconds: Double = 10
+
+    var fetchInterval: Duration { .seconds(fetchIntervalSeconds) }
+    var pulseTimeout: Duration { .seconds(pulseTimeoutSeconds) }
+
+    /// Filter takes a variance instead of a deviation, so the jitter is squared here.
+    var measurementNoise: FixedMeasurementNoise {
+        FixedMeasurementNoise(precision: jitter * jitter, accuracy: accuracy)
+    }
+
+    /// PPS polling configuration
+    var sourceConfig: SourceConfig {
+        var config = SourceConfig()
+        config.pollIntervalLimits = PollIntervalLimits(min: PollInterval(exponent: 0), max: PollInterval(exponent: 4))
+        config.initialPollInterval = PollInterval(exponent: 0)
+        return config
+    }
+
+    /// The reference's own uncertainty, which enters the filter separately from the delay.
+    var rootDispersion: NTPDuration { NTPDuration(seconds: accuracy) }
+
+    public init(device: String) {
+        self.device = device
+    }
+
+    public init?(config: ConfigReader) {
+        guard let device = config.string(forKey: "device") else { return nil }
+        self.device = device
+        self.correction = NTPDuration(
+            nanoseconds: Int64(config.int(forKey: "correction_nanoseconds", default: Int(correction.toNanoseconds())))
+        )
+        self.jitter = config.double(forKey: "jitter_seconds", default: jitter)
+        self.accuracy = config.double(forKey: "accuracy_seconds", default: accuracy)
+        self.precision = Int8(clamping: config.int(forKey: "precision_log2_seconds", default: Int(precision)))
+        self.armingThreshold = NTPDuration(
+            seconds: config.double(forKey: "arming_threshold_seconds", default: armingThreshold.toSeconds())
+        )
+        self.fetchIntervalSeconds = config.double(forKey: "fetch_interval_milliseconds", default: fetchIntervalSeconds)
+        self.pulseTimeoutSeconds = config.double(forKey: "pulse_timeout_seconds", default: pulseTimeoutSeconds)
+    }
+
+    private static let `default`: PPSEndpoint = PPSEndpoint(device: "/dev/pps0")
+
+}
+
 /// General configuration options for the NTP Client.
 public struct NTPClientOptions: Sendable {
     /// Supported NTP version
@@ -97,6 +170,9 @@ public struct NTPClientConfiguration: Sendable {
     /// Supported NTP version
     public let options: NTPClientOptions
 
+    /// Local PPS source, if configured
+    public let pps: PPSEndpoint?
+
     /// Configuration applied to sources
     public let sourceConfig: SourceConfig
 
@@ -113,6 +189,7 @@ public struct NTPClientConfiguration: Sendable {
     public init(
         servers: [NTPServerEndpoint],
         options: NTPClientOptions,
+        pps: PPSEndpoint? = nil,
         sourceConfig: SourceConfig = .default,
         kalmanConfig: KalmanConfig = .default,
         synchronisationConfig: SynchronisationConfig = .default
@@ -120,6 +197,7 @@ public struct NTPClientConfiguration: Sendable {
         try Self.validate(servers)
         self.servers = servers
         self.options = options
+        self.pps = pps
         self.sourceConfig = sourceConfig
         self.kalmanConfig = kalmanConfig
         self.synchronisationConfig = synchronisationConfig
@@ -145,6 +223,7 @@ public struct NTPClientConfiguration: Sendable {
         try self.init(
             servers: servers,
             options: options,
+            pps: PPSEndpoint(config: config.scoped(to: "ntp_client.pps")),
             sourceConfig: try SourceConfig(config: config),
             kalmanConfig: KalmanConfig(config: config),
             synchronisationConfig: SynchronisationConfig(config: config)

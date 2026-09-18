@@ -104,8 +104,7 @@ public actor KalmanClockController<C: NTPClock> {
     ///   - sourceConfig: Polling configuration to apply to this source
     /// - Returns: The per-source controller that measurements are handed to
     public func addSource(_ id: ClockId, sourceConfig: SourceConfig) -> TwoWayKalmanSourceController {
-        sources[id] = (nil, false)
-        pendingSteers[id] = []
+        registerSource(id)
         return KalmanSourceController(
             index: id,
             KalmanConfig: kalmanConfig,
@@ -113,6 +112,34 @@ public actor KalmanClockController<C: NTPClock> {
             sourceConfig: sourceConfig,
             noiseEstimator: AveragingBuffer()
         )
+    }
+
+    /// Register a fixed periodic source
+    ///
+    /// - Parameters:
+    ///   - id: Identifier for the source
+    ///   - sourceConfig: Polling configuration to apply to this source
+    ///   - noise: The fixed noised estimate
+    /// - Returns: The per-source controller that measurements are handed to
+    public func addPeriodicSource(
+        _ id: ClockId,
+        sourceConfig: SourceConfig,
+        noise: FixedMeasurementNoise
+    ) -> OneWayKalmanSourceController {
+        registerSource(id)
+        return OneWayKalmanSourceController(
+            index: id,
+            KalmanConfig: kalmanConfig,
+            period: 1.0,
+            sourceConfig: sourceConfig,
+            noiseEstimator: noise
+        )
+    }
+
+    /// Register the source to the pending steers, regardless of kind.
+    private func registerSource(_ id: ClockId) {
+        sources[id] = (nil, false)
+        pendingSteers[id] = []
     }
 
     /// Remove a source.
@@ -153,6 +180,18 @@ public actor KalmanClockController<C: NTPClock> {
     /// - Returns: Snapshot of current time state
     public func currentSnapshot() -> TimeSnapshot { self.timedata }
 
+    /// If the clock is disciplined closely enough for a source to identify the specific second the
+    /// pulses mark.
+    ///
+    /// - Parameters:
+    ///   - bound: Largest root dispersion when the second is obvious
+    ///   - time: Time to evaluate the dispersion at
+    /// - Returns: `true` when consensus has been reached and hasn't decayed beyond the boundary
+    public func isDisciplined(within bound: NTPDuration, at time: Timestamp64) -> Bool {
+        guard lastConsensus != nil else { return false }
+        return timedata.rootDispersion(at: time) < bound
+    }
+
     // MARK: - Test support
 
     func setInStartupForTest(_ value: Bool) {
@@ -176,7 +215,7 @@ public actor KalmanClockController<C: NTPClock> {
         }
         let time = message.inner.lastUpdate
         sources[id]?.snapshot = message.inner
-        return try updateClock(time: time)
+        return try updateClock(measurementTime: time)
     }
 
     /// Non-measurement-driven update
@@ -190,15 +229,12 @@ public actor KalmanClockController<C: NTPClock> {
 
     // MARK: - Core steering algorithm
 
-    private func updateClock(time: Timestamp64) throws -> InternalStateUpdate {
-        // Don't move backward relative to any source's own filter time.
-        let anySourceAhead = sources.values.contains { entry in
-            guard let sourceTime = entry.snapshot?.state.time else { return false }
-            return (time - sourceTime) < .zero
-        }
-        if anySourceAhead {
-            return InternalStateUpdate(timeSnapshot: timedata)
-        }
+    private func updateClock(measurementTime: Timestamp64) throws -> InternalStateUpdate {
+        // A given source's filter can't go backwards, so combine at the latest time instead of
+        // discarding the measurement.
+        let time = sources.values
+            .compactMap { $0.snapshot?.state.time }
+            .reduce(measurementTime) { Swift.max($0, $1) }
 
         for id in Array(sources.keys) {
             guard var snapshot = sources[id]?.snapshot else { continue }

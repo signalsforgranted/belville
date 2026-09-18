@@ -239,7 +239,7 @@ extension NTPClient {
             await controller.currentSnapshot()
         }
 
-        let synchronisers: [any Service] = connections.map {
+        var synchronisers: [any Service] = connections.map {
             NTPSynchroniser(
                 connection: $0,
                 controller: controller,
@@ -249,10 +249,41 @@ extension NTPClient {
                 sourceConfig: config.sourceConfig
             )
         }
+        if let pps = config.pps {
+            synchronisers += ppsSynchronisers(pps, controller: controller)
+        }
         return NTPSynchronisation(
             service: ServiceGroup(services: synchronisers, logger: self.logger),
             currentSnapshot: currentSnapshot
         )
+    }
+
+    private func ppsSynchronisers<C: NTPClock>(
+        _ endpoint: PPSEndpoint,
+        controller: KalmanClockController<C>
+    ) -> [any Service] {
+        #if os(Linux)
+        do {
+            return [
+                PPSSynchroniser(
+                    source: try PPSCharacterDevice(path: endpoint.device),
+                    controller: controller,
+                    endpoint: endpoint,
+                    clock: ContinuousClock(),
+                    logger: self.logger,
+                    sourceConfig: endpoint.sourceConfig
+                )
+            ]
+        } catch {
+            self.logger.warning("Skipping PPS source \(endpoint.device): \(error)")
+            return []
+        }
+        #else
+        self.logger.warning(
+            "PPS source \(endpoint.device) configured, but PPS is only supported on Linux, this source won't be used"
+        )
+        return []
+        #endif
     }
 
 }
