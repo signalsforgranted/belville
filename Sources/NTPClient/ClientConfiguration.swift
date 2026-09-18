@@ -124,7 +124,7 @@ public struct PPSEndpoint: Sendable {
         self.armingThreshold = NTPDuration(
             seconds: config.double(forKey: "arming_threshold_seconds", default: armingThreshold.toSeconds())
         )
-        self.fetchIntervalSeconds = config.double(forKey: "fetch_interval_milliseconds", default: fetchIntervalSeconds)
+        self.fetchIntervalSeconds = config.double(forKey: "fetch_interval_seconds", default: fetchIntervalSeconds)
         self.pulseTimeoutSeconds = config.double(forKey: "pulse_timeout_seconds", default: pulseTimeoutSeconds)
     }
 

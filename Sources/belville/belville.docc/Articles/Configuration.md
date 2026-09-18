@@ -150,7 +150,7 @@ GNSS receiver.
 | `pps.accuracy_seconds`             |    1e-6     | Accuracy of the reference pulses (1 µs)        |
 | `pps.precision_log2_seconds`       |    -23      | Reported precision as power of 2 seconds       |
 | `pps.arming_threshold_seconds`     |    0.05     | Largest dispersion which identifies the second |
-| `pps.fetch_interval_milliseconds`  |    500      | Interval to fetch time from the PPS source     |
+| `pps.fetch_interval_seconds`  |    500      | Interval to fetch time from the PPS source     |
 | `pps.pulse_timeout_seconds`        |     10      | Timeout if no PPS signal is received           |
 
 ## NTP Client Tuning Parameters
