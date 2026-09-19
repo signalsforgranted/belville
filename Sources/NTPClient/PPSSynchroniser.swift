@@ -50,6 +50,25 @@ public struct PPSSynchroniser<C: NTPClock, Clk: _Concurrency.Clock>: Service whe
 
 extension PPSSynchroniser {
 
+    /// Lifecycle of the source
+    private enum Stage {
+
+        /// Started, nothing observed yet
+        case idle
+
+        /// Pulses arriving but not close enough for use
+        case pulsing
+
+        /// Feeding measurements
+        case armed  // and dangerous
+
+        /// The filter is using them
+        case contributing
+
+        /// No pulse within timeout
+        case stalled
+    }
+
     public func run() async throws {
         await cancelWhenGracefulShutdown {
             var sourceController = await controller.addPeriodicSource(
@@ -60,11 +79,19 @@ extension PPSSynchroniser {
             var nextFetch = self.clock.now
             var nextFeed = self.clock.now
             var nextTimeUpdate: Clk.Instant?
-            var lastSequence: UInt32?
             var lastPulse = self.clock.now
-            var armed = false
-            var contributed = false
-            var pending: PPSPulse?
+
+            var lastSeen: UInt32?
+            var lastFed: UInt32?
+
+            var stage = Stage.idle
+            @discardableResult
+            func enter(_ next: Stage, level: Logger.Level = .info) -> Bool {
+                guard stage != next else { return false }
+                stage = next
+                logger.log(level: level, "PPS source \(endpoint.device) in state \(next)")
+                return true
+            }
 
             while !Task.isCancelled {
                 do {
@@ -75,31 +102,32 @@ extension PPSSynchroniser {
                         nextTimeUpdate = Self.deadline(from: update.nextUpdate, clock: self.clock)
                     }
 
-                    // Hold onto a new pulse until the gate opens
-                    if let pulse = try self.source.fetch(), pulse.sequence != lastSequence {
-                        lastSequence = pulse.sequence
+                    // `PPS_FETCH` reports the last pulse captured instead of consuming a queue
+                    let pulse = try self.source.fetch()
+                    if let pulse, pulse.sequence != lastSeen {
+                        lastSeen = pulse.sequence
                         lastPulse = self.clock.now
-                        pending = pulse
+                        if stage == .idle || stage == .stalled { enter(.pulsing) }
                     } else if self.clock.now >= lastPulse.advanced(by: endpoint.pulseTimeout) {
-                        await controller.sourceUpdate(self.sourceId, usable: false)
-                        armed = false
+                        if enter(.stalled, level: .warning) {
+                            await controller.sourceUpdate(self.sourceId, usable: false)
+                        }
                     }
-                    // Supply the newest pulse held matching the rate the filter demands
-                    guard self.clock.now >= nextFeed, let pulse = pending else { continue }
-                    pending = nil
+                    // Feed the current pulse at the rate the filter needs
+                    guard self.clock.now >= nextFeed, let pulse, pulse.sequence != lastFed else { continue }
+                    lastFed = pulse.sequence
                     let timestamp = Timestamp64.fromTimeSpecToTimestamp64(pulse.time)
 
                     // Pulses mark a second, but not *which* second, so we rely on a two-way source
                     // (e.g. an NTP source) which has the clock close enough to tell.
-                    if !armed {
+                    if stage == .pulsing {
                         guard
                             await controller.isDisciplined(
                                 within: endpoint.armingThreshold,
                                 at: timestamp
                             )
                         else { continue }
-                        armed = true
-                        logger.info("PPS source armed against consensus time!")
+                        enter(.armed)
                     }
 
                     for steer in await controller.takePendingSteers(self.sourceId) {
@@ -123,11 +151,9 @@ extension PPSSynchroniser {
                         )
                     }
                     if let message = sourceController.handle(measurement: measurement) {
-                        if !contributed {
-                            contributed = true
-                            logger.info("PPS source contributing to consensus")
+                        if enter(.contributing) {
+                            await controller.sourceUpdate(self.sourceId, usable: true)
                         }
-                        await controller.sourceUpdate(self.sourceId, usable: true)
                         let update = try await controller.sourceMessage(self.sourceId, message: message)
                         if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
                             nextTimeUpdate = deadline
@@ -148,7 +174,9 @@ extension PPSSynchroniser {
                     break
                 } catch {
                     logger.error("PPS fetch failed: \(error)")
-                    await controller.sourceUpdate(self.sourceId, usable: false)
+                    if enter(.stalled, level: .warning) {
+                        await controller.sourceUpdate(self.sourceId, usable: false)
+                    }
                     nextFetch = clock.now.advanced(by: self.sourceConfig.pollRetryInterval)
                 }
             }
