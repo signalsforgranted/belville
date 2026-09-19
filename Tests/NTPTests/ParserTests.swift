@@ -31,7 +31,7 @@ struct NTPParserTests {
         var bytes: [UInt8] = []
         var chunk = [UInt8](repeating: 0, count: 2048)
         while true {
-            let bytesRead = try chunk.withUnsafeMutableBytes { try fd.read(into: $0) }
+            let bytesRead = try chunk.withUnsafeMutableBytes { try unsafe fd.read(into: $0) }
             if bytesRead == 0 { break }
             bytes.append(contentsOf: chunk[0..<bytesRead])
         }

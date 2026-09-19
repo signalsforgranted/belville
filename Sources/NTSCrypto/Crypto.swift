@@ -115,8 +115,8 @@ enum SIVEngine {
             throw SIVErrors.InvalidKeySize()
         }
         let half = expectedKeyLength / 2
-        return key.withUnsafeBytes { rawKey in
-            (SymmetricKey(data: rawKey.prefix(half)), SymmetricKey(data: rawKey.suffix(half)))
+        return unsafe key.withUnsafeBytes { rawKey in
+            unsafe (SymmetricKey(data: rawKey.prefix(half)), SymmetricKey(data: rawKey.suffix(half)))
         }
     }
 
@@ -194,7 +194,7 @@ enum S2V {
     private static func cmac(key: SymmetricKey, message: [UInt8]) throws -> [UInt8] {
         var mac = try AES.CMAC(key: key)
         mac.update(data: message)
-        return mac.finalize().withUnsafeBytes { Array($0) }
+        return Array(mac.finalize())
     }
 
     static func xor(_ a: [UInt8], _ b: [UInt8]) -> [UInt8] {

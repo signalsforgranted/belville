@@ -59,7 +59,8 @@ let package = Package(
     targets: [
         .target(
             name: "Clock",
-            dependencies: [.target(name: "ClockPlatform")]
+            dependencies: [.target(name: "ClockPlatform")],
+            swiftSettings: swiftSettings
         ),
         .target(name: "ClockPlatform"),
         .target(
@@ -67,7 +68,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Clock"),
                 .product(name: "NIOCore", package: "swift-nio"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTPClient",
@@ -82,7 +84,8 @@ let package = Package(
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "Yams", package: "Yams"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTPServer",
@@ -95,7 +98,8 @@ let package = Package(
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTS",
@@ -104,7 +108,8 @@ let package = Package(
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTSClient",
@@ -116,7 +121,8 @@ let package = Package(
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTSCrypto",
@@ -124,7 +130,8 @@ let package = Package(
                 .target(name: "NTP"),
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "CryptoExtras", package: "swift-crypto"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "NTSServer",
@@ -136,7 +143,8 @@ let package = Package(
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "Metrics", package: "swift-metrics"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "Sync",
@@ -145,7 +153,8 @@ let package = Package(
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "Metrics", package: "swift-metrics"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .executableTarget(
             name: "arnold",
@@ -156,7 +165,8 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .executableTarget(
             name: "belville",
@@ -167,11 +177,13 @@ let package = Package(
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Configuration", package: "swift-configuration"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "ClockTests",
-            dependencies: ["Clock"]
+            dependencies: ["Clock"],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTPTests",
@@ -181,7 +193,8 @@ let package = Package(
             ],
             resources: [
                 .copy("Fixtures")
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTPClientTests",
@@ -191,7 +204,8 @@ let package = Package(
                 .target(name: "Sync"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "Clocks", package: "swift-clocks"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTPServerTests",
@@ -201,7 +215,8 @@ let package = Package(
                 .target(name: "NTPServer"),
                 .target(name: "NTSClient"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTSTests",
@@ -209,18 +224,21 @@ let package = Package(
                 .target(name: "NTS"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTSClientTests",
             dependencies: [
                 .target(name: "NTS"),
                 .target(name: "NTSClient"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTSCryptoTests",
-            dependencies: ["NTSCrypto"]
+            dependencies: ["NTSCrypto"],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NTSServerTests",
@@ -228,11 +246,20 @@ let package = Package(
                 .target(name: "NTS"),
                 .target(name: "NTSServer"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "SyncTests",
-            dependencies: ["Sync"]
+            dependencies: ["Sync"],
+            swiftSettings: swiftSettings
         ),
     ]
 )
+
+var swiftSettings: [SwiftSetting] {
+    [
+        .strictMemorySafety(),
+        .treatAllWarnings(as: .error),
+    ]
+}

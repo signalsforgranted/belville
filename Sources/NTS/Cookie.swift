@@ -96,7 +96,7 @@ public enum NTSCookieErrors: Sendable {
 /// NTS Cookie
 public enum NTSCookie {
     public static func seal(key: NTSCookieKey, plaintext: NTSCookiePlaintext) throws -> [UInt8] {
-        let nonce = SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) }
+        let nonce = unsafe SymmetricKey(size: .bits128).withUnsafeBytes { unsafe Array($0) }
         let (tag, ciphertext) = try AESSIVCMAC256.seal(
             key: key.key,
             plaintext: plaintext.encoded,

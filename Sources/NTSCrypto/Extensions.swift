@@ -75,7 +75,7 @@ public struct NTSExtensions {
             try NTPExtension.to(ext, version: 4, to: &buffer)
         }
         let plaintext = buffer.readBytes(length: buffer.readableBytes) ?? []
-        let nonce = SymmetricKey(size: .bits128).withUnsafeBytes { Array($0) }
+        let nonce = unsafe SymmetricKey(size: .bits128).withUnsafeBytes { unsafe Array($0) }
         let (tag, ciphertext) = try AESSIVCMAC256.seal(
             key: SymmetricKey(data: key),
             plaintext: plaintext,

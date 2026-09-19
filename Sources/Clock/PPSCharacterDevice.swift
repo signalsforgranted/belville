@@ -57,7 +57,7 @@ public final class PPSCharacterDevice: PPSSource {
     private let descriptor: Int32
 
     public init(path: String) throws {
-        let descriptor = open(path, O_RDONLY)
+        let descriptor = unsafe open(path, O_RDONLY)
         guard descriptor >= 0 else {
             throw PPSErrors.DeviceOpenError(errno: errno)
         }
@@ -73,7 +73,7 @@ public final class PPSCharacterDevice: PPSSource {
     /// - Returns: The `OptionSet` of potential capabilities supported
     public func capabilities() throws -> PPSCapabilities {
         var capabilities: Int32 = 0
-        guard belville_pps_getcap(self.descriptor, &capabilities) == 0 else {
+        guard unsafe belville_pps_getcap(self.descriptor, &capabilities) == 0 else {
             throw PPSErrors.CapabilitiesReadError(errno: errno)
         }
         return PPSCapabilities(rawValue: capabilities)
@@ -84,7 +84,7 @@ public final class PPSCharacterDevice: PPSSource {
     /// - Returns: Time of a given PPS pulse, and sequence
     public func fetch() throws -> PPSPulse? {
         var data = PPSFetchData.lastCaptured
-        guard belville_pps_fetch(self.descriptor, &data) == 0 else {
+        guard unsafe belville_pps_fetch(self.descriptor, &data) == 0 else {
             throw PPSErrors.FetchError(errno: errno)
         }
         guard data.info.assert_sequence > 0 else {
@@ -104,7 +104,7 @@ public final class PPSCharacterDevice: PPSSource {
             throw PPSErrors.AssertCaptureUnsupported()
         }
         var params = PPSParameters()
-        guard belville_pps_getparams(self.descriptor, &params) == 0 else {
+        guard unsafe belville_pps_getparams(self.descriptor, &params) == 0 else {
             throw PPSErrors.ParameterReadError(errno: errno)
         }
         guard !params.captureMode.contains(.captureAssert) else {
@@ -112,7 +112,7 @@ public final class PPSCharacterDevice: PPSSource {
         }
         params.api_version = PPSParameters.apiVersion
         params.captureMode.insert(.captureAssert)
-        guard belville_pps_setparams(self.descriptor, &params) == 0 else {
+        guard unsafe belville_pps_setparams(self.descriptor, &params) == 0 else {
             throw PPSErrors.ParameterUpdateError(errno: errno)
         }
     }

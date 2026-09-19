@@ -72,8 +72,8 @@ extension Clock {
     ///   - id: The clock ID/type
     ///   - tp: The timespec struct to update.
     /// - Returns: An integer where 0 is success, and a -1 indicates an error.
-    public static func sys_clock_gettime(_ id: Clock.ClockId, _ tp: UnsafeMutablePointer<TimeSpec>) -> CInt {
-        clock_gettime(id, tp)
+    public static func sys_clock_gettime(_ id: Clock.ClockId, _ tp: inout TimeSpec) -> CInt {
+        unsafe clock_gettime(id, &tp)
     }
 
     /// Set the clock to the given time
@@ -84,8 +84,8 @@ extension Clock {
     ///   - id: The clock ID/type
     ///   - tp: The timespec struct to update.
     /// - Returns: An integer where 0 is success, and a -1 indicates an error.
-    public static func sys_clock_settime(_ id: Clock.ClockId, _ tp: UnsafeMutablePointer<TimeSpec>) -> CInt {
-        clock_settime(id, tp)
+    public static func sys_clock_settime(_ id: Clock.ClockId, _ tp: inout TimeSpec) -> CInt {
+        unsafe clock_settime(id, &tp)
     }
 
     /// Gradually adjust system time
@@ -97,9 +97,9 @@ extension Clock {
     /// - Returns: An integer where 0 is success, and a -1 indicates an error.
     public static func sys_adjtime(
         _ delta: UnsafePointer<Clock.TimeVal>,
-        _ oldDelta: UnsafeMutablePointer<Clock.TimeVal>
+        _ oldDelta: inout Clock.TimeVal
     ) -> CInt {
-        adjtime(delta, oldDelta)
+        unsafe adjtime(delta, &oldDelta)
     }
 
     /// The finest interval the machine's clock can distinguish, in seconds.
@@ -172,8 +172,8 @@ extension TimeX {
     /// - Parameter buf: Fields to apply, selected by `buf.modes`. The kernel will write the the
     ///                  current clock state back into the same structure.
     /// - Returns: Clock state (0-5) on success, or -1 on error.
-    public static func sys_adjtimex(_ buf: UnsafeMutablePointer<TimeX>) -> CInt {
-        adjtimex(buf)
+    public static func sys_adjtimex(_ buf: inout TimeX) -> CInt {
+        unsafe adjtimex(&buf)
     }
 
     /// Get the current system clock frequency as ppm
