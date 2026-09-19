@@ -79,7 +79,7 @@ public final class PPSCharacterDevice: PPSSource {
         return PPSCapabilities(rawValue: capabilities)
     }
 
-    /// Fetch a
+    /// Fetch a pulse
     /// - Throws: If the underlying system call fails
     /// - Returns: Time of a given PPS pulse, and sequence
     public func fetch() throws -> PPSPulse? {

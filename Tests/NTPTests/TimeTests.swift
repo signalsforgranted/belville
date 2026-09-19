@@ -34,7 +34,8 @@ struct NTPTimeTests {
 
     @Test("Time32 instantiation")
     func testTime32() {
-        let time32: UInt32 = 2_130_706_433  // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
+        // in case you're curious, it's 127.0.0.1 which is also conveniently a 32 bit value.
+        let time32: UInt32 = 2_130_706_433
         let got = Time32(time32)
         #expect(got.seconds == 7)
         #expect(got.fraction == 251_658_241)
