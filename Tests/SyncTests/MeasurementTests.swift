@@ -14,7 +14,7 @@ import Testing
 
 @testable import Sync
 
-struct MeasurementTests {
+struct TwoWayMeasurementTests {
 
     @Test("Symmetric round trip with no offset")
     func computeTwoWayValues() {
@@ -72,4 +72,51 @@ struct MeasurementTests {
         #expect(result.delay == NTPDuration(Int64(10) << 32))
     }
 
+}
+struct OneWayMeasurementTests {
+    @Test("Pulse after the second boundary reports the clock as ahead")
+    func pulseAfterBoundary() {
+        let pulse = Timestamp64(UInt64(10) << 32 | (1 << 30))  // 10.25s
+        let result = OneWayMeasurement.compute(pulse: pulse, rootDispersion: .zero, precision: -23)
+
+        #expect(result.offset == NTPDuration(-(1 << 30)))  // -0.25s
+        #expect(result.localtime == pulse)
+        #expect(result.rootDelay == .zero)
+        #expect(result.leap == .unknown)
+        #expect(result.synchronised)
+    }
+
+    @Test("Pulse before the next boundary reports the clock as behind")
+    func pulseBeforeBoundary() {
+        let pulse = Timestamp64(UInt64(10) << 32 | (3 << 30))  // 10.75s
+        let result = OneWayMeasurement.compute(pulse: pulse, rootDispersion: .zero, precision: -23)
+
+        #expect(result.offset == NTPDuration(1 << 30))  // +0.25s
+    }
+
+    @Test("Pulse exactly on the boundary has no offset")
+    func pulseOnBoundary() {
+        let pulse = Timestamp64(UInt64(10) << 32)
+        #expect(OneWayMeasurement.offset(of: pulse) == .zero)
+    }
+
+    @Test("Pulse exactly half a second out folds positive")
+    func pulseAtHalfSecond() {
+        let pulse = Timestamp64(UInt64(10) << 32 | (1 << 31))
+        #expect(OneWayMeasurement.offset(of: pulse) == NTPDuration(1 << 31))
+    }
+
+    @Test("Correction moves the offset but not the measurement time")
+    func correctionLeavesLocaltime() {
+        let pulse = Timestamp64(UInt64(10) << 32 | (1 << 30))
+        let result = OneWayMeasurement.compute(
+            pulse: pulse,
+            correction: NTPDuration(seconds: 0.001),
+            rootDispersion: .zero,
+            precision: -23
+        )
+
+        #expect(result.offset == NTPDuration(-(1 << 30)) + NTPDuration(seconds: 0.001))
+        #expect(result.localtime == pulse)
+    }
 }
