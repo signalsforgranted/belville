@@ -33,9 +33,9 @@ let package = Package(
         .executable(name: "belville", targets: ["belville"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-system", from: "1.6.0"),
-        .package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
-        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-system", from: "1.8.0"),
+        .package(url: "https://github.com/apple/swift-nio", from: "2.103.0"),
+        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.12.0"),
 
         .package(url: "https://github.com/apple/swift-async-dns-resolver", .upToNextMajor(from: "0.1.0")),
 
@@ -49,7 +49,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-configuration", from: "1.2.0", traits: [.defaults, "YAML"]),
         .package(url: "https://github.com/jpsim/Yams", from: "6.2.2"),
 
-        .package(url: "https://github.com/apple/swift-log", from: "1.14.0"),
+        .package(url: "https://github.com/apple/swift-log", from: "1.15.0"),
         .package(url: "https://github.com/apple/swift-metrics", "1.0.0"..<"3.0.0"),
 
         // Test and development dependencies
