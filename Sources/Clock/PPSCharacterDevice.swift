@@ -69,6 +69,8 @@ public final class PPSCharacterDevice: PPSSource {
         close(self.descriptor)
     }
 
+    /// Check the supported capabilities of the PPS source
+    ///
     /// - Throws: If the underlying system call fails
     /// - Returns: The `OptionSet` of potential capabilities supported
     public func capabilities() throws -> PPSCapabilities {
@@ -80,6 +82,7 @@ public final class PPSCharacterDevice: PPSSource {
     }
 
     /// Fetch a pulse
+    ///
     /// - Throws: If the underlying system call fails
     /// - Returns: Time of a given PPS pulse, and sequence
     public func fetch() throws -> PPSPulse? {

@@ -15,7 +15,7 @@
 /// [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) project uses this structure and its
 /// authors state they are confident `SystemRandomNumberGenerator` is sufficient, however from what
 /// has been found on the internet some concerns appear to remain. For the time being this is most
-/// likely sufficient.
+/// likely sufficient for our various use cases.
 package struct RNG: RandomNumberGenerator {
     private var baseRNG: SystemRandomNumberGenerator
 
