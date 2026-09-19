@@ -17,9 +17,9 @@ import NTP
 /// This is used when measuring against a non-NTP source, for example PPS.
 ///
 /// - Note: A pulse says where the second boundary is, not which specific second it is.
-///         The called _must_ have the clock within under half a second from a two-way source
+///         The caller _must_ have the clock within under half a second from a two-way source
 ///         before feeding measurements and register the source with a period of a second so that
-///         the filter holds offsets, and selection keeps it out of the vote.
+///         the filter folds, and selection keeps it out of the vote.
 public enum OneWayMeasurement {
 
     /// Offset of the pulse from the second boundary it marks, give or take ±0.5 seconds.
