@@ -152,24 +152,22 @@ class Wynne:
                 continue
             t1, t4 = c['to_server'], c['from_server']
             t2, t3 = s['to_server'], s['from_server']
-            claimed_t1 = Wynne.ntp_to_unix_ns(c['request'][2])
             _, claimed_t2, claimed_t3 = s['response']
             sample = {
                 't1': t1,
                 'server_turnaround': t3 - t2,
                 'server_rx_error': Wynne.ntp_to_unix_ns(claimed_t2) - t2,
                 'server_tx_error': t3 - Wynne.ntp_to_unix_ns(claimed_t3),
-                'client_tx_error': claimed_t1 - t1,
                 'true_rtt': t4 - t1,
                 'forward_delay': t2 - t1,
                 'reverse_delay': t4 - t3,
             }
             row = recorded_client.get(cookie)
             if row is not None:
+                sample['client_tx_error'] = row['t1_ns'] - t1
                 sample['client_rx_error'] = row['t4_ns'] - t4
                 sample['offset_error'] = row['offset_ns'] - ((t2 - t1) + (t3 - t4)) // 2 # TODO: Can't we use this from
-                claimed = ((row['t1_ns'], claimed_t1),
-                           (row['t2_ns'], Wynne.ntp_to_unix_ns(claimed_t2)),
+                claimed = ((row['t2_ns'], Wynne.ntp_to_unix_ns(claimed_t2)),
                            (row['t3_ns'], Wynne.ntp_to_unix_ns(claimed_t3)))
                 # ±1 ns: wynne's raw clock reads versus the same instants round-tripped
                 if any(abs(a - b) > 1 for a, b in claimed):
