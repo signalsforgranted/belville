@@ -20,7 +20,8 @@ struct SourceTests {
         center: Double,
         uncertainty: Double,
         delay: Double,
-        period: Double? = nil
+        period: Double? = nil,
+        sourceUncertainty: Double = 0.01
     )
         -> SourceSnapshot
     {
@@ -34,7 +35,7 @@ struct SourceTests {
             wander: 0,
             delay: delay,
             period: period,
-            sourceUncertainty: NTPDuration(seconds: 0.01),
+            sourceUncertainty: NTPDuration(seconds: sourceUncertainty),
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
             synchronised: true,
@@ -261,6 +262,74 @@ struct SourceTests {
             sources: sources
         )
         #expect(result.count == 0)
+    }
+
+    @Test("a source's advertised dispersion widens the interval it presents")
+    func advertisedDispersionWidensRadius() {
+        // Statistically tight sources 40ms apart. They only agree once each admits to the
+        // dispersion it advertises, which `combine` already accounts for.
+        func sources(dispersion: Double) -> [SourceSnapshot] {
+            [
+                snapshot(center: 0.0, uncertainty: 0.001, delay: 0.001, sourceUncertainty: dispersion),
+                snapshot(center: 0.0, uncertainty: 0.001, delay: 0.001, sourceUncertainty: dispersion),
+                snapshot(center: 0.04, uncertainty: 0.001, delay: 0.001, sourceUncertainty: dispersion),
+            ]
+        }
+        var syncConfig = SynchronisationConfig()
+        syncConfig.minimumAgreeingSources = 3
+
+        #expect(
+            SourceSelector.select(
+                syncConfig: syncConfig,
+                kalmanConfig: KalmanConfig(),
+                sources: sources(dispersion: 0.001)
+            ).isEmpty
+        )
+        #expect(
+            SourceSelector.select(
+                syncConfig: syncConfig,
+                kalmanConfig: KalmanConfig(),
+                sources: sources(dispersion: 0.05)
+            ).count == 3
+        )
+    }
+
+    @Test("a periodic source is judged on its agreement tolerance, not its own radius")
+    func periodicUsesTolerance() {
+        func sources(periodicCenter: Double) -> [SourceSnapshot] {
+            [
+                snapshot(center: 0.0, uncertainty: 0.0005, delay: 0.0005, sourceUncertainty: 0.0),
+                snapshot(center: 0.0, uncertainty: 0.0005, delay: 0.0005, sourceUncertainty: 0.0),
+                snapshot(
+                    center: periodicCenter,
+                    uncertainty: 1e-6,
+                    delay: 1e-6,
+                    period: 1.0,
+                    sourceUncertainty: 0.0
+                ),
+            ]
+        }
+        var syncConfig = SynchronisationConfig()
+        syncConfig.minimumAgreeingSources = 2
+        var kalmanConfig = KalmanConfig()
+        kalmanConfig.maximumPeriodicDisagreement = 0.05
+
+        // 20ms out: far beyond its own microsecond radius, well inside the tolerance.
+        #expect(
+            SourceSelector.select(
+                syncConfig: syncConfig,
+                kalmanConfig: kalmanConfig,
+                sources: sources(periodicCenter: 0.02)
+            ).count == 3
+        )
+        // 80ms out: past the tolerance, so it drops while the two-way pair still agree.
+        #expect(
+            SourceSelector.select(
+                syncConfig: syncConfig,
+                kalmanConfig: kalmanConfig,
+                sources: sources(periodicCenter: 0.08)
+            ).count == 2
+        )
     }
 
 }
