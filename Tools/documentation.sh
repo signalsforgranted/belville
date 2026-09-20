@@ -95,7 +95,7 @@ lint() {
 
 # Generate Documentation archive
 docs() {
-    generate "$DOCS_OUTPUT_DIR" --enable-expiremental-combined-documentation;
+    generate "$DOCS_OUTPUT_DIR" --enable-experimental-combined-documentation;
     echo "Documentation archive written to ${DOCS_OUTPUT_DIR}";
 }
 
@@ -111,7 +111,7 @@ manpages() {
 # Generate a static website with the documentation
 site() {
     generate "$DOCS_OUTPUT_DIR" \
-        --enable-expiremental-combined-documentation \
+        --enable-experimental-combined-documentation \
         --transform-for-static-hosting \
         --hosting-base-path "$DOCS_BASE_PATH";
     echo "Site written to ${DOCS_OUTPUT_DIR} with base path /${DOCS_BASE_PATH}";
