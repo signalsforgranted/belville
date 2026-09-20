@@ -68,16 +68,7 @@ extension NTPServerProcessor {
         res.poll = config.pollingInterval
         res.precision = self.precision
         res.extensions = handleExtensions(req.extensions ?? [])
-
-        // In an ideal world, we would not be setting the transmission timestamp at this point,
-        // but instead set the value as late as possible just before packet transmission.
-        // This may impact potential accuracy,
-        // TODO: Switch to using timestamping upstream (requires changes to swift-nio)
-        var txTimestamp = Clock.TimeSpec()
-        guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0 else { return nil }
-
         res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
-        res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
         if let upstreamSource {
             res.rootDelay = await upstreamSource.rootDelay.toTime32()
@@ -95,7 +86,13 @@ extension NTPServerProcessor {
         } else {
             res.leapIndicator = .unknown
         }
+
+        // TODO: Switch to using timestamping upstream (requires changes to swift-nio)
         // TODO: work out what this means for non-UTC timescales
+        var txTimestamp = Clock.TimeSpec()
+        guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0 else { return nil }
+        res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
+
         return res
     }
 
