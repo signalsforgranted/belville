@@ -144,16 +144,16 @@ appropriate for deployments acquiring a PPS signal from a GNSS receiver.
 > stable over reboots. Check which device is which with `cat /sys/class/pps/pps*/name`, and consider
 > using a udev symlink instead of relying on the device number.
 
-|                   Key                     |   Default   |                  Description                   |
-|-------------------------------------------|-------------|------------------------------------------------|
-| `ntp_client.pps.device`                   |  required   | Path to the device (e.g. `/dev/pps0`)          |
-| `ntp_client.pps.correction_nanoseconds`   |      0      | Fixed correction to apply to the time based on |
-| `ntp_client.pps.jitter_seconds`           |    1e-6     | Standard deviation of timestamping each pulse  |
-| `ntp_client.pps.accuracy_seconds`         |    1e-6     | Accuracy of the reference pulses (1 µs)        |
-| `ntp_client.pps.precision_log2_seconds`   |    -23      | Reported precision as power of 2 seconds       |
-| `ntp_client.pps.arming_threshold_seconds` |    0.05     | Largest dispersion which identifies the second |
-| `ntp_client.pps.fetch_interval_seconds`   |    0.5      | Interval to fetch time from the PPS source     |
-| `ntp_client.pps.pulse_timeout_seconds`    |     10      | Timeout if no PPS signal is received           |
+|                   Key                     |   Default   |                  Description                       |
+|-------------------------------------------|-------------|----------------------------------------------------|
+| `ntp_client.pps.device`                   |  required   | Path to the device (e.g. `/dev/pps0`)              |
+| `ntp_client.pps.correction_nanoseconds`   |      0      | Fixed correction to apply to the time based on     |
+| `ntp_client.pps.jitter_seconds`           |    1e-6     | Standard deviation of timestamping each pulse      |
+| `ntp_client.pps.accuracy_seconds`         |    1e-6     | Accuracy of the reference pulses (1 µs)            |
+| `ntp_client.pps.precision_log2_seconds`   |    -23      | Reported precision as power of 2 seconds           |
+| `ntp_client.pps.arming_threshold_seconds` |    0.05     | Largest dispersion which identifies the second [2] |
+| `ntp_client.pps.fetch_interval_seconds`   |    0.5      | Interval to fetch time from the PPS source         |
+| `ntp_client.pps.pulse_timeout_seconds`    |     10      | Timeout if no PPS signal is received               |
 
 ## NTP Client Tuning Parameters
 
@@ -224,7 +224,7 @@ there is no limit in that direction, and each threshold defines a "forward" and 
 | `kalman.delay_outlier_threshold`       |   5.0   | Standard deviations above which a high-delay measurement is rejected      |
 | `kalman.initial_wander`                |   1e-8  | Initial estimate of clock wander, in s/s²                                 |
 | `kalman.initial_frequency_uncertainty` | 100e-6  | Initial uncertainty of frequency difference, in s/s                       |
-| `kalman.maximum_source_uncertainty`    |  0.250  | Seconds of source uncertainty beyond which it is disregarded              |
+| `kalman.maximum_source_uncertainty`    |  0.250  | Seconds of source uncertainty beyond which it is disregarded [3]          |
 | `kalman.range_statistical_weight`      |   2.0   | Weight of statistical uncertainty when constructing overlap ranges        |
 | `kalman.range_delay_weight`            |  0.25   | Weight of delay uncertainty when constructing overlap ranges              |
 | `kalman.steer_offset_threshold`        |   2.0   | Standard deviations the offset must reach before correcting               |
@@ -240,3 +240,13 @@ there is no limit in that direction, and each threshold defines a "forward" and 
 | `kalman.maximum_periodic_disagreement` |   0.05  | Seconds a source's offset may be outside agreed interval and still usable.|
 
 1: `kalman.step_threshold` should not be set to a value exceeding `synchronisation.*_panic_threshold` values.
+
+2: `kalman.maximum_periodic_disagreement` and `ntp_client.pps.arming_threshold_seconds` answer the
+same question — how close the clock must be for a pulse to be marking the second it appears to mark
+— one at startup and the other on every selection. Set them to the same value whenever PPS + NTP is
+being used. If the two values are not identical, a source can arm successfully and then be excluded
+from every consensus that follows.
+
+3: `kalman.maximum_source_uncertainty` is measured against a source's whole interval, which is made
+up of its statistical spread, its measured delay, and the root dispersion. A server declaring more
+dispersion than this limit is therefore disregarded.

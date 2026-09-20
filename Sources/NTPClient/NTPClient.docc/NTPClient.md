@@ -31,10 +31,15 @@ TODO: Discuss the inteface
 - ``NTPServerEndpoint``
 - ``NTPClientOptions``
 
+### Configuring a PPS Source
+
+- ``PPSEndpoint``
+
 ### Synchronising the Clock
 
 - ``NTPSynchronisation``
 - ``NTPSynchroniser``
+- ``PPSSynchroniser``
 - ``SystemClock``
 - ``QueryOnlyClock``
 
