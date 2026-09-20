@@ -42,6 +42,9 @@ PCAP_PORT="123"
 # Network interface to capture from
 PCAP_IFACE="eth0"
 
+# Host at the other end, so we can filter out any unwanted adjacent traffic
+PCAP_HOST=""
+
 help() {
     cat <<HELP
 Set up and run an NTP implementation, capturing all packets with tcpdump.
@@ -58,6 +61,7 @@ job name.
       -i <iface>      Network interface to capture from (default: eth0)
       -j <job_name>   Unique name of the run (required)
       -p <udp_port>   UDP port to capture (default: 123)
+      -P <host>       Host/IP of the other end, to filter capture
 
       Client:
       -s <host>       Host/IP of server to query
@@ -97,6 +101,14 @@ run() {
     if [[ "$MODE" == "client" && -z "${SERVER_HOST:-}" ]]; then
         echo "Error: -s is required in client mode!" >&2  && exit 1
     fi
+
+    if [[ "$MODE" == "client" ]]; then
+        PCAP_HOST="${PCAP_HOST:-$SERVER_HOST}"
+    fi
+    PCAP_FILTER="udp port $PCAP_PORT"
+    if [[ -n "$PCAP_HOST" ]]; then
+        PCAP_FILTER="${PCAP_FILTER} and host ${PCAP_HOST}"
+    fi
     client_timeout="$(( (CLIENT_COUNT * CLIENT_INTERVAL * 2) / 1000 + 60 ))"
     prefix="${JOB_NAME}_${MODE}"
     OUTPUT_DIR="${DATA_DIR}/${prefix}"
@@ -111,7 +123,7 @@ run() {
     
     # Fire off packet capture, wait until we're ready before continuing
     tcpdump -i "$PCAP_IFACE" -Z "$SUDO_USER" -j host --time-stamp-precision=nano -s 0 -n -p \
-        -w "$PCAP_FILE" "udp port $PCAP_PORT" 2> "$LOG_FILE" &
+        -w "$PCAP_FILE" "$PCAP_FILTER" 2> "$LOG_FILE" &
     TCPDUMP_PID=$!
     until grep -q "listening on" "$LOG_FILE"; do
         kill -0 "$TCPDUMP_PID" 2>/dev/null || { cat "$LOG_FILE" >&2; exit 1; }
@@ -161,11 +173,19 @@ uncommitted=$(git -C "$PROJECT_BASE" status --porcelain | wc -l)
 governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
 port=$PCAP_PORT
 iface=$PCAP_IFACE
+filter=$PCAP_FILTER
 tstamp=host
 precision=ns
+META
+
+    # Only the client knows the offered load and which host it queried
+    if [[ "$MODE" == "client" ]]; then
+        cat >> "$META_FILE" <<META
+server=$SERVER_HOST
 count=$CLIENT_COUNT
 interval=$CLIENT_INTERVAL
 META
+    fi
 }
 
 # Check arguments and start process
@@ -173,7 +193,7 @@ if [[ $# -eq 0 ]]; then
     help;
 fi
 MODE="$1"; shift;
-while getopts ":i:j:p:s:c:n:h" opt; do
+while getopts ":i:j:p:P:s:c:n:h" opt; do
     case "$opt" in
         i) PCAP_IFACE="$OPTARG" ;;
         j) JOB_NAME="$OPTARG" ;;
@@ -181,6 +201,7 @@ while getopts ":i:j:p:s:c:n:h" opt; do
         s) SERVER_HOST="$OPTARG" ;;
         c) CLIENT_COUNT="$OPTARG" ;;
         n) CLIENT_INTERVAL="$OPTARG" ;;
+        P) PCAP_HOST="$OPTARG" ;;
         h) help ;;
         :)  echo "Option -$OPTARG requires an argument" >&2; exit 1 ;;
         \?) echo "Unknown option -$OPTARG" 1>&2 && exit 1 ;;
