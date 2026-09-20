@@ -87,7 +87,7 @@ public struct PPSCapabilities: OptionSet, Sendable {
     /// Reserved by the kernel for `poll(2)` support, "reserved for future use" (`PPS_CANPOLL`)
     public static let canPoll = PPSCapabilities(rawValue: 0x200)
 
-    /// Report timestamps as a ``Clock.TimeSpec`` (`PPS_TSFMT_TSPEC`)
+    /// Report timestamps as a `Clock.TimeSpec` (`PPS_TSFMT_TSPEC`)
     public static let timestampTimeSpec = PPSCapabilities(rawValue: 0x1000)
 
     /// Report timestamps in NTP's own format (`PPS_TSFMT_NTPFP`)

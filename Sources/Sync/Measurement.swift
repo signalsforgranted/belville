@@ -62,11 +62,11 @@ public enum OneWayMeasurement {
 ///
 /// ```
 ///      Server         T2   T3
-///         ------------+----+--------
-///                    /      \
-///           request /        \ response       ---> time
-///                  /          \
-///         --------+------------+-----
+///         ────────────┼─────┼────────
+///                    ╱       ╲
+///           request ╱         ╲ response    → time
+///                  ╱           ╲
+///         ────────┼─────────────┼─────
 ///      Client     T1           T4
 /// ```
 public enum TwoWayMeasurement {
