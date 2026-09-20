@@ -104,6 +104,9 @@ public struct KalmanConfig: Sendable {
     /// Seconds of clock movement the filter cannot account for.
     var meddlingThreshold: NTPDuration = NTPDuration(seconds: 5.0)
 
+    /// How far a source's offset may be outside the agreed interval and still be used.
+    var maximumPeriodicDisagreement: Double = 0.05
+
     /// Create a configuration with the default values for all parameters.
     public init() {}
 
@@ -208,6 +211,10 @@ public struct KalmanConfig: Sendable {
                 forKey: "kalman.meddling_threshold",
                 default: KalmanConfig.default.meddlingThreshold.toSeconds()
             )
+        )
+        self.maximumPeriodicDisagreement = config.double(
+            forKey: "kalman.maximum_periodic_disagreement",
+            default: KalmanConfig.default.maximumPeriodicDisagreement
         )
     }
 

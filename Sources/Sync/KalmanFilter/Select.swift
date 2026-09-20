@@ -33,9 +33,16 @@ struct SourceSelector {
         sources: [SourceSnapshot]
     ) -> [SourceSnapshot] {
 
+        /// Half-width of the interval in which this source's true time is believed to be skewed.
+        ///
+        /// The first two terms describe how precisely the source has been *observed*;
+        /// `sourceUncertainty` is what it says about its own *accuracy*, which `combine` already
+        /// honours via `addServerDispersion`. A source admitting to ten milliseconds of dispersion
+        /// should present an interval to match, not one built from how tightly its samples cluster.
         func radius(_ source: SourceSnapshot) -> Double {
             source.offsetUncertainty * kalmanConfig.rangeStatisticalWeight
                 + source.delay * kalmanConfig.rangeDelayWeight
+                + source.sourceUncertainty.toSeconds()
         }
 
         // Candidate sources must be under our uncertainty limit
@@ -88,8 +95,13 @@ struct SourceSelector {
         }
         return sources.filter { source in
             let r = radius(source)
-            return isCandidate(source, radius: r)
-                && source.offset - r <= maxTHigh
+            guard isCandidate(source, radius: r) else { return false }
+            guard source.period == nil else {
+                let tolerance = kalmanConfig.maximumPeriodicDisagreement
+                return source.offset - tolerance <= maxTHigh
+                    && source.offset + tolerance >= maxTLow
+            }
+            return source.offset - r <= maxTHigh
                 && source.offset + r >= maxTLow
         }
 

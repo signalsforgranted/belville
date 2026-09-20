@@ -237,5 +237,6 @@ there is no limit in that direction, and each threshold defines a "forward" and 
 | `kalman.maximum_frequency_steer`       |  495e-6 | Absolute maximum frequency correction, in s/s                             |
 | `kalman.ignore_server_dispersion`      | `false` | Ignore a server's advertised dispersion when synchronising                |
 | `kalman.meddling_threshold`            |   5.0   | Seconds of clock movement the filter cannot account for                   |
+| `kalman.maximum_periodic_disagreement` |   0.05  | Seconds a source's offset may be outside agreed interval and still usable.|
 
 1: `kalman.step_threshold` should not be set to a value exceeding `synchronisation.*_panic_threshold` values.
