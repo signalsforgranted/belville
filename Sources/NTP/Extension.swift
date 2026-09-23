@@ -324,8 +324,7 @@ extension NTPExtension {
         case .draftIdentification(let draft):
             payloadBuffer.writeString(draft)
 
-        case .unknownExtension(let identifier, let payload):
-            payloadBuffer.writeInteger(identifier)
+        case .unknownExtension(_, let payload):
             payloadBuffer.writeBytes(payload)
         }
 
