@@ -37,7 +37,7 @@ FAILCASES_DIR = FailCases/${TARGET}/
 DICT = Dictionaries/${TARGET}.dict
 
 # Flags when doing a merge of fuzz data
-MERGE_FLAGS = -print_funcs=0 -timeout=10
+MERGE_FLAGS = -print_funcs=0 -timeout=10 -max_len=2048
 
 # Fuzz run flags:
 # -print_funcs prevents libFuzzer forking the symboliser, which can hang.
@@ -45,6 +45,7 @@ MERGE_FLAGS = -print_funcs=0 -timeout=10
 FUZZ_FLAGS = -print_funcs=0 \
 		-print_final_stats=1 \
 		-timeout=10 \
+        -max_len=2048 \
 		-max_total_time=${MAX_TIME} \
 		-artifact_prefix=${FAILCASES_DIR} \
 		$(if $(wildcard ${DICT}),-dict=${DICT},)
@@ -59,7 +60,9 @@ FUZZ_ENV = SWIFT_BACKTRACE=enable=no \
 # Create required directories if they don't exist, and build the swift project.
 build:
 	@mkdir -p ${CORPUS_DIR} ${FAILCASES_DIR}
-	@swift build -c debug --sanitize=fuzzer
+	@swift build -c debug --sanitize=fuzzer \
+	    -Xswiftc -Xllvm -Xswiftc -sanitizer-coverage-pc-table \
+	    -Xcc -mllvm -Xcc -sanitizer-coverage-pc-table
 
 # Sometimes builds get broken when configuration changes, clean up
 clean:
