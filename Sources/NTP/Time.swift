@@ -199,11 +199,14 @@ public struct ShortTime: Sendable, Equatable {
         self.fraction = fraction
     }
 
-    /// Encode time for wire
-    ///
-    /// - Returns: A UInt32 representing the time
+    /// Convert to a `UInt32` value for the wire
     public func toUInt32() -> UInt32 {
         (UInt32(self.seconds) << 16) | UInt32(self.fraction)
+    }
+
+    /// Convert into an `NTPDuration`
+    public func toNTPDuration() -> NTPDuration {
+        NTPDuration(Int64(self.seconds) << 32 | Int64(self.fraction) << 16)
     }
 }
 

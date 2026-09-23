@@ -30,17 +30,17 @@ struct NTPPacketTests {
 
     @Test("NTPv5 Flags remain distinct")
     func testFlagsRoundTrip() throws {
-        var packet = NTPv5Packet.default
-        packet.flags = [.synchronized, .interleaved]
-
+        var packet = NTPPacket.v5Request
+        if case .v5(var fields) = packet.version {
+            fields.flags = [.synchronized, .interleaved]
+            packet.version = .v5(fields)
+        }
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer).packet
+        let parsed = try NTPParser.parse(buffer).packet
 
-        #expect(parsed.flags.rawValue == 0x3)
-        #expect(parsed.flags.contains(.synchronized))
-        #expect(parsed.flags.contains(.interleaved))
-        #expect(!parsed.flags.contains(.authenticationNak))
+        #expect(parsed == packet)
+        #expect(buffer.getInteger(at: 14, endianness: .big, as: UInt16.self) == 0x3)
     }
 
 }

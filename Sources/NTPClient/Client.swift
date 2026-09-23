@@ -34,13 +34,13 @@ public struct NTPClientResponse {
     public let roundTripDelay: NTPDuration
 
     /// Returned NTP packet
-    public let data: NTPv5Packet
+    public let data: NTPPacket
 
     public init(
         txTimestamp: Clock.TimeSpec,
         rxTimestamp: Clock.TimeSpec,
         roundTripDelay: NTPDuration,
-        data: NTPv5Packet
+        data: NTPPacket
     ) {
         self.txTimestamp = txTimestamp
         self.rxTimestamp = rxTimestamp
@@ -394,7 +394,7 @@ extension NTPConnection {
             }
         return try await channel.executeThenClose { inbound, outbound in
             self.logger.debug("Sending time request to \(server.host):\(server.port)")
-            let request: NTPv5Packet
+            let request: NTPPacket
             let uniqueIdentifier: [UInt8]?
 
             if let material {
@@ -424,7 +424,7 @@ extension NTPConnection {
             )
 
             let (response, rxTimestamp, rxMonotonic) = try await self.awaitResponse(inbound)
-            let packet: NTPv5Packet
+            let packet: NTPPacket
             if let material, let uniqueIdentifier {
                 guard
                     let opened = self.processor.openNTSV5Response(
@@ -442,10 +442,13 @@ extension NTPConnection {
                 packet = response.data.packet
             }
 
-            guard packet.clientCookie == clientCookie else {
-                self.logger.warning("Client cookie in response does not match the request, discarding")
-                throw NTPClientErrors.clientCookieMismatch()
+            if case .v5(let fields) = packet.version {
+                guard fields.clientCookie == clientCookie else {
+                    self.logger.warning("Client cookie in response does not match the request, discarding")
+                    throw NTPClientErrors.clientCookieMismatch()
+                }
             }
+
             return NTPClientResponse(
                 txTimestamp: txTimestamp,
                 rxTimestamp: rxTimestamp,
@@ -457,13 +460,13 @@ extension NTPConnection {
     }
 
     typealias TimedResponse = (
-        response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
+        response: AddressedEnvelope<NTPResultPacket>,
         rxTimestamp: Clock.TimeSpec,
         rxMonotonic: Clock.TimeSpec
     )
 
     func awaitResponse(
-        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>
+        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket>>
     ) async throws -> TimedResponse {
         try await withThrowingTaskGroup(of: TimedResponse.self) { group in
             group.addTask { try await self.readResponse(inbound) }
@@ -480,13 +483,13 @@ extension NTPConnection {
     }
 
     func readResponse(
-        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket<NTPv5Packet>>>,
+        _ inbound: NIOAsyncChannelInboundStream<AddressedEnvelope<NTPResultPacket>>,
     ) async throws -> (
-        response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
+        response: AddressedEnvelope<NTPResultPacket>,
         rxTimestamp: Clock.TimeSpec,
         rxMonotonic: Clock.TimeSpec
     ) {
-        var response: AddressedEnvelope<NTPResultPacket<NTPv5Packet>>?
+        var response: AddressedEnvelope<NTPResultPacket>?
         for try await message in inbound {
             response = message
             break

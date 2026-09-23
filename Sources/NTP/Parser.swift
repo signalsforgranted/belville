@@ -11,24 +11,12 @@
 
 import NIOCore
 
-// TODO: Could this be replaced by NTPPacket?
-/// Common header fields shared across versions
-///
-/// Header is an internal concept that handles the first octet of all NTP headers, which contains
-/// the leap second indicator, the version, and mode. We specify mode as a raw `UInt8` as doing `any
-/// NTPMode` with the protocol is discouraged.
-public struct NTPHeader {
-    public let leapIndicator: LeapIndicator
-    public let version: UInt8
-    public let mode: UInt8
-}
-
 /// Result type of parsing an NTP packet, combining the parsed packet with associated data so that
 /// data can be authenticated via NTS if present.
-public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
+public struct NTPResultPacket: Sendable {
 
     /// The parsed packet.
-    public let packet: Packet
+    public let packet: NTPPacket
 
     /// The bytes covered by an NTS authenticator, if the packet contained one.
     ///
@@ -36,170 +24,149 @@ public struct NTPResultPacket<Packet: NTPPacket>: Sendable {
     /// or `nil` when the packet had no NTS authenticator.
     public let associatedData: [UInt8]?
 
-    public init(packet: Packet, associatedData: [UInt8]?) {
+    /// Extensions decrypted from the NTS authenticator's encrypted payload
+    public let protectedExtensions: [NTPExtension]?
+
+    public init(packet: NTPPacket, associatedData: [UInt8]?, protectedExtensions: [NTPExtension]? = nil) {
         self.packet = packet
         self.associatedData = associatedData
+        self.protectedExtensions = protectedExtensions
     }
 }
 
-/// Parse an NTP packet
-///
-/// This struct can be used in two ways:
-///
-/// If you know that packets are going to always be a specific version, call the parse function that
-/// matches the version - either ``parseV4(_:)`` or ``parseV5(_:)``.
-///
-/// If you do not know what version is incoming, first get the header with ``parseHead(_:)``, look
-/// at the version field, and then decide to call either ``parseV4Body(_:header:)`` or
-/// ``parseV5Body(_:header:)``.
+/// Parse a NTP message.
 public struct NTPParser {
 
-    /// Parse the first octet of the packet to confirm the protocol version and other values
+    /// Parse a full NTP message of any version we support.
     ///
-    /// - Parameters:
-    ///   - buffer: A byte buffer with exactly one expected packet
-    /// - Throws: when parsing fails or the buffer can't be read from
-    public static func parseHead(_ buffer: inout ByteBuffer) throws -> NTPHeader {
-        var buffer = buffer
-        guard let leapVersionMode = buffer.readInteger(endianness: .big, as: UInt8.self) else {
+    /// - Parameter buffer: A buffer positioned at the start of a single NTP message.
+    /// - Throws: If the message is truncated, malformed, or an unsupported version.
+    /// - Returns: The parsed message, with the data an NTS authenticator covers, if present.
+    public static func parse(_ buffer: ByteBuffer) throws -> NTPResultPacket {
+        var reader = buffer
+        let packetStart = buffer.readerIndex
+
+        guard
+            let header = reader.readMultipleIntegers(
+                endianness: .big,
+                as: (
+                    UInt8,  // 0: Leap Second Indicator, NTP Version, Mode
+                    UInt8,  // 1: Stratum
+                    Int8,  // 2: Poll
+                    Int8,  // 3: Precision
+                ).self
+            )
+        else {
             throw NTPParseErrors.ParseFailure()
         }
-        let leapIndicator = LeapIndicator(rawValue: leapVersionMode >> 6)
-        let version = (leapVersionMode >> 3) & 0b111
-        let mode = leapVersionMode & 0b111
 
-        return NTPHeader(leapIndicator: leapIndicator, version: version, mode: mode)
+        // In all NTP versions, the first octet is made up of three values:
+        //    ┌──── Leap Indicator (2 bits)
+        //    │ ┌─── Version Number (3 bits)
+        //    │ │  ┌─ Mode (3 bits)
+        //   ┌┤┌┴┐┌┴┐
+        // 0b00101100 (Example: No leap second, version 5, request)
+        let leapIndicator = LeapIndicator(rawValue: header.0 >> 6)
+        let wireVersion = (header.0 >> 3) & 0b111
+        let mode = header.0 & 0b111
+
+        let versionPayload: NTPPacket.NTPVersion =
+            switch wireVersion {
+            case 4: try parseV4Fields(&reader, mode: mode)
+            case 5: try parseV5Fields(&reader, mode: mode)
+            default: throw NTPParseErrors.UnsupportedVersion(version: wireVersion)
+            }
+
+        guard
+            let timestamps = reader.readMultipleIntegers(
+                endianness: .big,
+                as: (
+                    UInt64,  // 0: Receive Timestamp
+                    UInt64  // 1: Transmit Timestamp
+                ).self
+            )
+        else {
+            throw NTPParseErrors.ParseFailure()
+        }
+
+        let (extensions, authOffset) = try parseExtensionFields(buffer: reader, version: wireVersion)
+        // The original buffer has to be used as `reader` has moved passed the bytes we need.
+        let associatedData = authOffset.flatMap { buffer.getBytes(at: packetStart, length: $0 - packetStart) }
+
+        return NTPResultPacket(
+            packet: NTPPacket(
+                leapIndicator: leapIndicator,
+                version: versionPayload,
+                stratum: header.1,
+                poll: header.2,
+                precision: header.3,
+                receiveTimestamp: Timestamp64(timestamps.0),
+                transmitTimestamp: Timestamp64(timestamps.1),
+                extensions: extensions,
+            ),
+            associatedData: associatedData
+        )
     }
 
-    /// Convenience function if you want to explicitly parse a full packet known to only be NTPv4.
-    ///
-    /// - Parameters:
-    ///   - buffer: A `ByteBuffer` with the packet(s)
-    /// - Returns: A ``NTPv4Packet`` if parsing was successful
-    /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV4(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv4Packet> {
-        var buffer = buffer
-        let header = try parseHead(&buffer)
-
-        guard buffer.readSlice(length: 1) != nil else {
+    private static func parseV4Fields(_ buffer: inout ByteBuffer, mode: UInt8) throws -> NTPPacket.NTPVersion {
+        guard
+            let fields = buffer.readMultipleIntegers(
+                endianness: .big,
+                as: (
+                    UInt32,  // 0: Root Delay
+                    UInt32,  // 1: Root Dispersion
+                    UInt32,  // 2: Reference Identifier
+                    UInt64,  // 3: Reference Timestamp
+                    UInt64  // 4: Origin Timestamp
+                ).self
+            )
+        else {
             throw NTPParseErrors.V4ParseFailure()
         }
-        return try parseV4Body(&buffer, header: header)
+        return .v4(
+            NTPPacket.NTPv4Fields(
+                mode: NTPv4Mode(rawValue: mode),
+                rootDelay: ShortTime(fields.0),
+                rootDispersion: ShortTime(fields.1),
+                referenceId: fields.2,
+                referenceTimestamp: Timestamp64(fields.3),
+                originTimestamp: Timestamp64(fields.4)
+            )
+        )
     }
 
-    /// Parse just the body (minus the Header) of a version 4 packet.
-    ///
-    /// - Parameters:
-    ///   - buffer: A `ByteBuffer` with the packet(s)
-    ///   - header: A ``NTPHeader`` set from calling `parseHead()`
-    /// - Returns: A ``NTPv4Packet`` if parsing was successful
-    /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV4Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv4Packet>
-    {
-        var buffer = buffer
+    private static func parseV5Fields(_ buffer: inout ByteBuffer, mode: UInt8) throws -> NTPPacket.NTPVersion {
         guard
-            let bytesRead = buffer.readMultipleIntegers(
+            let fields = buffer.readMultipleIntegers(
                 endianness: .big,
                 as: (
-                    UInt8,  //  0: stratum
-                    Int8,  //   1: poll
-                    Int8,  //   2: precision
-                    UInt32,  // 3: rootDelay
-                    UInt32,  // 4: rootDispersion
-                    UInt32,  // 5: Reference ID
-                    UInt64, UInt64, UInt64, UInt64  // 6-9: cookies and timestamps
+                    UInt32,  // 0: Root Delay
+                    UInt32,  // 1: Root Dispersion
+                    UInt8,  // 2: Timescale
+                    UInt8,  // 3: NTP Era
+                    UInt16,  // 4: Flags
+                    UInt64,  // 5: Server Cookie
+                    UInt64  // 6: Client Cookie
                 ).self
             )
-        else { throw NTPParseErrors.V4ParseFailure() }
-        let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 4)
-        var whole = buffer
-        whole.moveReaderIndex(to: 0)
-        let associatedData = authOffset.flatMap { whole.getBytes(at: 0, length: $0) }
-        let packet = NTPv4Packet(
-            leapIndicator: header.leapIndicator,
-            version: 4,
-            mode: NTPv4Mode(rawValue: header.mode),
-            stratum: bytesRead.0,
-            poll: bytesRead.1,
-            precision: bytesRead.2,
-            rootDelay: ShortTime(bytesRead.3),
-            rootDispersion: ShortTime(bytesRead.4),
-            referenceId: bytesRead.5,
-            referenceTimestamp: Timestamp64(bytesRead.6),
-            originTimestamp: Timestamp64(bytesRead.7),
-            receiveTimestamp: Timestamp64(bytesRead.8),
-            transmitTimestamp: Timestamp64(bytesRead.9),
-            extensions: extensions,
-            protectedExtensions: nil
-        )
-        return NTPResultPacket(packet: packet, associatedData: associatedData)
-    }
-
-    /// Convenience method if you want to explicitly parse a full packet known to only be NTPv5.
-    ///
-    /// - Parameters:
-    ///   - buffer: A `ByteBuffer` with the packet(s)
-    /// - Returns: A ``NTPv5Packet`` if parsing was successful
-    /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV5(_ buffer: ByteBuffer) throws -> NTPResultPacket<NTPv5Packet> {
-        var buffer = buffer
-        let header = try parseHead(&buffer)
-        guard buffer.readSlice(length: 1) != nil else {
+        else {
             throw NTPParseErrors.V5ParseFailure()
         }
-        return try parseV5Body(&buffer, header: header)
-    }
-
-    /// Parse just the body (minus the Header) of a version 5 packet.
-    ///
-    /// - Parameters:
-    ///   - buffer: A `ByteBuffer` with the packet(s)
-    ///   - header: A ``NTPHeader`` set from calling `parseHead()`
-    /// - Returns: A ``NTPv5Packet`` if parsing was successful
-    /// - Throws: When the buffer cannot be read, or parsing fails
-    public static func parseV5Body(_ buffer: inout ByteBuffer, header: NTPHeader) throws -> NTPResultPacket<NTPv5Packet>
-    {
-        var buffer = buffer
-        guard
-            let bytesRead = buffer.readMultipleIntegers(
-                endianness: .big,
-                as: (
-                    UInt8,  //  0: stratum
-                    Int8,  //   1: poll
-                    Int8,  //   2: precision
-                    UInt32,  // 3: rootDelay
-                    UInt32,  // 4: rootDispersion
-                    UInt8,  //  5: timescale
-                    UInt8,  //  6: era
-                    UInt16,  // 7: flags
-                    UInt64, UInt64, UInt64, UInt64  // 8-11: cookies and timestamps
-                ).self
+        guard let mode = NTPv5Mode(rawValue: mode) else {
+            throw NTPParseErrors.V5ParseFailure()
+        }
+        return .v5(
+            NTPPacket.NTPv5Fields(
+                mode: mode,
+                rootDelay: Time32(fields.0),
+                rootDispersion: Time32(fields.1),
+                timescale: NTPv5Timescale(rawValue: fields.2),
+                era: fields.3,
+                flags: NTPv5Flags(rawValue: fields.4),
+                serverCookie: fields.5,
+                clientCookie: fields.6
             )
-        else { throw NTPParseErrors.V5ParseFailure() }
-        let (extensions, authOffset) = try parseExtensionFields(buffer: buffer, version: 5)
-        var whole = buffer
-        whole.moveReaderIndex(to: 0)
-        let associatedData = authOffset.flatMap { whole.getBytes(at: 0, length: $0) }
-        let packet = NTPv5Packet(
-            leapIndicator: header.leapIndicator,
-            version: 5,
-            mode: NTPv5Mode(rawValue: header.mode),
-            stratum: bytesRead.0,
-            poll: bytesRead.1,
-            precision: bytesRead.2,
-            rootDelay: Time32(bytesRead.3),
-            rootDispersion: Time32(bytesRead.4),
-            timescale: NTPv5Timescale(rawValue: bytesRead.5),
-            era: bytesRead.6,
-            flags: NTPv5Flags(rawValue: bytesRead.7),
-            serverCookie: bytesRead.8,
-            clientCookie: bytesRead.9,
-            receiveTimestamp: Timestamp64(bytesRead.10),
-            transmitTimestamp: Timestamp64(bytesRead.11),
-            extensions: extensions,
-            protectedExtensions: nil
         )
-        return NTPResultPacket(packet: packet, associatedData: associatedData)
     }
 
     /// Parse extension fields extracted from an NTS authenticator's packet.
@@ -277,6 +244,9 @@ public enum NTPParseErrors: Sendable {
 
     /// Reading the buffer string fails
     public struct ParseFailure: NTPParseError {}
+
+    /// Version is not one we support
+    public struct UnsupportedVersion: NTPParseError { public let version: UInt8 }
 
     /// Parsing version 4 packets fail
     public struct V4ParseFailure: NTPParseError {}

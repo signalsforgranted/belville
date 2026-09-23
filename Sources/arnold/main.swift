@@ -209,19 +209,17 @@ struct Arnold {
                 do {
                     let res = try await ntpClient.query(clientCookie: cookie)
                     let delta = res.rxTimestamp - res.txTimestamp
-                    if !(cookie == res.data.clientCookie) {
-                        logger.error("Response does not match request!")
-                    }
+                    let timescale = if case .v5(let fields) = res.data.version { "\(fields.timescale)" } else { "UTC" }
                     let measurement = TwoWayMeasurement.compute(
                         origin: Timestamp64.fromTimeSpecToTimestamp64(res.txTimestamp),
                         receive: res.data.receiveTimestamp,
                         transmit: res.data.transmitTimestamp,
                         destination: Timestamp64.fromTimeSpecToTimestamp64((res.rxTimestamp)),
                         roundTripDelay: res.roundTripDelay,
-                        rootDelay: res.data.rootDelay.toNTPDuration(),
-                        rootDispersion: res.data.rootDispersion.toNTPDuration(),
+                        rootDelay: res.data.rootDelay,
+                        rootDispersion: res.data.rootDispersion,
                         leap: res.data.leapIndicator,
-                        synchronised: res.data.flags.contains(.synchronized),
+                        synchronised: res.data.isSynchronised,
                         precision: res.data.precision
                     )
 
@@ -229,7 +227,7 @@ struct Arnold {
                         """
                         Response Received:
                         Stratum: \(res.data.stratum)
-                        Timescale: \(res.data.timescale)
+                        Timescale: \(timescale)
                         Next Poll: \(1 << res.data.poll) seconds
                         Transmit Time (T1):         \(res.txTimestamp)
                         Received Timestamp (T2):    \(res.data.receiveTimestamp)

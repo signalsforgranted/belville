@@ -30,13 +30,13 @@ struct NTPServerNTSTests {
         NTSCookiePlaintext(algorithm: .AEAD_AES_SIV_CMAC_256, serverToClientKey: s2cKey, clientToServerKey: c2sKey)
     }
 
-    func boilerplateRequest(placeholders: Int = 0) throws -> NTPResultPacket<NTPv5Packet> {
+    func boilerplateRequest(placeholders: Int = 0) throws -> NTPResultPacket {
         let cookie = try NTSCookie.seal(key: mainKey, plaintext: session)
 
-        var packet = NTPv5Packet.default
-        packet.mode = .request
-        packet.extensions = [.uniqueIdentifier([0, 1, 2, 3]), .ntsCookie(cookie)]
-        packet.extensions! += Array(repeating: .ntsCookiePlaceholder(4), count: placeholders)
+        var extensions: [NTPExtension] = [.uniqueIdentifier([0, 1, 2, 3]), .ntsCookie(cookie)]
+        extensions += Array(repeating: .ntsCookiePlaceholder(4), count: placeholders)
+        var packet = NTPPacket.v5Request
+        packet.extensions = extensions
 
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
@@ -53,11 +53,11 @@ struct NTPServerNTSTests {
 
     @Test("Request without NTS passes through")
     func plainNTPPassesThrough() throws {
-        let packet = NTPv5Packet.default
+        let packet = NTPPacket.v5Request
         let request = NTPResultPacket(packet: packet, associatedData: nil)
         let handled = NTPServer.openNTSRequest(request, cookieKey: mainKey)
         #expect(handled?.session == nil)
-        #expect(handled?.packet == packet)
+        #expect(handled?.packet.packet == packet)
     }
 
     @Test("NTS request opens")
@@ -90,8 +90,10 @@ struct NTPServerNTSTests {
     func sealAndOpen() throws {
         let opened = try #require(NTPServer.openNTSRequest(try boilerplateRequest(), cookieKey: mainKey))
 
-        var response = NTPv5Packet.default
-        response.mode = .response
+        let response = NTPPacket.v5Request
+        if case .v5(var fields) = response.version {
+            fields.mode = .response
+        }
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(response, to: &buffer)
         let expectedAssociatedData = buffer.readBytes(length: buffer.readableBytes) ?? []
@@ -103,7 +105,7 @@ struct NTPServerNTSTests {
             cookieKey: mainKey
         )
         let decrypted = NTSExtensions.openAuthenticator(
-            in: sealed,
+            extensions: sealed.extensions,
             associatedData: expectedAssociatedData,
             key: s2cKey
         )
@@ -134,7 +136,7 @@ struct NTPServerNTSTests {
 
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(request, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer)
+        let parsed = try NTPParser.parse(buffer)
 
         let opened = NTPServer.openNTSRequest(parsed, cookieKey: mainKey)
         #expect(opened != nil)

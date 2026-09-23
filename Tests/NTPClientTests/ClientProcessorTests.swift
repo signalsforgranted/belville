@@ -24,7 +24,7 @@ struct ClientProcessorTests {
         let processor = NTPClientProcessor(NTPClientOptions())
         let cookie: UInt64 = 0x5554_4330
         let request = processor.buildV5Request(clientCookie: cookie)
-        #expect(request.clientCookie == cookie)
+        #expect(request.version == NTPPacket.v5Request(clientCookie: cookie).version)
         #expect(request.extensions?.count == 3)
     }
 
@@ -33,11 +33,22 @@ struct ClientProcessorTests {
         let rootDelay = try Time32(seconds: 1, fraction: 0)
         let rootDispersion = try Time32(seconds: 3, fraction: 0)
 
-        var packet = NTPv5Packet.default
+        var packet = NTPPacket.v5Request
         packet.receiveTimestamp = Timestamp64(UInt64(2) << 32)
         packet.transmitTimestamp = Timestamp64(UInt64(2) << 32)
-        packet.rootDelay = rootDelay
-        packet.rootDispersion = rootDispersion
+
+        packet.version = .v5(
+            NTPPacket.NTPv5Fields(
+                mode: .request,
+                rootDelay: rootDelay,
+                rootDispersion: rootDispersion,
+                timescale: .UTC,
+                era: 0,
+                flags: NTPv5Flags([]),
+                serverCookie: 0,
+                clientCookie: 0
+            )
+        )
         packet.leapIndicator = .addSecond
         packet.precision = -18
 

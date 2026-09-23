@@ -18,8 +18,8 @@ import NTP
 /// Process inbound (and outbound) NTP messages from a client perspective.
 internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias InboundOut = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
-    typealias OutboundIn = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
+    typealias InboundOut = AddressedEnvelope<NTPResultPacket>
+    typealias OutboundIn = AddressedEnvelope<NTPResultPacket>
     typealias OutboundOut = AddressedEnvelope<ByteBuffer>
 
     private let logger: Logger
@@ -31,9 +31,9 @@ internal final class NTPClientHandler: ChannelDuplexHandler, Sendable {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
         self.logger.trace("Received response from \(request.remoteAddress)")
-        var parsedRequest: NTPResultPacket<NTPv5Packet>
+        var parsedRequest: NTPResultPacket
         do {
-            parsedRequest = try NTPParser.parseV5(request.data)
+            parsedRequest = try NTPParser.parse(request.data)
         } catch {
             // TODO: Metrics when packets fail to parse
             self.logger.warning("Parsing of incoming packet failed from \(request.remoteAddress) - \(error)")

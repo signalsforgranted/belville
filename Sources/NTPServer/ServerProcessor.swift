@@ -45,57 +45,80 @@ extension NTPServerProcessor {
     /// Process an incoming NTP packet based on the set configuration
     /// - Parameters:
     ///   - req: The incoming NTP packet
-    /// - Returns: An `NTPv5Packet` on success, or `nil` if a check failed
+    /// - Returns: An `NTPPacket` on success, or `nil` if a check failed
     // TODO: Telemetry on failure types here?
-    public func handleRequest(_ req: NTPv5Packet) async -> NTPv5Packet? {
+    public func handleRequest(_ req: NTPPacket) async -> NTPPacket? {
 
         // TODO: Switch to receive timestamps (see below for tx timestamps, same problem)
         var rxTimestamp = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &rxTimestamp) == 0 else { return nil }
+        let receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
+
+        // Drop anything that is not a request
+        guard req.isRequest else { return nil }
 
         // First match the version
-        if req.version != self.config.supportedVersion { return nil }
-        // Drop anything that is not a request
-        if req.mode != .request { return nil }
+        guard case .v5(let request) = req.version else { return nil }
+
         // Then timescale
-        if req.timescale != self.config.supportedTimescale { return nil }
+        guard request.timescale == self.config.supportedTimescale else { return nil }
 
-        // Build up the basic components of the response
-        var res = NTPv5Packet.default
-        res.clientCookie = req.clientCookie
-        res.mode = .response
-        res.stratum = config.stratum
-        res.poll = config.pollingInterval
-        res.precision = self.precision
-        res.extensions = handleExtensions(req.extensions ?? [])
-        res.receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
-
-        if let upstreamSource {
-            res.rootDelay = await upstreamSource.rootDelay.toTime32()
-            let dispersion = await upstreamSource.rootDispersion(at: res.receiveTimestamp)
-            res.rootDispersion = dispersion.toTime32()
-            res.leapIndicator = await upstreamSource.leapIndicator
-            if dispersion <= config.maximumDispersion { res.flags.insert(.synchronized) }
-        } else if config.localStratum {
-            res.rootDelay = NTPDuration.zero.toTime32()
-            res.rootDispersion = config.localStratumDispersion.toTime32()
-            res.leapIndicator = .unknown
-            if config.localStratumDispersion <= config.maximumDispersion {
-                res.flags.insert(.synchronized)
-            }
-        } else {
-            res.leapIndicator = .unknown
-        }
+        let sync = await Self.synchronisation(config: config, upstream: upstreamSource, at: receiveTimestamp)
 
         // TODO: Switch to using timestamping upstream (requires changes to swift-nio)
         // TODO: work out what this means for non-UTC timescales
         var txTimestamp = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0 else { return nil }
-        res.transmitTimestamp = Timestamp64.fromTimeSpecToTimestamp64(txTimestamp)
 
-        return res
+        return NTPPacket(
+            leapIndicator: sync.leapIndicator,
+            version: .v5(
+                NTPPacket.NTPv5Fields(
+                    mode: .response,
+                    rootDelay: sync.rootDelay.toTime32(),
+                    rootDispersion: sync.rootDispersion.toTime32(),
+                    timescale: .UTC,
+                    era: 0,  // FIXME: hard-coded era needs fixing before 2036-02-07
+                    flags: sync.synchronised ? [.synchronized] : [],
+                    serverCookie: 0,
+                    clientCookie: request.clientCookie
+                )
+            ),
+            stratum: config.stratum,
+            poll: config.pollingInterval,
+            precision: self.precision,
+            receiveTimestamp: receiveTimestamp,
+            transmitTimestamp: Timestamp64.fromTimeSpecToTimestamp64(txTimestamp),
+            extensions: handleExtensions(req.extensions ?? [])
+        )
     }
 
+    static func synchronisation(
+        config: NTPServerConfiguration,
+        upstream: (any UpstreamSyncSource)?,
+        at time: Timestamp64
+    ) async -> (rootDelay: NTPDuration, rootDispersion: NTPDuration, leapIndicator: LeapIndicator, synchronised: Bool) {
+        if let upstream {
+            let dispersion = await upstream.rootDispersion(at: time)
+            return (
+                await upstream.rootDelay,
+                dispersion,
+                await upstream.leapIndicator,
+                dispersion <= config.maximumDispersion
+            )
+        }
+        if config.localStratum {
+            return (
+                .zero,
+                config.localStratumDispersion,
+                .unknown,
+                config.localStratumDispersion <= config.maximumDispersion
+            )
+        }
+        return (.zero, .zero, .unknown, false)
+    }
+
+    /// Handle each of the supported extensions
     private func handleExtensions(_ extensions: [NTPExtension]) -> [NTPExtension]? {
         var resExt: [NTPExtension] = []
         for ext in extensions {

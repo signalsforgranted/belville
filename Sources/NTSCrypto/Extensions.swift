@@ -23,17 +23,17 @@ public struct NTSExtensions {
     /// Open (decrypt) the authenticator extension.
     ///
     /// - Parameters:
-    ///   - packet: Parsed packet whose authenticator extension has been opened
+    ///   - extensions: NTP extensions to be processed from the message
     ///   - associatedData: The packet bytes up to the authenticator, which are authenticated but
     ///                     not encrypted
     ///   - key: The encryption key to use to decrypt
     /// - Returns: An array of NTP extensions from the payload, or `nil` on failure
     public static func openAuthenticator(
-        in packet: NTPv5Packet,
+        extensions: [NTPExtension]?,
         associatedData: [UInt8]?,
         key: [UInt8]
     ) -> [NTPExtension]? {
-        guard let associatedData, let extensions = packet.extensions else { return nil }
+        guard let associatedData, let extensions else { return nil }
 
         for ext in extensions {
             guard case .ntsAuthenticator(let nonce, let ciphertext) = ext else { continue }

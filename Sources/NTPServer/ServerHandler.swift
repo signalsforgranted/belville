@@ -19,8 +19,8 @@ import NTP
 /// Handle packets and convert them to/from NTPPacket types.
 internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
     typealias InboundIn = AddressedEnvelope<ByteBuffer>
-    typealias InboundOut = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
-    typealias OutboundIn = AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
+    typealias InboundOut = AddressedEnvelope<NTPResultPacket>
+    typealias OutboundIn = AddressedEnvelope<NTPResultPacket>
     typealias OutboundOut = AddressedEnvelope<ByteBuffer>
 
     private let logger: Logger
@@ -32,16 +32,8 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let request = unwrapInboundIn(data)
         self.logger.trace("Received request from \(request.remoteAddress)")
-        let parsedRequest: NTPResultPacket<NTPv5Packet>
         do {
-            var peek = request.data
-            let header = try NTPParser.parseHead(&peek)
-            // TODO: Support v4
-            guard header.version == 5 else {
-                self.logger.debug("Dropping packet with version \(header.version) from \(request.remoteAddress)")
-                return
-            }
-            parsedRequest = try NTPParser.parseV5(request.data)
+            let parsedRequest = try NTPParser.parse(request.data)
             context.fireChannelRead(
                 wrapInboundOut(AddressedEnvelope(remoteAddress: request.remoteAddress, data: parsedRequest))
             )

@@ -15,39 +15,16 @@ import Testing
 @testable import NTP
 
 struct NTPExtensionTests {
-    // Except for the MAC extension field, extensions are not dependent on the rest of the packet,
-    // and with `parseExtensionFields` being deliberately private, let's just boilerplate the rest
-    // of the NTP packet.
-    func boilerplatePacket(_ extensions: [NTPExtension]) -> NTPv5Packet {
-        NTPv5Packet(
-            leapIndicator: .unknown,
-            version: 5,
-            mode: .request,
-            stratum: 0,
-            poll: 0,
-            precision: 0,
-            rootDelay: Time32(0),
-            rootDispersion: Time32(0),
-            timescale: .UT1,
-            era: 0,
-            flags: NTPv5Flags([]),
-            serverCookie: 0,
-            clientCookie: 0,
-            receiveTimestamp: .zero,
-            transmitTimestamp: .zero,
-            extensions: extensions,
-            protectedExtensions: nil
-        )
-    }
 
     @Test("NTP padding extension")
     func testPaddingExtension() async throws {
-        let packet = boilerplatePacket([NTPExtension.padding(20)])
+        var packet = NTPPacket.v5Request
+        packet.extensions = [NTPExtension.padding(20)]
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
         #expect(buffer.readableBytes == 72)
 
-        let parsed = try NTPParser.parseV5(buffer).packet
+        let parsed = try NTPParser.parse(buffer).packet
         #expect(parsed.extensions![0] == NTPExtension.padding(20))
     }
 
@@ -62,36 +39,39 @@ struct NTPExtensionTests {
         ]
 
         for ext in extensionTests {
-            let packet = boilerplatePacket([ext])
+            var packet = NTPPacket.v5Request
+            packet.extensions = [ext]
             var buffer = ByteBufferAllocator().buffer(capacity: 1024)
             try NTPEncoder.writePacket(packet, to: &buffer)
             #expect(buffer.readableBytes > 48)
 
-            let parsed = try NTPParser.parseV5(buffer).packet
+            let parsed = try NTPParser.parse(buffer).packet
             #expect(parsed.extensions![0] == ext)
         }
     }
 
     @Test("Null termination removed from draft-identifier extension")
     func draftVersionRemovesNullTermination() throws {
-        let packet = boilerplatePacket([
+        var packet = NTPPacket.v5Request
+        packet.extensions = [
             .draftIdentification("draft-grant-ntp-not-real\0\0")
-        ])
+        ]
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer).packet
+        let parsed = try NTPParser.parse(buffer).packet
         #expect(parsed.extensions![0] == .draftIdentification("draft-grant-ntp-not-real"))
 
     }
 
     @Test("Server identifier NTP extension")
     func serverIdentifier() throws {
-        let packet = boilerplatePacket([
+        var packet = NTPPacket.v5Request
+        packet.extensions = [
             .serverIdentifier("belville")
-        ])
+        ]
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(packet, to: &buffer)
-        let parsed = try NTPParser.parseV5(buffer).packet
+        let parsed = try NTPParser.parse(buffer).packet
         #expect(parsed.extensions![0] == .serverIdentifier("belville"))
     }
 
@@ -105,12 +85,13 @@ struct NTPExtensionTests {
             .ntsAuthenticator(nonce: [0x55, 0x54, 0x43, 0x30], ciphertext: [0x55, 0x54, 0x43, 0x5a]),
         ]
         for ext in ntsExtensions {
-            let packet = boilerplatePacket([ext])
+            var packet = NTPPacket.v5Request
+            packet.extensions = [ext]
             var buffer = ByteBufferAllocator().buffer(capacity: 1024)
             try NTPEncoder.writePacket(packet, to: &buffer)
             #expect(buffer.readableBytes > 48)
 
-            let parsed = try NTPParser.parseV5(buffer).packet
+            let parsed = try NTPParser.parse(buffer).packet
             #expect(parsed.extensions![0] == ext)
         }
     }

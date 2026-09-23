@@ -9,26 +9,294 @@
 // SPDX-License-Identifier: Apache-2.0
 //────────────────────────────────────────────────────────────────────────────────────────────────//
 
-/// NTP Protocol
+/// An NTP message.
 ///
-/// Only the first few fields are common between NTP versions 4 and 5.
-public protocol NTPPacket: Sendable {
+/// This type coalesces common values shared across all supported versions, and separates out values
+/// that are for a specific version.
+public struct NTPPacket: Sendable, Equatable {
 
     /// Leap second indicator
-    var leapIndicator: LeapIndicator { get set }
+    public var leapIndicator: LeapIndicator
 
-    /// NTP version
-    var version: UInt8 { get set }
+    /// NTP version and the fields specific to that version.
+    ///
+    /// The first byte of an NTP message is made up of the leap indicator, the version, and mode.
+    /// Those are then kept in three different places: the leap indicator above, the version as
+    /// case value, and the mode deeper inside as version 5 dropped support for multicast and
+    /// monitoring (aka "mode 6").
+    public var version: NTPVersion
 
-    /// Minimum polling period
-    var poll: Int8 { get set }
+    /// Stratum of the server
+    ///
+    /// In requests this is always 0. Servers may set the following values:
+    ///
+    /// | Stratum | Value                                                            |
+    /// |---------|------------------------------------------------------------------|
+    /// |    0    | Server is not available for synchronisation.                     |
+    /// |    1    | Server derives time from a non-NTP time source (e.g. GNSS)       |
+    /// |   2-15  | Server derives time from other NTP source(s).                    |
+    /// |   > 15  | Clients should not synchronise, unless explicitly configured to. |
+    public var stratum: UInt8
 
-    /// Reported precision of the timestamps in the message
-    var precision: Int8 { get set }
+    /// Minimum polling interval as a log2 value in seconds.
+    ///
+    /// In responses it is the server's value that the client is expected to adhere to, and is valid
+    /// even when the stratum is 0. A value of 127 from a server is a polite request to not send any
+    /// further requests. This is different in meaning from NTPv4, where it supersedes the
+    /// Kiss-o'-Death RATE and DENY codes.
+    public var poll: Int8
+
+    /// Reported precision of the timestamps in the message.
+    public var precision: Int8
+
+    /// Time when the server received a request.
+    public var receiveTimestamp: Timestamp64
+
+    /// Time when the server sent the response.
+    public var transmitTimestamp: Timestamp64
+
+    /// NTP Extensions that are sent/received on the wire.
+    public var extensions: [NTPExtension]?
+
+    public init(
+        leapIndicator: LeapIndicator,
+        version: NTPVersion,
+        stratum: UInt8,
+        poll: Int8,
+        precision: Int8,
+        receiveTimestamp: Timestamp64,
+        transmitTimestamp: Timestamp64,
+        extensions: [NTPExtension]?
+    ) {
+        self.leapIndicator = leapIndicator
+        self.version = version
+        self.stratum = stratum
+        self.poll = poll
+        self.precision = precision
+        self.receiveTimestamp = receiveTimestamp
+        self.transmitTimestamp = transmitTimestamp
+        self.extensions = extensions
+    }
+
 }
 
-/// Common requirements for a version's mode field.
-public protocol NTPMode: RawRepresentable, Sendable, Equatable {}
+extension NTPPacket {
+
+    /// NTP version number.
+    public enum NTPVersion: Sendable, Equatable {
+        case v4(NTPv4Fields)
+        case v5(NTPv5Fields)
+        public var wireValue: UInt8 {
+            switch self {
+            case .v4: 4
+            case .v5: 5
+            }
+        }
+    }
+
+    /// Fields specific to NTP version 4 packets.
+    public struct NTPv4Fields: Sendable, Equatable {
+
+        /// Message mode.
+        public var mode: NTPv4Mode
+
+        /// Server's root delay.
+        public var rootDelay: ShortTime
+
+        /// Server's root dispersion.
+        public var rootDispersion: ShortTime
+
+        /// Reference ID
+        ///
+        /// Identifies where a server sources time from. On a stratum 1 server acquiring time from a
+        /// non-NTP source this is usually either GNSS, PPS, or rarely a radio or telephony service.
+        ///
+        /// The value can also be:
+        /// * A non-IANA registered ASCII text value
+        /// * An IP version 4 address
+        /// * A concatenated MD5 of an IP version 6 address
+        /// * A "Kiss-o'-Death" code
+        ///
+        /// - SeeAlso:
+        ///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
+        public var referenceId: UInt32
+
+        /// Time when the system clock was last set or correct.
+        public var referenceTimestamp: Timestamp64
+
+        /// Time when the client transmitted the request.
+        public var originTimestamp: Timestamp64
+
+        public init(
+            mode: NTPv4Mode,
+            rootDelay: ShortTime,
+            rootDispersion: ShortTime,
+            referenceId: UInt32,
+            referenceTimestamp: Timestamp64,
+            originTimestamp: Timestamp64
+        ) {
+            self.mode = mode
+            self.rootDelay = rootDelay
+            self.rootDispersion = rootDispersion
+            self.referenceId = referenceId
+            self.referenceTimestamp = referenceTimestamp
+            self.originTimestamp = originTimestamp
+        }
+    }
+
+    /// Fields specific to NTP version 5 packets.
+    public struct NTPv5Fields: Sendable, Equatable {
+
+        /// Message mode.
+        public var mode: NTPv5Mode
+
+        /// Server's root delay.
+        public var rootDelay: Time32
+
+        /// Server's root dispersion.
+        public var rootDispersion: Time32
+
+        /// Timescale used for timestamps in the message.
+        ///
+        /// In requests it is the requested timescale; in responses it is the timescale of the
+        /// receive and transmit timestamps.
+        public var timescale: NTPv5Timescale
+
+        /// NTP Era
+        ///
+        /// NTP timestamps have a maximum length of approximately 136 years, which means the first
+        /// rollover into another era will occur in 2036.
+        ///
+        /// This corresponds to the receive timestamp.
+        public var era: UInt8
+
+        /// Flags set various indicators such as clients requested interleaved mode, the server
+        /// confirming it is presently synchronised, or that a request from a client failed to
+        /// authenticate.
+        public var flags: NTPv5Flags
+
+        /// A number generated by the server which enables interleaved mode.
+        ///
+        /// In requests it is set to 0, or a copy of the server cookie from the last received response.
+        public var serverCookie: UInt64
+
+        /// A random number generated by the client, returned by the server so the client can verify
+        /// that the response is related to the request.
+        public var clientCookie: UInt64
+
+        public init(
+            mode: NTPv5Mode,
+            rootDelay: Time32,
+            rootDispersion: Time32,
+            timescale: NTPv5Timescale,
+            era: UInt8,
+            flags: NTPv5Flags,
+            serverCookie: UInt64,
+            clientCookie: UInt64
+        ) {
+            self.mode = mode
+            self.rootDelay = rootDelay
+            self.rootDispersion = rootDispersion
+            self.timescale = timescale
+            self.era = era
+            self.flags = flags
+            self.serverCookie = serverCookie
+            self.clientCookie = clientCookie
+        }
+    }
+
+    /// Return `true` if the message is a mode 3 (unicast request), otherwise `false`.
+    public var isRequest: Bool {
+        switch version {
+        case .v4(let f): f.mode == .request
+        case .v5(let f): f.mode == .request
+        }
+    }
+
+    /// Return `true` if the message is mode 4 (unicast response), otherwise `false`.
+    public var isResponse: Bool {
+        switch version {
+        case .v4(let f): f.mode == .response
+        case .v5(let f): f.mode == .response
+        }
+    }
+
+    /// Whether the server claims its clock is synchronised.
+    public var isSynchronised: Bool {
+        switch version {
+        case .v4: leapIndicator.isSynchronised && (1...15).contains(stratum)
+        case .v5(let fields): fields.flags.contains(.synchronized)
+        }
+    }
+
+    /// Root Delay
+    public var rootDelay: NTPDuration {
+        switch version {
+        case .v4(let fields): fields.rootDelay.toNTPDuration()
+        case .v5(let fields): fields.rootDelay.toNTPDuration()
+        }
+    }
+
+    /// Root Dispersion
+    public var rootDispersion: NTPDuration {
+        switch version {
+        case .v4(let fields): fields.rootDispersion.toNTPDuration()
+        case .v5(let fields): fields.rootDispersion.toNTPDuration()
+        }
+    }
+
+    /// A default request
+    /// - Parameters:
+    ///   - clientCookie: Client Cookie
+    /// - Returns: Request packet with UTC timescale
+    public static func v5Request(clientCookie: UInt64 = 0) -> NTPPacket {
+        NTPPacket(
+            leapIndicator: .normal,
+            version: .v5(
+                NTPv5Fields(
+                    mode: .request,
+                    rootDelay: Time32(0),
+                    rootDispersion: Time32(0),
+                    timescale: .UTC,
+                    era: 0,
+                    flags: NTPv5Flags([]),
+                    serverCookie: 0,
+                    clientCookie: clientCookie
+                )
+            ),
+            stratum: 0,
+            poll: 0,
+            precision: 0,
+            receiveTimestamp: .zero,
+            transmitTimestamp: .zero,
+            extensions: []
+        )
+    }
+
+    /// A version 5 request with a zero client cookie.
+    public static let v5Request = Self.v5Request(clientCookie: 0)
+
+    /// A version 4 request.
+    public static let v4Request = NTPPacket(
+        leapIndicator: .normal,
+        version: .v4(
+            NTPv4Fields(
+                mode: .request,
+                rootDelay: ShortTime(0),
+                rootDispersion: ShortTime(0),
+                referenceId: UInt32(0),
+                referenceTimestamp: .zero,
+                originTimestamp: .zero
+            )
+        ),
+        stratum: 0,
+        poll: 0,
+        precision: 0,
+        receiveTimestamp: .zero,
+        transmitTimestamp: .zero,
+        extensions: []
+    )
+}
 
 /// Leap second indicator
 ///
@@ -36,9 +304,9 @@ public protocol NTPMode: RawRepresentable, Sendable, Equatable {}
 /// may be inserted at 23:59:59 at the end of any calendar month, but historically have only
 /// occurred in June and December.
 ///
-/// - Note: In 2022 CGPM voted for new limits to be set on leap second insertion, with the new limit
-///         being introduced before 2035. This may lead to the removal of this signal in the
-///         protocol in the future.
+/// - Note: In 2022 the CGPM [voted](https://www.bipm.org/en/cgpm-2022/resolution-4) for new limits
+///         to be set on leap second insertion, with the new limit being introduced before 2035.
+///         This may lead to the removal of this signal in the protocol in the future.
 public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 
     /// The raw wire value.
@@ -62,25 +330,14 @@ public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 
     /// Whether the sender's clock is synchronised.
     ///
-    /// True for all values except ``unknown``, which the server sends when it has no
-    /// time source.
+    /// True for all values except ``unknown``, which the server sends when it has no time source.
     public var isSynchronised: Bool { self != .unknown }
 }
-
-/// Reference ID
-///
-/// Identifies where a server sources time from. On a stratum 1 server acquiring time from a non-NTP
-/// source such as GNSS, this is sent as part of an NTPv4 response, or used in NTPv5 separately to
-/// check within a ``BloomFilter`` if there is a synchronisation loop.
-///
-/// - SeeAlso:
-///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
-public typealias ReferenceID = String
 
 // MARK: - NTP Version 4
 
 /// NTP version 4 modes
-public struct NTPv4Mode: NTPMode {
+public struct NTPv4Mode: RawRepresentable, Sendable, Equatable {
 
     /// The raw wire value.
     public var rawValue: UInt8
@@ -108,141 +365,7 @@ public struct NTPv4Mode: NTPMode {
     ///         it has largely fallen out of use.
     public static let control = Self(rawValue: 6)
 
-    public init(rawValue: UInt8) {
-        self.rawValue = rawValue
-    }
-}
-
-/// Kiss-o'-Death Codes
-///
-/// - SeeAlso:
-///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
-public typealias NTPv4KissOfDeathCode = String
-
-/// NTP version 4 packet
-public struct NTPv4Packet: Sendable, Equatable {
-
-    /// Leap second indicator.
-    ///
-    /// In requests this must be set to 0 (normal). Servers may send notice to insert a leap second,
-    /// remove a second, or do not know the current upcoming leap second status.
-    public var leapIndicator: LeapIndicator
-
-    /// Version of the NTP protocol (4)
-    public var version: UInt8
-
-    /// Message Mode
-    public var mode: NTPv4Mode
-
-    /// Stratum of the server
-    ///
-    /// In requests this is always 0. Servers may set the following values:
-    ///
-    /// | Stratum | Value                                                            |
-    /// |---------|------------------------------------------------------------------|
-    /// |    0    | Server is not available for synchronisation.                     |
-    /// |    1    | Server derives time from a non-NTP time source (e.g. GNSS)       |
-    /// |   2-15  | Server derives time from other NTP source(s).                    |
-    /// |   > 15  | Clients should not synchronise, unless explicitly configured to. |
-    ///
-    public var stratum: UInt8
-
-    /// Minimum polling interval.
-    ///
-    /// A value of 127 from a server is a polite request to not send any further requests.
-    public var poll: Int8
-
-    /// Reported precision of the timestamps in the message.
-    public var precision: Int8
-
-    /// Server's root delay.
-    public var rootDelay: ShortTime
-
-    /// Server's root dispersion.
-    public var rootDispersion: ShortTime
-
-    /// Reference ID
-    ///
-    /// This value can be:
-    /// * An IANA registered value as ASCII text
-    /// * A non-IANA registered ASCII text value
-    /// * An IP version 4 address
-    /// * A concatenated MD5 of an IP version 6 address
-    public var referenceId: UInt32
-
-    /// Time when the system clock was last set or correct.
-    public var referenceTimestamp: Timestamp64
-
-    /// Time when the client transmitted the request.
-    public var originTimestamp: Timestamp64
-
-    /// Time when the server received the request.
-    public var receiveTimestamp: Timestamp64
-
-    /// The timestamp when the server sent the response out.
-    public var transmitTimestamp: Timestamp64
-
-    /// NTP Extensions that are sent/received on the wire.
-    public var extensions: [NTPExtension]?
-
-    /// NTP Extensions decrypted and authenticated from an NTS Authenticator Extension Field.
-    ///
-    /// Note that cryptography is not handled in this module.
-    public var protectedExtensions: [NTPExtension]?
-
-    public init(
-        leapIndicator: LeapIndicator,
-        version: UInt8,
-        mode: NTPv4Mode,
-        stratum: UInt8,
-        poll: Int8,
-        precision: Int8,
-        rootDelay: ShortTime,
-        rootDispersion: ShortTime,
-        referenceId: UInt32,
-        referenceTimestamp: Timestamp64,
-        originTimestamp: Timestamp64,
-        receiveTimestamp: Timestamp64,
-        transmitTimestamp: Timestamp64,
-        extensions: [NTPExtension]?,
-        protectedExtensions: [NTPExtension]?
-    ) {
-        self.leapIndicator = leapIndicator
-        self.version = version
-        self.mode = mode
-        self.stratum = stratum
-        self.poll = poll
-        self.precision = precision
-        self.rootDelay = rootDelay
-        self.rootDispersion = rootDispersion
-        self.referenceId = referenceId
-        self.referenceTimestamp = referenceTimestamp
-        self.originTimestamp = originTimestamp
-        self.receiveTimestamp = receiveTimestamp
-        self.transmitTimestamp = transmitTimestamp
-        self.extensions = extensions
-        self.protectedExtensions = protectedExtensions
-    }
-}
-
-extension NTPv4Packet: NTPPacket {
-    public static let `default` = NTPv4Packet(
-        leapIndicator: .normal,
-        version: 4,
-        mode: .request,
-        stratum: 0,
-        poll: 0,
-        precision: 0,
-        rootDelay: ShortTime(.zero),
-        rootDispersion: ShortTime(.zero),
-        referenceId: 0,
-        referenceTimestamp: Timestamp64(.zero),
-        originTimestamp: Timestamp64(.zero),
-        receiveTimestamp: Timestamp64(.zero),
-        transmitTimestamp: Timestamp64(.zero),
-        extensions: [],
-        protectedExtensions: nil,
-    )
+    public init(rawValue: UInt8) { self.rawValue = rawValue }
 }
 
 // MARK: - NTP Version 5
@@ -251,18 +374,13 @@ extension NTPv4Packet: NTPPacket {
 ///
 /// Modes in version 5 are reduced down to just unicast request and response, as others present in
 /// version 4 (in particular mode 6) are associated with various vulnerabilities.
-public struct NTPv5Mode: NTPMode {
-    public var rawValue: UInt8
+public enum NTPv5Mode: UInt8, Sendable, Equatable {
 
     /// Request from a client.
-    public static let request = Self(rawValue: 3)
+    case request = 3
 
     /// Response from a server.
-    public static let response = Self(rawValue: 4)
-
-    public init(rawValue: UInt8) {
-        self.rawValue = rawValue
-    }
+    case response = 4
 }
 
 /// Timescales
@@ -289,9 +407,7 @@ public struct NTPv5Timescale: RawRepresentable, Sendable {
     /// - Note: NTP does not signal the scale of which leap smearing occurs.
     public static let leapSmearedUTC = Self(rawValue: 3)
 
-    public init(rawValue: UInt8) {
-        self.rawValue = rawValue
-    }
+    public init(rawValue: UInt8) { self.rawValue = rawValue }
 
     /// Initialise from a string value
     ///
@@ -332,7 +448,7 @@ public struct NTPv5Flags: OptionSet, Sendable {
 
     public var rawValue: UInt16
 
-    /// `Synchronized` - set by server when the server's clock is synchronised.
+    /// Synchronised - set by server when the server's clock is synchronised.
     public static let synchronized = NTPv5Flags(rawValue: 0x1)
 
     /// Interleaved - Used by clients to negotiate and servers to confirm that interleaved mode is in use.
@@ -341,160 +457,5 @@ public struct NTPv5Flags: OptionSet, Sendable {
     /// Authentication NAK - Used by servers to signify that authentication of the request has failed.
     public static let authenticationNak = NTPv5Flags(rawValue: 0x4)
 
-    public init(rawValue: UInt16) {
-        self.rawValue = rawValue
-    }
-}
-
-/// NTP version 5 packet
-public struct NTPv5Packet: NTPPacket, Sendable, Equatable {
-
-    /// Leap second indicator.
-    ///
-    /// In requests this must be set to 0 (normal). Servers may send notice to insert a leap second,
-    /// remove a second, or do not know the current upcoming leap second status.
-    public var leapIndicator: LeapIndicator
-
-    /// Version of the NTP protocol (5)
-    public var version: UInt8
-
-    /// Message Mode
-    public var mode: NTPv5Mode
-
-    /// Stratum of the server
-    ///
-    /// In requests this is always 0. Servers may set the following values:
-    ///
-    /// | Stratum | Value                                                            |
-    /// |---------|------------------------------------------------------------------|
-    /// |    0    | Server is not available for synchronisation.                     |
-    /// |    1    | Server derives time from a non-NTP time source (e.g. GNSS)       |
-    /// |   2-15  | Server derives time from other NTP source(s).                    |
-    /// |   > 15  | Clients should not synchronise, unless explicitly configured to. |
-    ///
-    public var stratum: UInt8
-
-    /// Minimum polling interval as a log2 value in seconds.
-    ///
-    /// In responses it is the server's value that the client is expected to adhere to, and is valid
-    /// even when the stratum is 0. A value of 127 from a server is a polite request to not send any
-    /// further requests. This is different in meaning from NTPv4, where it supersedes the
-    /// Kiss-o'-Death RATE and DENY codes.
-    public var poll: Int8
-
-    /// Reported precision of the timestamps in the message as a rounded log2 value in seconds.
-    public var precision: Int8
-
-    /// Server's root delay.
-    public var rootDelay: Time32
-
-    /// Server's root dispersion.
-    public var rootDispersion: Time32
-
-    /// Timescale used for timestamps in the message.
-    ///
-    /// In requests it is the requested timescale; in responses it is the timescale of the receive
-    /// and transmit timestamps.
-    public var timescale: NTPv5Timescale
-
-    /// NTP Era
-    ///
-    /// NTP timestamps have a maximum length of approximately 136 years, which means the first
-    /// rollover into another era will occur in 2036.
-    ///
-    /// This corresponds to the receive timestamp.
-    public var era: UInt8
-
-    /// Flags set various indicators such as clients requested interleaved mode, the server
-    /// confirming it is presently synchronised, or that a request from a client failed to
-    /// authenticate.
-    public var flags: NTPv5Flags
-
-    /// A number generated by the server which enables interleaved mode.
-    ///
-    /// In requests it is set to 0, or a copy of the server cookie from the last received response.
-    public var serverCookie: UInt64
-
-    /// A random number generated by the client, returned by the server so the client can verify
-    /// that the response is related to the request.
-    public var clientCookie: UInt64
-
-    /// Time when the server received a request.
-    public var receiveTimestamp: Timestamp64
-
-    /// Time when the server sent the response.
-    public var transmitTimestamp: Timestamp64
-
-    /// NTP Extensions that are sent/received on the wire.
-    public var extensions: [NTPExtension]?
-
-    /// NTP Extensions decrypted and authenticated from an NTS Authenticator Extension Field.
-    ///
-    /// - Note: Cryptographic functions are handled in `NTSCrypto`.
-    public var protectedExtensions: [NTPExtension]?
-
-    /// Create a version 5 packet with every field specified.
-    ///
-    /// Prefer ``default`` and mutate when building a request.
-    public init(
-        leapIndicator: LeapIndicator,
-        version: UInt8,
-        mode: NTPv5Mode,
-        stratum: UInt8,
-        poll: Int8,
-        precision: Int8,
-        rootDelay: Time32,
-        rootDispersion: Time32,
-        timescale: NTPv5Timescale,
-        era: UInt8,
-        flags: NTPv5Flags,
-        serverCookie: UInt64,
-        clientCookie: UInt64,
-        receiveTimestamp: Timestamp64,
-        transmitTimestamp: Timestamp64,
-        extensions: [NTPExtension]?,
-        protectedExtensions: [NTPExtension]?
-    ) {
-        self.leapIndicator = leapIndicator
-        self.version = version
-        self.mode = mode
-        self.stratum = stratum
-        self.poll = poll
-        self.precision = precision
-        self.rootDelay = rootDelay
-        self.rootDispersion = rootDispersion
-        self.timescale = timescale
-        self.era = era
-        self.flags = flags
-        self.serverCookie = serverCookie
-        self.clientCookie = clientCookie
-        self.receiveTimestamp = receiveTimestamp
-        self.transmitTimestamp = transmitTimestamp
-        self.extensions = extensions
-        self.protectedExtensions = protectedExtensions
-    }
-}
-
-extension NTPv5Packet {
-    // Most of these values are required for a request packet, assuming
-    // UTC timescale and no interleaved mode.
-    public static let `default` = NTPv5Packet(
-        leapIndicator: .normal,
-        version: 5,
-        mode: .request,
-        stratum: 0,
-        poll: 0,
-        precision: 0,
-        rootDelay: Time32(0),
-        rootDispersion: Time32(0),
-        timescale: .UTC,
-        era: 0,
-        flags: NTPv5Flags([]),
-        serverCookie: 0,
-        clientCookie: 0,
-        receiveTimestamp: Timestamp64(.zero),
-        transmitTimestamp: Timestamp64(.zero),
-        extensions: [],
-        protectedExtensions: nil
-    )
+    public init(rawValue: UInt16) { self.rawValue = rawValue }
 }

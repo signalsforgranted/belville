@@ -15,7 +15,9 @@
 
 # Name of the container runtime command line tool to use
 CONTAINER=container
-SWIFT_VERSION=6.2.3
+
+# This should match what the project uses
+SWIFT_VERSION=6.4.0
 
 # Bring up a container runtime with Swift and the project.
 #

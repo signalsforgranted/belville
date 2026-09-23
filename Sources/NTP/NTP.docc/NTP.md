@@ -42,8 +42,7 @@ as ``Time32`` and ``ShortTime`` also use fractional values with varying resoluti
 
 ### Messages
 
-- ``NTPv4Packet``
-- ``NTPv5Packet``
+- ``NTPPacket``
 
 ### Reading and Writing
 

@@ -42,19 +42,32 @@ struct NTPParserTests {
     func testRequestV4Packet() throws {
         let buffer = try loadFixture(fileName: "ntpv4_client.bin")
         #expect(buffer.readableBytes == 48)
-        let packet = try NTPParser.parseV4(buffer).packet
-        #expect(packet.version == 4)
-        #expect(packet.mode == .request)
+        let packet = try NTPParser.parse(buffer).packet
+        #expect(packet.version.wireValue == 4)
+        #expect(packet.isRequest)
+        #expect(
+            packet.version
+                == .v4(
+                    NTPPacket.NTPv4Fields(
+                        mode: .request,
+                        rootDelay: ShortTime(0),
+                        rootDispersion: ShortTime(0),
+                        referenceId: 0,
+                        referenceTimestamp: Timestamp64(0),
+                        originTimestamp: Timestamp64(0)
+                    )
+                )
+        )
+        #expect(packet.transmitTimestamp == Timestamp64(0xed04_dcd9_46d6_d000))
     }
 
     @Test("NTPv5 -07 request packet parses from fixture")
     func testRequestV5Packet() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-07-req.bin")
         #expect(buffer.readableBytes == 244)
-        let packet = try NTPParser.parseV5(buffer).packet
-        #expect(packet.version == 5)
-        #expect(packet.mode == .request)
-        #expect(!packet.flags.contains(.synchronized))
+        let packet = try NTPParser.parse(buffer).packet
+        #expect(packet.version.wireValue == 5)
+        #expect(packet.isRequest)
         #expect(packet.receiveTimestamp == .zero)
         #expect(packet.extensions![0] == .serverInformation(NTPv5ServerInformation(rawValue: 0)))
         #expect(packet.extensions![4] == .draftIdentification("draft-ietf-ntp-ntpv5-07"))
@@ -63,30 +76,59 @@ struct NTPParserTests {
     @Test("Fixture ntp5-exp-v5-09 request parses correctly")
     func ntpExp09() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-09-req.bin")
-        let packet = try NTPParser.parseV5(buffer).packet
-        #expect(packet.version == 5)
-        #expect(packet.mode == .request)
+        let packet = try NTPParser.parse(buffer).packet
+        #expect(packet.version.wireValue == 5)
+        #expect(packet.isRequest)
+        #expect(
+            packet.version
+                == .v5(
+                    NTPPacket.NTPv5Fields(
+                        mode: .request,
+                        rootDelay: Time32(0),
+                        rootDispersion: Time32(0),
+                        timescale: .UTC,
+                        era: 0,
+                        flags: NTPv5Flags([]),
+                        serverCookie: 0,
+                        clientCookie: 0x5671_6bf1_cef5_0e88
+                    )
+                )
+        )
     }
 
     @Test("Fixture ntp5-exp-v5-09 response parses correctly")
     func ntp5Expv5Res09() throws {
         let buffer = try loadFixture(fileName: "ntp5-exp-v5-09-res.bin")
-        let packet = try NTPParser.parseV5(buffer).packet
-        #expect(packet.version == 5)
-        #expect(packet.mode == .response)
+        let packet = try NTPParser.parse(buffer).packet
         #expect(
-            packet.flags.contains(.synchronized)
-                && !packet.flags.contains(.interleaved)
-                && !packet.flags.contains(.authenticationNak)
+            packet.version
+                == .v5(
+                    NTPPacket.NTPv5Fields(
+                        mode: .response,
+                        rootDelay: Time32(0),
+                        rootDispersion: Time32(0),
+                        timescale: .UTC,
+                        era: 0,
+                        flags: [.synchronized],
+                        serverCookie: 0,
+                        clientCookie: 0x5671_6bf1_cef5_0e88
+                    )
+                )
         )
+        #expect(packet.leapIndicator == .normal)
+        #expect(packet.stratum == 1)
+        #expect(packet.poll == -10)
+        #expect(packet.precision == -20)
+        #expect(packet.receiveTimestamp == Timestamp64(0xee07_57f9_9d43_bb84))
+        #expect(packet.transmitTimestamp == Timestamp64(0xee07_57f9_9d9e_9ddb))
     }
 
     @Test("Fixture ntpdrs-v5-09 request parses correctly")
     func ntpdrs09() throws {
         let buffer = try loadFixture(fileName: "ntpdrs-v5-09-req.bin")
-        let packet = try NTPParser.parseV5(buffer).packet
-        #expect(packet.version == 5)
-        #expect(packet.mode == .request)
+        let packet = try NTPParser.parse(buffer).packet
+        #expect(packet.version.wireValue == 5)
+        #expect(packet.isRequest)
         #expect(packet.extensions![1] == .referenceIdRequest(0, length: 16))
     }
 }

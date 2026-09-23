@@ -40,7 +40,7 @@ struct SynchroniserTests {
             txTimestamp: Clock.TimeSpec(),
             rxTimestamp: Clock.TimeSpec(),
             roundTripDelay: NTPDuration(seconds: 0.01),
-            data: NTPv5Packet.default
+            data: NTPPacket.v5Request
         )
     }
 

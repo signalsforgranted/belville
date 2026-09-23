@@ -87,8 +87,8 @@ extension NTPServer {
                             }
                         let asyncChannel:
                             NIOAsyncChannel<
-                                AddressedEnvelope<NTPResultPacket<NTPv5Packet>>,
-                                AddressedEnvelope<NTPResultPacket<NTPv5Packet>>
+                                AddressedEnvelope<NTPResultPacket>,
+                                AddressedEnvelope<NTPResultPacket>
                             > = try await bootstrap.bind(host: config.host, port: config.port) { channel in
                                 channel.eventLoop.makeCompletedFuture {
                                     try NIOAsyncChannel(wrappingChannelSynchronously: channel)
@@ -103,12 +103,12 @@ extension NTPServer {
                                     logger.warning("Unauthenticated or invalid NTS request, dropping...")
                                     continue
                                 }
-                                guard let response = await processor.handleRequest(opened.packet) else {
+                                guard let response = await processor.handleRequest(opened.packet.packet) else {
                                     logger.warning("Invalid request, ignoring...")
                                     continue
                                 }
 
-                                let sealedResponse: NTPv5Packet
+                                let sealedResponse: NTPPacket
                                 do {
                                     sealedResponse = try NTPServer.sealNTSResponse(
                                         response,
@@ -143,10 +143,10 @@ extension NTPServer {
 
     /// Looks for an NTS Cookie, and if present decrypts and authenticates it.
     static func openNTSRequest(
-        _ request: NTPResultPacket<NTPv5Packet>,
+        _ request: NTPResultPacket,
         cookieKey: NTSCookieKey?
-    ) -> (packet: NTPv5Packet, session: NTSCookiePlaintext?, cookies: Int)? {
-        guard let extensions = request.packet.extensions else { return (request.packet, nil, 0) }
+    ) -> (packet: NTPResultPacket, session: NTSCookiePlaintext?, cookies: Int)? {
+        guard let extensions = request.packet.extensions else { return (request, nil, 0) }
         var cookiePayload: [UInt8]?
         var placeholderCount = 0
         for ext in extensions {
@@ -158,33 +158,36 @@ extension NTPServer {
             default: continue
             }
         }
-        guard let cookiePayload else { return (request.packet, nil, 0) }
+        guard let cookiePayload else { return (request, nil, 0) }
         guard let cookieKey, let session = try? NTSCookie.open(key: cookieKey, cookie: cookiePayload) else {
             return nil
         }
         guard
             let decrypted = NTSExtensions.openAuthenticator(
-                in: request.packet,
+                extensions: request.packet.extensions,
                 associatedData: request.associatedData,
                 key: session.clientToServerKey
             )
         else {
             return nil
         }
-        var packet = request.packet
-        packet.protectedExtensions = decrypted
-        return (packet, session, placeholderCount + 1)
+        let newPacket = NTPResultPacket(
+            packet: request.packet,
+            associatedData: request.associatedData,
+            protectedExtensions: decrypted
+        )
+        return (newPacket, session, placeholderCount + 1)
     }
 
     /// Seals updated cookies and authentication into a response.
     /// If `session` is nil, we assume the request was not protected with NTS, so we fall through
     /// and return the response unmodified.
     static func sealNTSResponse(
-        _ response: NTPv5Packet,
+        _ response: NTPPacket,
         session: NTSCookiePlaintext?,
         cookieCount: Int,
         cookieKey: NTSCookieKey?
-    ) throws -> NTPv5Packet {
+    ) throws -> NTPPacket {
         guard let session, let cookieKey else { return response }
         let newCookies = try (0..<cookieCount).map { _ in
             NTPExtension.ntsCookie(try NTSCookie.seal(key: cookieKey, plaintext: session))

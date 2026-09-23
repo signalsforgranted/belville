@@ -50,10 +50,10 @@ extension NTPClientProcessor {
             transmit: res.data.transmitTimestamp,
             destination: Timestamp64.fromTimeSpecToTimestamp64((res.rxTimestamp)),
             roundTripDelay: res.roundTripDelay,
-            rootDelay: res.data.rootDelay.toNTPDuration(),
-            rootDispersion: res.data.rootDispersion.toNTPDuration(),
+            rootDelay: res.data.rootDelay,
+            rootDispersion: res.data.rootDispersion,
             leap: res.data.leapIndicator,
-            synchronised: res.data.flags.contains(.synchronized),
+            synchronised: res.data.isSynchronised,
             precision: res.data.precision
         )
     }
@@ -62,10 +62,9 @@ extension NTPClientProcessor {
     ///
     /// - Parameter clientCookie: A random value for the client cookie
     /// - Returns: An unauthenticated NTPv5 request packet.
-    public func buildV5Request(clientCookie: UInt64) -> NTPv5Packet {
-        var request = NTPv5Packet.default
+    public func buildV5Request(clientCookie: UInt64) -> NTPPacket {
+        var request = NTPPacket.v5Request(clientCookie: clientCookie)
         request.extensions = setupV5Extensions()
-        request.clientCookie = clientCookie
         return request
     }
 
@@ -79,12 +78,11 @@ extension NTPClientProcessor {
     public func buildNTSV5Request(
         clientCookie: UInt64,
         material: NTSRequestMaterial
-    ) throws -> (packet: NTPv5Packet, uniqueIdentifier: [UInt8]) {
+    ) throws -> (packet: NTPPacket, uniqueIdentifier: [UInt8]) {
         var rng = RNG()
         // Generate at least 32 bytes randomly
         let uniqueIdentifier = (0..<32).map { _ in UInt8.random(in: UInt8.min...UInt8.max, using: &rng) }
-        var request = NTPv5Packet.default
-        request.clientCookie = clientCookie
+        var request = NTPPacket.v5Request(clientCookie: clientCookie)
         request.extensions =
             [
                 .uniqueIdentifier(uniqueIdentifier),
@@ -122,10 +120,10 @@ extension NTPClientProcessor {
     /// - Returns: NTPv5 packet with protected fields and cookies on success, `nil` when decryption
     ///            or authentication failed.
     public func openNTSV5Response(
-        _ response: NTPResultPacket<NTPv5Packet>,
+        _ response: NTPResultPacket,
         material: NTSRequestMaterial,
         uniqueIdentifier: [UInt8]
-    ) -> (packet: NTPv5Packet, cookies: [[UInt8]])? {
+    ) -> (packet: NTPPacket, cookies: [[UInt8]])? {
         guard let extensions = response.packet.extensions,
             extensions.contains(where: {
                 guard case .uniqueIdentifier(let returned) = $0 else { return false }
@@ -134,21 +132,19 @@ extension NTPClientProcessor {
         else { return nil }
         guard
             let decryptedNTSPayload = NTSExtensions.openAuthenticator(
-                in: response.packet,
+                extensions: extensions,
                 associatedData: response.associatedData,
                 key: material.session.serverToClientKey
             )
         else { return nil }
 
-        var packet = response.packet
-        packet.protectedExtensions = decryptedNTSPayload
         let cookies = decryptedNTSPayload.compactMap { ext -> [UInt8]? in
             guard case .ntsCookie(let cookie) = ext else { return nil }
             return cookie
         }
 
         // TODO: remove unauthenticated extensions - these must be discarded per specification
-        return (packet, cookies)
+        return (response.packet, cookies)
     }
 
     /// For clients most of values we declare in extensions are fixed values, usually 0.
