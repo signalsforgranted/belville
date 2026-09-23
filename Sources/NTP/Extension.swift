@@ -323,9 +323,10 @@ extension NTPExtension {
 
         case .draftIdentification(let draft):
             payloadBuffer.writeString(draft)
-
-        default:
-            break
+f
+        case .unknownExtension(let identifier, let payload):
+            payloadBuffer.writeInteger(identifier)
+            payloadBuffer.writeBytes(payload)
         }
 
         // Extension fields must be padded to the nearest 4 bytes.
@@ -364,7 +365,7 @@ extension NTPExtension {
 
         case .draftIdentification: return 0xf5ff
 
-        default: throw NTPErrors.UnsupportedExtension()
+        case .unknownExtension(let type, _): return type
         }
     }
 }
