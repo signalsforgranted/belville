@@ -10,11 +10,27 @@
 //────────────────────────────────────────────────────────────────────────────────────────────────//
 
 import BelvilleFuzz
+import NIOCore
 import NTP
 
 @_cdecl("LLVMFuzzerTestOneInput")
 public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
     FuzzHarness.run(start, count) { buffer in
-        _ = try NTPParser.parseV5(buffer)
+        guard let first = try? NTPParser.parse(buffer).packet else { return }
+
+        var wire = ByteBuffer()
+        var stage = "encode"
+        do {
+            try NTPEncoder.writePacket(first, to: &wire)
+            stage = "re-parse"
+            let second = try NTPParser.parse(wire).packet
+            stage = "compare"
+            guard first == second else {
+                FuzzHarness.fail("Round trip changed the packet", buffer, wire)
+            }
+        } catch {
+            FuzzHarness.fail("\(stage) failed: \(error)", buffer, wire)
+        }
     }
+
 }

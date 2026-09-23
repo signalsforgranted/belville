@@ -64,6 +64,21 @@ public struct FuzzHarness {
         signal(SIGTRAP, onTrap)
     }
 
+    /// Stop execution, and dump out buffers for diagnosis
+    public static func fail(_ reason: String, _ input: ByteBuffer, _ wire: ByteBuffer) -> Never {
+        preconditionFailure(
+            """
+            Round trip changed the data:
+
+            Input:
+            \(input.hexDump(format: .detailed))
+
+            Re-encode:
+            \(wire.hexDump(format: .detailed))
+            """
+        )
+    }
+
 }
 
 private func onTrap(_ signal: Int32) {
