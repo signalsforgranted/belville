@@ -326,17 +326,24 @@ extension NTPDuration {
         Double(self.rawValue) / (Double(UInt32.max) + 1)
     }
 
-    /// Converts to a ``Time32``
+    /// Convert to a ``Time32``
     ///
-    /// ``Time32`` can only represent non-negative values up to just under 16 seconds. Values outside of that
-    /// range are saturated to ensure a response is sent even in degraded situations.
+    /// Values outside of the supported range are saturated to ensure a response is sent even in
+    /// degraded situations, and rounded up to the next representable value.
     public func toTime32() -> Time32 {
         let raw = Swift.max(self.rawValue, 0)
-        let seconds = raw >> 32
-        let fraction = UInt32(truncatingIfNeeded: raw & 0xffff_ffff)
-        if seconds >= 16 { return Time32(0xffff_ffff) }
-        let wireValue = (UInt32(seconds) << 28) | (fraction >> 4)
-        return Time32(wireValue)
+        let (rounded, overflow) = raw.addingReportingOverflow(0xf)
+        return Time32(overflow ? .max : UInt32(clamping: rounded >> 4))
+    }
+
+    /// Convert to a ``ShortTime``
+    ///
+    /// Values outside of the supported range are saturated to ensure a response is sent even in
+    /// degraded situations, and rounded up to the next representable value.
+    public func toShortTime() -> ShortTime {
+        let raw = Swift.max(self.rawValue, 0)
+        let (rounded, overflow) = raw.addingReportingOverflow(0xffff)
+        return ShortTime(overflow ? .max : UInt32(clamping: rounded >> 16))
     }
 
     /// Convert value into a signed nanosecond count, using exact integer arithmetic

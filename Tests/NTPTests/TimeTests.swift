@@ -112,13 +112,68 @@ struct NTPTimeTests {
         #expect(NTPDuration(seconds: 0).toPrecision() == 0)
     }
 
-    @Test("subtracting timestamps where result is negative doesn't crash")
+    @Test("Subtracting timestamps where result is negative doesn't crash")
     func negativeHandledSubtractionOfTimestamp() {
         let earlier = Timestamp64(UInt64(5) << 32)
         let later = Timestamp64(UInt64(10) << 32)
         let delta = earlier - later
         #expect(delta == NTPDuration(Int64(-5) << 32))
         #expect(delta.toSeconds() < 0)
+    }
+
+    @Test("NTPDuration converts to Time32")
+    func durationToTime32() {
+        #expect(NTPDuration(seconds: 1.5).toTime32() == Time32(0x1800_0000))
+        #expect(NTPDuration.zero.toTime32() == Time32(0))
+        for wire: UInt32 in [0, 1, 0x1234_5678, 0xffff_ffff] {
+            #expect(Time32(wire).toNTPDuration().toTime32() == Time32(wire))
+        }
+    }
+
+    @Test("NTPDuration rounds up when converting to Time32")
+    func durationToTime32RoundsUp() {
+        #expect(NTPDuration(1).toTime32() == Time32(1))
+        #expect(NTPDuration(16).toTime32() == Time32(1))
+        #expect(NTPDuration(17).toTime32() == Time32(2))
+        #expect(NTPDuration(0xf_ffff_ffe0).toTime32() == Time32(0xffff_fffe))
+        #expect(NTPDuration(0xf_ffff_ffe1).toTime32() == Time32(0xffff_ffff))
+    }
+
+    @Test("NTPDuration saturates when converting to Time32")
+    func durationToTime32Saturates() {
+        #expect(NTPDuration(-1).toTime32() == Time32(0))
+        #expect(NTPDuration(seconds: -5).toTime32() == Time32(0))
+        #expect(NTPDuration(seconds: 16).toTime32() == Time32(0xffff_ffff))
+        #expect(NTPDuration((16 << 32) - 1).toTime32() == Time32(0xffff_ffff))
+        #expect(NTPDuration.max.toTime32() == Time32(0xffff_ffff))
+    }
+
+    @Test("NTPDuration converts to ShortTime")
+    func durationToShortTime() {
+        #expect(NTPDuration(seconds: 1.5).toShortTime() == ShortTime(0x0001_8000))
+        #expect(NTPDuration(seconds: 20_000).toShortTime() == ShortTime(0x4e20_0000))
+        #expect(NTPDuration.zero.toShortTime() == ShortTime(0))
+        for wire: UInt32 in [0, 1, 0x1234_5678, 0xffff_ffff] {
+            #expect(ShortTime(wire).toNTPDuration().toShortTime() == ShortTime(wire))
+        }
+    }
+
+    @Test("NTPDuration rounds up when converting to ShortTime")
+    func durationToShortTimeRoundsUp() {
+        #expect(NTPDuration(1).toShortTime() == ShortTime(1))
+        #expect(NTPDuration(0x1_0000).toShortTime() == ShortTime(1))
+        #expect(NTPDuration(0x1_0001).toShortTime() == ShortTime(2))
+        #expect(NTPDuration(seconds: 3.7e-6).toShortTime() == ShortTime(1))
+        #expect(NTPDuration(0xffff_fffe_0000).toShortTime() == ShortTime(0xffff_fffe))
+        #expect(NTPDuration(0xffff_fffe_0001).toShortTime() == ShortTime(0xffff_ffff))
+    }
+
+    @Test("NTPDuration saturates when converting to ShortTime")
+    func durationToShortTimeSaturates() {
+        #expect(NTPDuration(-1).toShortTime() == ShortTime(0))
+        #expect(NTPDuration(seconds: 65_536).toShortTime() == ShortTime(0xffff_ffff))
+        #expect(NTPDuration((65_536 << 32) - 1).toShortTime() == ShortTime(0xffff_ffff))
+        #expect(NTPDuration.max.toShortTime() == ShortTime(0xffff_ffff))
     }
 
 }
