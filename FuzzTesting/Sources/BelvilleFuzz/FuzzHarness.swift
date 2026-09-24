@@ -43,6 +43,7 @@ public struct FuzzHarness {
     fileprivate nonisolated(unsafe) static var input: UnsafeRawPointer? = nil
     fileprivate nonisolated(unsafe) static var count = 0
     fileprivate nonisolated(unsafe) static var fd: Int32 = -1
+    fileprivate nonisolated(unsafe) static var path: UnsafeMutablePointer<CChar>? = nil
 
     /// Run a single fuzz input.
     ///
@@ -68,10 +69,9 @@ public struct FuzzHarness {
 
     private static func configure() {
         self.isConfigured = true
-        guard let path: UnsafeMutablePointer<CChar> = getenv("FUZZ_RECORD_PATH") else { return }
-        let file = "\(String(cString: path)).\(getpid())"
-        self.fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
-        guard self.fd >= 0 else { return }
+        guard let prefix = getenv("FUZZ_RECORD_PATH") else { return }
+        // Built up front: a signal handler must not allocate or format strings.
+        self.path = strdup("\(String(cString: prefix)).\(getpid())")
         signal(SIGTRAP, onTrap)
     }
 
@@ -93,8 +93,9 @@ public struct FuzzHarness {
 }
 
 private func onTrap(_ signal: Int32) {
-    if FuzzHarness.fd >= 0, let input = FuzzHarness.input, FuzzHarness.count > 0 {
-        _ = write(FuzzHarness.fd, input, FuzzHarness.count)
+    if let path = FuzzHarness.path, let input = FuzzHarness.input, FuzzHarness.count > 0 {
+        let fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        if fd >= 0 { _ = write(fd, input, FuzzHarness.count) }
     }
     _exit(86)
 }
