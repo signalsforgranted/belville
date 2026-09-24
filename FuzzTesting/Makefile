@@ -17,6 +17,9 @@ TARGET ?= NTPFuzz
 # Maximum time to run a fuzz. Kept low in development.
 MAX_TIME ?= 60
 
+# Number of fuzzers to run concurrently
+JOBS ?= 1
+
 # Folder where fuzz executables live.
 BIN_DIR = ./.build/debug
 
@@ -43,12 +46,13 @@ MERGE_FLAGS = -print_funcs=0 -timeout=10 -max_len=2048
 # -print_funcs prevents libFuzzer forking the symboliser, which can hang.
 # -timeout is overridden, because anything which takes 10 seconds in our use case is probably broken.
 FUZZ_FLAGS = -print_funcs=0 \
-		-print_final_stats=1 \
-		-timeout=10 \
+        -print_final_stats=1 \
+        -timeout=10 \
+        -fork=${JOBS} \
         -max_len=2048 \
-		-max_total_time=${MAX_TIME} \
-		-artifact_prefix=${FAILCASES_DIR} \
-		$(if $(wildcard ${DICT}),-dict=${DICT},)
+        -max_total_time=${MAX_TIME} \
+        -artifact_prefix=${FAILCASES_DIR} \
+        $(if $(wildcard ${DICT}),-dict=${DICT},)
 
 # SWIFT_BACKTRACE: On Linux, Swift's backtracker appears to handle SIGILL before libFuzzer gets it,
 #                  disabling it lets libFuzzer write out data itself.
