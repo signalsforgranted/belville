@@ -217,10 +217,7 @@ public struct NTPParser {
                 authOffset = fieldStart
             }
 
-            if header.1 == 4 {  // Zero-length fields are permitted
-                extensions.append(try NTPExtension.from(header.0, 0, to: &buffer))
-                continue
-            } else if header.1 < 4 {
+            if header.1 < 4 || (version == 4 && header.1 % 4 != 0) {
                 throw NTPParseErrors.ExtensionInvalidLength()
             }
             let ext = try NTPExtension.from(header.0, header.1, to: &buffer)

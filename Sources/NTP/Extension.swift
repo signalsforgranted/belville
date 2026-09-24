@@ -139,32 +139,24 @@ extension NTPExtension {
             throw NTPErrors.ExtensionFieldTooShort()
         }
         let payloadLength: Int = Int(length - 4)
+        guard var payload = buffer.readSlice(length: payloadLength) else {
+            throw NTPErrors.ExtensionFieldTruncated()
+        }
 
-        // Note when adding new types: Extension payloads are padded to the nearest 4 octets for
-        // NTPv4, so if you don't read all bytes in the length, please move the index along.
         switch type {
 
         case 0x0104:  // Unique Identifier (RFC 8915)
-            if let identifier = buffer.readBytes(length: payloadLength) {
-                return .uniqueIdentifier(identifier)
-            }
+            return .uniqueIdentifier(Array(payload.readableBytesView))
 
         case 0x0204:  // NTS Cookie (RFC 8915)
-            if let cookie = buffer.readBytes(length: payloadLength) {
-                return .ntsCookie(cookie)
-            }
+            return .ntsCookie(Array(payload.readableBytesView))
 
         case 0x0304:  // NTS Cookie Placeholder (RFC 8915)
-            // This value is not read, we just move on
-            guard buffer.readSlice(length: payloadLength) != nil else {
-                throw NTPErrors.ExtensionFieldTruncated()
-            }
             return .ntsCookiePlaceholder(payloadLength)
 
-        case 0x404:
-            // NTS Authenticator and Encrypted Extension Fields
+        case 0x404:  // NTS Authenticator and Encrypted Extension Fields
             guard
-                let lengths = buffer.readMultipleIntegers(
+                let lengths = payload.readMultipleIntegers(
                     endianness: .big,
                     as: (UInt16, UInt16).self  // 0: nonce length, 1: ciphertext length
                 )
@@ -172,97 +164,81 @@ extension NTPExtension {
                 throw NTPErrors.AuthenticatorReadFailure()
             }
             let (nonceLength, ciphertextLength) = (Int(lengths.0), Int(lengths.1))
-            guard let nonce = buffer.readBytes(length: nonceLength) else { throw NTPErrors.AuthenticatorReadFailure() }
+
+            guard let nonce = payload.readBytes(length: nonceLength) else { throw NTPErrors.AuthenticatorReadFailure() }
             let noncePadding = (4 - (nonceLength % 4)) % 4
-            guard buffer.readSlice(length: noncePadding) != nil else {
+            guard payload.readSlice(length: noncePadding) != nil else {
                 throw NTPErrors.ExtensionFieldTruncated()
             }
 
-            guard let ciphertext = buffer.readBytes(length: ciphertextLength) else {
+            guard let ciphertext = payload.readBytes(length: ciphertextLength) else {
                 throw NTPErrors.AuthenticatorReadFailure()
             }
             let ciphertextPadding = (4 - (ciphertextLength % 4)) % 4
-            let totalRead = 4 + nonceLength + noncePadding + ciphertextLength + ciphertextPadding
-            // The remainder is additional padding, whose minimum length we do not validate here.
-            guard payloadLength >= totalRead else { throw NTPErrors.AuthenticatorReadFailure() }
-            guard buffer.readSlice(length: payloadLength - totalRead) != nil else {
+            guard payload.readSlice(length: ciphertextPadding) != nil else {
                 throw NTPErrors.ExtensionFieldTruncated()
             }
             return .ntsAuthenticator(nonce: nonce, ciphertext: ciphertext)
 
         case 0xf101:  // draft-grant-ntp-server-identifier-extension-00
-            if var serverIdentifier = buffer.readString(length: payloadLength) {
-                serverIdentifier.removeAll(where: { $0 == "\0" })
-                return .serverIdentifier(serverIdentifier)
-            }
+            var serverIdentifier = String(buffer: payload)
+            serverIdentifier.removeAll(where: { $0 == "\0" })
+            return .serverIdentifier(serverIdentifier)
 
         case 0xf501:  // Padding
-            guard buffer.readSlice(length: payloadLength) != nil else {
-                throw NTPErrors.ExtensionFieldTruncated()
-            }
             return .padding(payloadLength)
 
         case 0xf502:  // MAC
-            if let keyId = buffer.readInteger(endianness: .big, as: UInt32.self) {
-                guard let mac = buffer.readBytes(length: (payloadLength - 4)) else {
-                    throw NTPErrors.MacReadFailure()
-                }
-                return .mac(keyId: keyId, mac: mac)
+            guard let keyId = payload.readInteger(endianness: .big, as: UInt32.self) else {
+                throw NTPErrors.ExtensionFieldTooShort()
             }
+            return .mac(keyId: keyId, mac: Array(payload.readableBytesView))
 
         case 0xf503:  // Reference ID Request
-            if let offset = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                guard buffer.readSlice(length: payloadLength - 2) != nil else {
-                    throw NTPErrors.ExtensionFieldTruncated()
-                }
-                return .referenceIdRequest(offset, length: payloadLength)
+            guard let offset = payload.readInteger(endianness: .big, as: UInt16.self) else {
+                throw NTPErrors.ExtensionFieldTooShort()
             }
+            return .referenceIdRequest(offset, length: payloadLength)
 
         case 0xf504:  // Reference ID Response
-            if let bloomFilterChunk = buffer.readBytes(length: payloadLength) {
-                return .referenceIdResponse(bloomFilterChunk)
-            }
+            return .referenceIdResponse(Array(payload.readableBytesView))
 
         case 0xf505:  // Server Information
-            if let serverInfo = buffer.readInteger(endianness: .big, as: UInt16.self) {
-                guard buffer.readSlice(length: payloadLength - 2) != nil else {
-                    throw NTPErrors.ExtensionFieldTruncated()
-                }
-                return .serverInformation(
-                    NTPv5ServerInformation(rawValue: serverInfo)
-                )
+            guard let serverInfo = payload.readInteger(endianness: .big, as: UInt16.self) else {
+                throw NTPErrors.ExtensionFieldTooShort()
             }
+            return .serverInformation(
+                NTPv5ServerInformation(rawValue: serverInfo)
+            )
 
         case 0xf509:  // Secondary Timestamp
-            if let timestamp = buffer.readMultipleIntegers(
-                endianness: .big,
-                as: (
-                    UInt8,  //  0: Timescale
-                    UInt8,  //  1: Era
-                    UInt16,  // 2: Reserved (Unused)
-                    UInt64  //  3: Timestamp
-                ).self
-            ) {
-                return .secondaryReceiveTimestamp(
-                    timescale: NTPv5Timescale(rawValue: timestamp.0),
-                    era: timestamp.1,
-                    timestamp: timestamp.3
+            guard
+                let timestamp = payload.readMultipleIntegers(
+                    endianness: .big,
+                    as: (
+                        UInt8,  //  0: Timescale
+                        UInt8,  //  1: Era
+                        UInt16,  // 2: Reserved (Unused)
+                        UInt64  //  3: Timestamp
+                    ).self
                 )
+            else {
+                throw NTPErrors.ExtensionFieldTooShort()
             }
+            return .secondaryReceiveTimestamp(
+                timescale: NTPv5Timescale(rawValue: timestamp.0),
+                era: timestamp.1,
+                timestamp: timestamp.3
+            )
 
         case 0xf5ff:  // Draft Identification
-            if var version = buffer.readString(length: payloadLength) {
-                version.removeAll(where: { $0 == "\0" })
-                return .draftIdentification(version)
-            }
+            var version = String(buffer: payload)
+            version.removeAll(where: { $0 == "\0" })
+            return .draftIdentification(version)
 
         default:
-            // TODO: Maybe don't default to empty
-            let payload = buffer.readBytes(length: payloadLength) ?? []
-            return .unknownExtension(type, payload)
-
+            return .unknownExtension(type, Array(payload.readableBytesView))
         }
-        return .unknownExtension(0, [])
     }
 
     /// Convert a field into its wire format
@@ -303,9 +279,9 @@ extension NTPExtension {
         case .padding(let length):
             payloadBuffer.writeRepeatingByte(0, count: length)
 
-        case .mac(let keyId, _):
+        case .mac(let keyId, let mac):
             payloadBuffer.writeInteger(keyId, endianness: .big)
-        // TODO: handle logic to stop, calculate MAC, insert into buffer
+            payloadBuffer.writeBytes(mac)
 
         case .referenceIdRequest(let offset, let length):
             payloadBuffer.writeInteger(offset, endianness: .big)
@@ -373,9 +349,6 @@ public protocol NTPError: Error, Equatable {}
 
 /// All errors in parsing or encoding of data
 public enum NTPErrors: Sendable {
-
-    /// Reading the MAC extension field failed
-    public struct MacReadFailure: NTPError {}
 
     /// Encoding a packet encountered an unsupported extension
     public struct UnsupportedExtension: NTPError {}
