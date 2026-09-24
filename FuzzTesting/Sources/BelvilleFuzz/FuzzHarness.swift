@@ -69,7 +69,8 @@ public struct FuzzHarness {
     private static func configure() {
         self.isConfigured = true
         guard let path: UnsafeMutablePointer<CChar> = getenv("FUZZ_RECORD_PATH") else { return }
-        self.fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        let file = "\(String(cString: path)).\(getpid())"
+        self.fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
         guard self.fd >= 0 else { return }
         signal(SIGTRAP, onTrap)
     }
