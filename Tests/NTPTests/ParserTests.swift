@@ -15,7 +15,7 @@ import Testing
 
 @testable import NTP
 
-struct NTPParserTests {
+struct NTPParserFixtureTests {
     // Fixture files (packets either generated synthetically or captured from
     // packet captures from other implementations live in a "Fixtures" subdirectory,
     // which we then declare in Package.swift for inclusion, and then here can access
@@ -131,4 +131,43 @@ struct NTPParserTests {
         #expect(packet.isRequest)
         #expect(packet.extensions![1] == .referenceIdRequest(0, length: 16))
     }
+}
+
+struct NTPParserTests {
+
+    /// A zeroed client-mode header of the given version, followed by raw extension field bytes
+    func packet(version: UInt8, _ extensions: [UInt8]) -> ByteBuffer {
+        var header = [UInt8](repeating: 0, count: 48)
+        header[0] = version << 3 | 3  // Leap indicator 0, version, mode 3 (client)
+        return ByteBuffer(bytes: header + extensions)
+    }
+
+    @Test("Zero-length extension fields parse", arguments: [UInt8(4), 5])
+    func zeroLengthExtension(version: UInt8) throws {
+        let packet = try NTPParser.parse(packet(version: version, [0x12, 0x34, 0x00, 0x04])).packet
+        #expect(packet.extensions == [.unknownExtension(0x1234, [])])
+    }
+
+    @Test("Malformed extension fields are rejected")
+    func malformedExtensions() {
+        // NTPv4 lengths include padding, so must be a multiple of 4.
+        #expect(throws: NTPParseErrors.ExtensionInvalidLength.self) {
+            try NTPParser.parse(packet(version: 4, [0x01, 0x04, 0x00, 0x07, 0xaa, 0xbb, 0xcc]))
+        }
+        // Declared length runs past the end of the packet.
+        #expect(throws: NTPErrors.ExtensionFieldTruncated.self) {
+            try NTPParser.parse(packet(version: 5, [0xf5, 0x05, 0x39, 0x00]))
+        }
+        // Declared length too short for the type's fixed fields (Secondary Timestamp needs 12).
+        #expect(throws: NTPErrors.ExtensionFieldTooShort.self) {
+            try NTPParser.parse(packet(version: 5, [0xf5, 0x09, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00]))
+        }
+        // NTS Authenticator whose 2-byte ciphertext is missing its 2 bytes of padding.
+        #expect(throws: NTPErrors.ExtensionFieldTruncated.self) {
+            try NTPParser.parse(
+                packet(version: 5, [0x04, 0x04, 0x00, 0x0e, 0x00, 0x04, 0x00, 0x02, 1, 2, 3, 4, 5, 6, 0, 0])
+            )
+        }
+    }
+
 }
