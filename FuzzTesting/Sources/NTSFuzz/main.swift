@@ -10,11 +10,26 @@
 //────────────────────────────────────────────────────────────────────────────────────────────────//
 
 import BelvilleFuzz
+import NIOCore
 import NTS
 
 @_cdecl("LLVMFuzzerTestOneInput")
 public func testOneInput(_ start: UnsafeRawPointer, _ count: Int) -> CInt {
     FuzzHarness.run(start, count) { buffer in
-        _ = try NTSParser.parse(buffer)
+        guard let first = try? NTSParser.parse(buffer), first.count > 0 else { return }
+
+        var wire = ByteBuffer()
+        var stage: FuzzStage = .encode
+        do {
+            try NTSEncoder.writePacket(first, to: &wire)
+            stage = .reparse
+            let second = try NTSParser.parse(wire)
+            stage = .compare
+            guard first == second else {
+                FuzzHarness.fail("Round trip changed the packet", buffer, wire)
+            }
+        } catch {
+            FuzzHarness.fail("\(stage) failed: \(error)", buffer, wire)
+        }
     }
 }

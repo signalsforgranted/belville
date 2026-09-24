@@ -21,6 +21,16 @@ import Musl
 #error("Unsupported platform!")
 #endif
 
+/// When dog-food fuzzing, the various stages of grie^H^H^H^Hfuzzing
+public enum FuzzStage {
+    /// Payload being encoded
+    case encode
+    /// Encoded being decoded
+    case reparse
+    /// Comparison between first and decoded
+    case compare
+}
+
 /// Run and catch fuzzing errors
 ///
 /// libFuzzer inside of Swift appears to swallow certain types of aborts, meaning that the corpus
