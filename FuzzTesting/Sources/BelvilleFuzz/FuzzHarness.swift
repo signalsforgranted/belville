@@ -79,7 +79,7 @@ public struct FuzzHarness {
     public static func fail(_ reason: String, _ input: ByteBuffer, _ wire: ByteBuffer) -> Never {
         preconditionFailure(
             """
-            Round trip changed the data:
+            Failure - \(reason):
 
             Input:
             \(input.hexDump(format: .detailed))
