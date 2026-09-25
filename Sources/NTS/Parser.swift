@@ -118,20 +118,21 @@ public struct NTSParser {
             }
             return .cookie(crit, cookie)
         case 6:  // Server negotiation
-            guard let server = buffer.readString(length: Int(length)) else {
+            // Reject all non-ASCII characters as they are not permitted
+            guard let bytes = buffer.readBytes(length: Int(length)), bytes.allSatisfy({ $0 < 0x80 }) else {
                 throw NTSParseErrors.ServerNegotiationParseFailure()
             }
-            return .serverNegotiation(crit, server)
+            return .serverNegotiation(crit, String(decoding: bytes, as: UTF8.self))
         case 7:  // Server port
             guard length == 2, let port: UInt16 = buffer.readInteger(endianness: .big) else {
                 throw NTSParseErrors.PortParseFailure()
             }
             return .portNegotiation(crit, port)
         case 0x4001:  // NTPv5 Draft Version
-            guard let draftVersion = buffer.readString(length: Int(length)) else {
+            guard let bytes = buffer.readBytes(length: Int(length)), bytes.allSatisfy({ $0 < 0x80 }) else {
                 throw NTSParseErrors.DraftVersionParseFailure()
             }
-            return .ntpv5DraftVersion(crit, draftVersion)
+            return .ntpv5DraftVersion(crit, String(decoding: bytes, as: UTF8.self))
         default:  // Unknown type
             guard let unknownPayload = buffer.readBytes(length: Int(length)) else {
                 throw NTSParseErrors.InvalidPayloadSize()

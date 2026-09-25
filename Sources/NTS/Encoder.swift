@@ -94,7 +94,7 @@ public struct NTSEncoder {
             case .serverNegotiation(let crit, let server):
                 payloadBuffer.writeMultipleIntegers(
                     combine_crit(crit, UInt16(6)),
-                    UInt16(server.count),
+                    UInt16(server.utf8.count),
                     endianness: .big
                 )
                 payloadBuffer.writeString(server)
@@ -110,7 +110,7 @@ public struct NTSEncoder {
             case .ntpv5DraftVersion(let crit, let draftVersion):
                 payloadBuffer.writeMultipleIntegers(
                     combine_crit(crit, UInt16(0x4001)),
-                    UInt16(draftVersion.count),
+                    UInt16(draftVersion.utf8.count),
                     endianness: .big
                 )
                 payloadBuffer.writeString(draftVersion)

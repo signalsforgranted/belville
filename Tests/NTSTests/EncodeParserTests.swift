@@ -100,4 +100,21 @@ struct NTSEncoderTests {
             let _ = try NTSParser.parse(buffer)
         }
     }
+
+    @Test("Non-ASCII characters are rejected from records carrying a string")
+    func testNonASCIIisRejected() throws {
+        var buffer = ByteBufferAllocator().buffer(capacity: 1024)
+
+        let serverNegotiation: [NTSRecord] = [.serverNegotiation(false, "🕰️")]
+        try NTSEncoder.writePacket(serverNegotiation, to: &buffer)
+        #expect(throws: NTSParseErrors.ServerNegotiationParseFailure()) {
+            let _ = try NTSParser.parse(buffer)
+        }
+
+        let draftVersion: [NTSRecord] = [.ntpv5DraftVersion(false, "draft-belville-⏱️")]
+        try NTSEncoder.writePacket(draftVersion, to: &buffer)
+        #expect(throws: NTSParseErrors.DraftVersionParseFailure()) {
+            let _ = try NTSParser.parse(buffer)
+        }
+    }
 }
