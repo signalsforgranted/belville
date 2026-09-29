@@ -11,8 +11,16 @@
 
 import NTP
 
+/// The state of a synchronisation happening upstream.
+///
+/// `referenceTimestamp` is when the local check last updated, or zero if it has yet to be updated.
+public typealias UpstreamSnapshot = (
+    rootDelay: NTPDuration,
+    rootDispersion: NTPDuration,
+    leapIndicator: LeapIndicator,
+    referenceTimestamp: Timestamp64
+)
+
 public protocol UpstreamSyncSource: Sendable {
-    var rootDelay: NTPDuration { get async }
-    var leapIndicator: LeapIndicator { get async }
-    func rootDispersion(at time: Timestamp64) async -> NTPDuration
+    func snapshot(at time: Timestamp64) async -> UpstreamSnapshot
 }

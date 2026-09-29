@@ -97,14 +97,18 @@ extension NTPServerProcessor {
         config: NTPServerConfiguration,
         upstream: (any UpstreamSyncSource)?,
         at time: Timestamp64
-    ) async -> (rootDelay: NTPDuration, rootDispersion: NTPDuration, leapIndicator: LeapIndicator, synchronised: Bool) {
+    ) async -> (
+        rootDelay: NTPDuration, rootDispersion: NTPDuration, leapIndicator: LeapIndicator, synchronised: Bool,
+        referenceTimestamp: Timestamp64
+    ) {
         if let upstream {
-            let dispersion = await upstream.rootDispersion(at: time)
+            let snapshot = await upstream.snapshot(at: time)
             return (
-                await upstream.rootDelay,
-                dispersion,
-                await upstream.leapIndicator,
-                dispersion <= config.maximumDispersion
+                snapshot.rootDelay,
+                snapshot.rootDispersion,
+                snapshot.leapIndicator,
+                snapshot.rootDispersion <= config.maximumDispersion,
+                snapshot.referenceTimestamp
             )
         }
         if config.localStratum {
@@ -112,10 +116,11 @@ extension NTPServerProcessor {
                 .zero,
                 config.localStratumDispersion,
                 .unknown,
-                config.localStratumDispersion <= config.maximumDispersion
+                config.localStratumDispersion <= config.maximumDispersion,
+                time
             )
         }
-        return (.zero, .zero, .unknown, false)
+        return (.zero, .zero, .unknown, false, .zero)
     }
 
     /// Handle each of the supported extensions

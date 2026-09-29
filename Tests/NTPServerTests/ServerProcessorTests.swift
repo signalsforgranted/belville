@@ -21,13 +21,14 @@ struct NTPServerProcessorTests {
         0x33, 0x9c, 0xf8, 0x31, 0x7f, 0x36, 0x24,
     ]
 
-    func boilerPlateConfiguration() throws -> NTPServerConfiguration {
+    func boilerPlateConfiguration(localStratum: Bool = false) throws -> NTPServerConfiguration {
         let provider = MutableInMemoryProvider(initialValues: [
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
             "ntp_server.stratum": 1,
             "ntp_server.supported_version": 5,
             "ntp_server.supported_timescale": "UTC",
+            "ntp_server.local_stratum": ConfigValue(.bool(localStratum), isSecret: false),
         ])
         let config = ConfigReader(provider: provider)
         return try NTPServerConfiguration(config: config)
@@ -37,9 +38,10 @@ struct NTPServerProcessorTests {
     struct UpstreamStub: UpstreamSyncSource {
         let leap: LeapIndicator
         var dispersion: NTPDuration = .zero
-        var rootDelay: NTPDuration { get async { .zero } }
-        var leapIndicator: LeapIndicator { get async { leap } }
-        func rootDispersion(at time: Timestamp64) async -> NTPDuration { dispersion }
+        var referenceTimestamp: Timestamp64 = .zero
+        func snapshot(at time: Timestamp64) async -> UpstreamSnapshot {
+            (rootDelay: .zero, rootDispersion: dispersion, leapIndicator: leap, referenceTimestamp: referenceTimestamp)
+        }
     }
 
     // This useful function allows us to duplicate a variable and set some things in one shot.
@@ -171,4 +173,16 @@ struct NTPServerProcessorTests {
         #expect(reassembled.contains { $0 != 0 }, "The reassembled filter carries our reference ID")
         #expect(await respond(offset: 385, length: 128) == nil)
     }
+
+    @Test("Reference timestamp is taken from the upstream snapshot")
+    func referenceTimestampFromUpstream() async throws {
+        let reference = Timestamp64(UInt64(3_975_083_317) << 32)
+        let sync = await NTPServerProcessor.synchronisation(
+            config: try boilerPlateConfiguration(),
+            upstream: UpstreamStub(leap: .normal, referenceTimestamp: reference),
+            at: reference + NTPDuration(seconds: 10)
+        )
+        #expect(sync.referenceTimestamp == reference)
+    }
+
 }

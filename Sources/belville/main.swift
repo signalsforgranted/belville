@@ -54,16 +54,15 @@ struct BelvilleArguments: ParsableCommand {
 
 struct ClientSyncSource: UpstreamSyncSource {
     let currentSnapshot: @Sendable () async -> TimeSnapshot
-    var rootDelay: NTPDuration {
-        get async { await currentSnapshot().rootDelay }
-    }
 
-    var leapIndicator: LeapIndicator {
-        get async { await currentSnapshot().leapIndicator }
-    }
-
-    func rootDispersion(at time: Timestamp64) async -> NTPDuration {
-        await currentSnapshot().rootDispersion(at: time)
+    func snapshot(at time: Timestamp64) async -> UpstreamSnapshot {
+        let snapshot = await currentSnapshot()
+        return (
+            rootDelay: snapshot.rootDelay,
+            rootDispersion: snapshot.rootDispersion(at: time),
+            leapIndicator: snapshot.leapIndicator,
+            referenceTimestamp: snapshot.rootVarianceBaseTime
+        )
     }
 }
 
