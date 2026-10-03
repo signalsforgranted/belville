@@ -94,6 +94,14 @@ func systemPeer(current: ClockId?, used: [ClockId], excluded: Set<ClockId>) -> C
     return used.first { !excluded.contains($0) }
 }
 
+/// The stratum to advertise when synchronised to a peer.
+///
+/// - Parameter peer: Stratum reported by the system peer
+/// - Returns: Either one stratum lower (higher number) than the peer, or unsynchronised (16).
+func stratum(below peer: UInt8) -> UInt8 {
+    (1...14).contains(peer) ? peer + 1 : 16
+}
+
 /// Combine all snapshots into a single estimate, or return `nil`.
 ///
 /// - Parameters:

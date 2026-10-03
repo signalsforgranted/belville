@@ -239,4 +239,12 @@ struct CombineTests {
         #expect(systemPeer(current: nil, used: [ClockId(1)], excluded: [ClockId(1)]) == nil)
     }
 
+    @Test("Stratum levels adjust correctly")
+    func stratumLevelsAdjust() {
+        #expect(stratum(below: 1) == 2)
+        #expect(stratum(below: 15) == 16)
+        #expect(stratum(below: 0) == 16)
+        #expect(stratum(below: 255) == 16)
+    }
+
 }

@@ -413,15 +413,17 @@ struct KalmanClockControllerTests {
         )
 
         let at = Timestamp64(UInt64(1_000) << 32)
-        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: at)
+        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: at, stratum: 3)
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
         #expect(await algo.currentSnapshot().systemPeer == nil)
 
         _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
         #expect(await algo.currentSnapshot().systemPeer == ClockId(0))
+        #expect(await algo.currentSnapshot().stratum == 4)
 
         await algo.removeSource(ClockId(0))
         #expect(await algo.currentSnapshot().systemPeer == nil)
+        #expect(await algo.currentSnapshot().stratum == nil)
     }
 
     @Test("Consensus is recorded, and a failed round doesn't change it")
@@ -504,7 +506,7 @@ struct KalmanClockControllerTests {
         )
 
         let at = Timestamp64(UInt64(1_000) << 32)
-        let ntp = Self.boilerplateSnapshot(ClockId(1), at: at, uncertainty: 1e-12)
+        let ntp = Self.boilerplateSnapshot(ClockId(1), at: at, uncertainty: 1e-12, stratum: 2)
         var pps = Self.boilerplateSnapshot(ClockId(2), at: at)
         pps.period = 1.0
         await algo.setSourceForTest(ClockId(1), snapshot: ntp, usable: true)
@@ -514,6 +516,7 @@ struct KalmanClockControllerTests {
         // The periodic source must actually outrank the other, or this proves nothing
         #expect(update.usedSources == [ClockId(2), ClockId(1)])
         #expect(await algo.currentSnapshot().systemPeer == ClockId(1))
+        #expect(await algo.currentSnapshot().stratum == 3)
     }
 
 }

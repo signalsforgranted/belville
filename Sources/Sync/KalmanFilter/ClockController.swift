@@ -153,7 +153,10 @@ public actor KalmanClockController<C: NTPClock> {
         periodicSources.remove(id)
         sources.removeValue(forKey: id)
         pendingSteers.removeValue(forKey: id)
-        if timedata.systemPeer == id { timedata.systemPeer = nil }
+        if timedata.systemPeer == id {
+            timedata.systemPeer = nil
+            timedata.stratum = nil
+        }
     }
 
     /// Record a steer that every source's filter must account for
@@ -326,6 +329,11 @@ public actor KalmanClockController<C: NTPClock> {
             used: combined.sources,
             excluded: periodicSources
         )
+
+        timedata.stratum = timedata.systemPeer
+            .flatMap { sources[$0]?.snapshot?.stratum }
+            .map { stratum(below: $0) }
+
         timedata.rootVarianceBaseTime = time
         timedata.rootVarianceBase = combined.estimate.uncertainty.entry(0, 0)
         timedata.rootVarianceLinear = combined.estimate.uncertainty.entry(0, 1)

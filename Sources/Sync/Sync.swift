@@ -252,6 +252,9 @@ public struct TimeSnapshot: Sendable {
     /// The source this clock is synchronised to, or `nil` if there's none.
     public var systemPeer: ClockId?
 
+    /// This clock's stratum, derived from the system peer, or `nil` if there's none.
+    public var stratum: UInt8?
+
     /// Create an empty snapshot, describing an unsynchronised clock.
     public init() {}
 
