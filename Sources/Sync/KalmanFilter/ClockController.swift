@@ -58,6 +58,9 @@ public actor KalmanClockController<C: NTPClock> {
 
     /// Steers each source's own filter
     var pendingSteers: [ClockId: [KalmanControllerMessage]] = [:]
+
+    /// Sources never advertised as they system peer, doing so implies stratum 1.
+    var periodicSources: Set<ClockId> = []
     let clock: C
     private let synchronisationConfig: SynchronisationConfig
     private let kalmanConfig: KalmanConfig
@@ -126,6 +129,7 @@ public actor KalmanClockController<C: NTPClock> {
         sourceConfig: SourceConfig,
         noise: FixedMeasurementNoise
     ) -> OneWayKalmanSourceController {
+        periodicSources.insert(id)
         registerSource(id)
         return OneWayKalmanSourceController(
             index: id,
@@ -146,8 +150,10 @@ public actor KalmanClockController<C: NTPClock> {
     ///
     /// - Parameter id: The clock identifier
     public func removeSource(_ id: ClockId) {
+        periodicSources.remove(id)
         sources.removeValue(forKey: id)
         pendingSteers.removeValue(forKey: id)
+        if timedata.systemPeer == id { timedata.systemPeer = nil }
     }
 
     /// Record a steer that every source's filter must account for
@@ -315,6 +321,11 @@ public actor KalmanClockController<C: NTPClock> {
         }
 
         timedata.rootDelay = combined.delay
+        timedata.systemPeer = systemPeer(
+            current: timedata.systemPeer,
+            used: combined.sources,
+            excluded: periodicSources
+        )
         timedata.rootVarianceBaseTime = time
         timedata.rootVarianceBase = combined.estimate.uncertainty.entry(0, 0)
         timedata.rootVarianceLinear = combined.estimate.uncertainty.entry(0, 1)

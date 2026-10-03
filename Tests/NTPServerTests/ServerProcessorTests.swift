@@ -185,4 +185,25 @@ struct NTPServerProcessorTests {
         #expect(sync.referenceTimestamp == reference)
     }
 
+    @Test("Local stratum reports the request's receive time as the reference timestamp")
+    func referenceTimestampLocalStratum() async throws {
+        let at = Timestamp64(UInt64(3_975_083_317) << 32)
+        let sync = await NTPServerProcessor.synchronisation(
+            config: try boilerPlateConfiguration(localStratum: true),
+            upstream: nil,
+            at: at
+        )
+        #expect(sync.referenceTimestamp == at)
+    }
+
+    @Test("Without upstream or local stratum, the reference timestamp is zero")
+    func referenceTimestampUnsynchronised() async throws {
+        let sync = await NTPServerProcessor.synchronisation(
+            config: try boilerPlateConfiguration(),
+            upstream: nil,
+            at: Timestamp64(UInt64(3_975_083_317) << 32)
+        )
+        #expect(sync.referenceTimestamp == .zero)
+    }
+
 }

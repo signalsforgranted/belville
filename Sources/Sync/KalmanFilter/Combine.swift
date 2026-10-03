@@ -79,6 +79,20 @@ func voteLeap(_ selection: [SourceSnapshot]) -> LeapIndicator? {
     return nil
 }
 
+/// Select the source advertised as the system peer.
+///
+/// The current peer is kept as long as it's still in use.
+///
+/// - Parameters:
+///   - current: The existing system peer
+///   - used: Sources used for the latest combine
+///   - excluded: Sources that can't be peer
+/// - Returns: The system peer or `nil` if no source is eligible
+func systemPeer(current: ClockId?, used: [ClockId], excluded: Set<ClockId>) -> ClockId? {
+    if let current, used.contains(current) { return current }
+    return used.first { !excluded.contains($0) }
+}
+
 /// Combine all snapshots into a single estimate, or return `nil`.
 ///
 /// - Parameters:

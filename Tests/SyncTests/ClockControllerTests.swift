@@ -47,12 +47,16 @@ struct KalmanClockControllerTests {
         func setSynchronised(_ synchronised: Bool) throws { self.isSynchronised = synchronised }
     }
 
-    private static func boilerplateSnapshot(_ clock: ClockId, at time: Timestamp64) -> SourceSnapshot {
+    private static func boilerplateSnapshot(
+        _ clock: ClockId,
+        at time: Timestamp64,
+        uncertainty: Double = 1e-18
+    ) -> SourceSnapshot {
         SourceSnapshot(
             index: clock,
             state: KalmanState(
                 state: Vector<2>([0, 0]),
-                uncertainty: Matrix<2, 2>([[1e-18, 0], [0, 1e-18]]),
+                uncertainty: Matrix<2, 2>([[uncertainty, 0], [0, uncertainty]]),
                 time: time
             ),
             wander: 0,
@@ -388,6 +392,32 @@ struct KalmanClockControllerTests {
         #expect(queued.isEmpty)
     }
 
+    @Test("A combine sets the system peer, and removing that source clears it")
+    func systemPeerIsTracked() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        let KalmanConfig = KalmanConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        let at = Timestamp64(UInt64(1_000) << 32)
+        let snapshot = Self.boilerplateSnapshot(ClockId(0), at: at)
+        await algo.setSourceForTest(ClockId(0), snapshot: snapshot, usable: true)
+        #expect(await algo.currentSnapshot().systemPeer == nil)
+
+        _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(snapshot))
+        #expect(await algo.currentSnapshot().systemPeer == ClockId(0))
+
+        await algo.removeSource(ClockId(0))
+        #expect(await algo.currentSnapshot().systemPeer == nil)
+    }
+
     @Test("Consensus is recorded, and a failed round doesn't change it")
     func consensusIsTracked() async throws {
         var SynchronisationConfig = SynchronisationConfig()
@@ -443,6 +473,41 @@ struct KalmanClockControllerTests {
         await algo.sourceUpdate(ClockId(0), usable: false)
         _ = try await algo.sourceMessage(ClockId(0), message: KalmanSourceMessage(later))
         #expect(!testClock.isSynchronised)
+    }
+
+    @Test("A periodic source is never advertised as the system peer, even when ranked first")
+    func periodicSourceIsNotSystemPeer() async throws {
+        var SynchronisationConfig = SynchronisationConfig()
+        SynchronisationConfig.minimumAgreeingSources = 1
+        let KalmanConfig = KalmanConfig()
+        let sourceConfig = SourceConfig()
+
+        let testClock = TestClock(currentTime: .zero)
+        let algo = try KalmanClockController(
+            clock: testClock,
+            synchronisationConfig: SynchronisationConfig,
+            kalmanConfig: KalmanConfig,
+            logger: logger
+        )
+
+        _ = await algo.addSource(ClockId(1), sourceConfig: sourceConfig)
+        _ = await algo.addPeriodicSource(
+            ClockId(2),
+            sourceConfig: sourceConfig,
+            noise: FixedMeasurementNoise(precision: 1e-9, accuracy: 0)
+        )
+
+        let at = Timestamp64(UInt64(1_000) << 32)
+        let ntp = Self.boilerplateSnapshot(ClockId(1), at: at, uncertainty: 1e-12)
+        var pps = Self.boilerplateSnapshot(ClockId(2), at: at)
+        pps.period = 1.0
+        await algo.setSourceForTest(ClockId(1), snapshot: ntp, usable: true)
+        await algo.setSourceForTest(ClockId(2), snapshot: pps, usable: true)
+
+        let update = try await algo.sourceMessage(ClockId(1), message: KalmanSourceMessage(ntp))
+        // The periodic source must actually outrank the other, or this proves nothing
+        #expect(update.usedSources == [ClockId(2), ClockId(1)])
+        #expect(await algo.currentSnapshot().systemPeer == ClockId(1))
     }
 
 }

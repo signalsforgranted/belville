@@ -217,4 +217,24 @@ struct CombineTests {
         #expect(combine(selection: selected, config: kalmanConfig)!.leapIndicator == nil)
     }
 
+    @Test func systemPeerIsKeptWhileUsed() {
+        // Still used, so it stays even though ClockId(1) now ranks higher
+        #expect(systemPeer(current: ClockId(2), used: [ClockId(1), ClockId(2)], excluded: []) == ClockId(2))
+    }
+
+    @Test func systemPeerMovesWhenDropped() {
+        #expect(systemPeer(current: ClockId(3), used: [ClockId(1), ClockId(2)], excluded: []) == ClockId(1))
+        #expect(systemPeer(current: nil, used: [ClockId(1), ClockId(2)], excluded: []) == ClockId(1))
+    }
+
+    @Test func systemPeerSkipsExcluded() {
+        #expect(systemPeer(current: nil, used: [ClockId(1), ClockId(2)], excluded: [ClockId(1)]) == ClockId(2))
+    }
+
+    @Test func systemPeerNone() {
+        #expect(systemPeer(current: nil, used: [], excluded: []) == nil)
+        #expect(systemPeer(current: ClockId(1), used: [], excluded: []) == nil)
+        #expect(systemPeer(current: nil, used: [ClockId(1)], excluded: [ClockId(1)]) == nil)
+    }
+
 }

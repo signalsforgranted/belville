@@ -246,6 +246,9 @@ public struct TimeSnapshot: Sendable {
     /// Limit applied to ``accumulatedSteps``, or `nil` for no limit.
     public var accumulatedStepsThreshold: NTPDuration?
 
+    /// The source this clock is synchronised to, or `nil` if there's none.
+    public var systemPeer: ClockId?
+
     /// Create an empty snapshot, describing an unsynchronised clock.
     public init() {}
 
