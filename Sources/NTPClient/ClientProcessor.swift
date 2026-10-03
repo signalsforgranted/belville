@@ -54,7 +54,8 @@ extension NTPClientProcessor {
             rootDispersion: res.data.rootDispersion,
             leap: res.data.leapIndicator,
             synchronised: res.data.isSynchronised,
-            precision: res.data.precision
+            precision: res.data.precision,
+            stratum: res.data.stratum
         )
     }
 

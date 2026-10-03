@@ -28,7 +28,8 @@ struct TwoWayMeasurementTests {
             rootDispersion: .zero,
             leap: .normal,
             synchronised: true,
-            precision: -20
+            precision: -20,
+            stratum: 1
         )
 
         #expect(result.offset == .zero)
@@ -48,7 +49,8 @@ struct TwoWayMeasurementTests {
             rootDispersion: .zero,
             leap: .normal,
             synchronised: true,
-            precision: -20
+            precision: -20,
+            stratum: 1
         )
         #expect(result.offset == NTPDuration(Int64(8) << 32))
         #expect(result.delay == NTPDuration(Int64(10) << 32))
@@ -66,7 +68,8 @@ struct TwoWayMeasurementTests {
             rootDispersion: .zero,
             leap: .normal,
             synchronised: true,
-            precision: -20
+            precision: -20,
+            stratum: 1
         )
         #expect(result.offset == NTPDuration(Int64(-10) << 32))
         #expect(result.delay == NTPDuration(Int64(10) << 32))

@@ -30,7 +30,8 @@ struct KalmanSourceTests {
             rootDispersion: .zero,
             leap: .normal,
             synchronised: true,
-            precision: 0
+            precision: 0,
+            stratum: 1
         )
     }
 

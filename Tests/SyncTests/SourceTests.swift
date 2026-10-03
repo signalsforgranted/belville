@@ -39,6 +39,7 @@ struct SourceTests {
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
             synchronised: true,
+            stratum: 1,
             lastUpdate: .zero
         )
     }

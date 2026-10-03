@@ -220,7 +220,8 @@ struct Arnold {
                         rootDispersion: res.data.rootDispersion,
                         leap: res.data.leapIndicator,
                         synchronised: res.data.isSynchronised,
-                        precision: res.data.precision
+                        precision: res.data.precision,
+                        stratum: res.data.stratum
                     )
 
                     logger.info(  // TODO: Clean up time representations - 8601? Something else?

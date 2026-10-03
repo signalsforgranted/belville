@@ -35,6 +35,7 @@ struct CombineTests {
             sourceDelay: NTPDuration(seconds: 0.01),
             leapIndicator: .normal,
             synchronised: true,
+            stratum: 1,
             lastUpdate: .zero
         )
     }
@@ -54,6 +55,7 @@ struct CombineTests {
             sourceDelay: .zero,
             leapIndicator: leap,
             synchronised: true,
+            stratum: 1,
             lastUpdate: .zero
         )
     }

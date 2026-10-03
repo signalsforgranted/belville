@@ -50,7 +50,8 @@ struct KalmanClockControllerTests {
     private static func boilerplateSnapshot(
         _ clock: ClockId,
         at time: Timestamp64,
-        uncertainty: Double = 1e-18
+        uncertainty: Double = 1e-18,
+        stratum: UInt8 = 1
     ) -> SourceSnapshot {
         SourceSnapshot(
             index: clock,
@@ -66,6 +67,7 @@ struct KalmanClockControllerTests {
             sourceDelay: .zero,
             leapIndicator: .normal,
             synchronised: true,
+            stratum: stratum,
             lastUpdate: time
         )
     }
@@ -107,7 +109,8 @@ struct KalmanClockControllerTests {
                     rootDispersion: .zero,
                     leap: .normal,
                     synchronised: true,
-                    precision: 0
+                    precision: 0,
+                    stratum: 1
                 )
             )
             if let message {
@@ -200,6 +203,7 @@ struct KalmanClockControllerTests {
             sourceDelay: .zero,
             leapIndicator: .normal,
             synchronised: true,
+            stratum: 1,
             lastUpdate: .zero
         )
         let snapshot1 = SourceSnapshot(
@@ -216,6 +220,7 @@ struct KalmanClockControllerTests {
             sourceDelay: .zero,
             leapIndicator: .normal,
             synchronised: true,
+            stratum: 1,
             lastUpdate: .zero
         )
         await algo.setSourceForTest(ClockId(0), snapshot: snapshot0, usable: true)
@@ -282,7 +287,8 @@ struct KalmanClockControllerTests {
                 rootDispersion: .zero,
                 leap: .normal,
                 synchronised: true,
-                precision: 0
+                precision: 0,
+                stratum: 1
             )
         )
 

@@ -136,6 +136,7 @@ public struct InternalMeasurement<Delay> {
     public var leap: LeapIndicator
     public var synchronised: Bool
     public var precision: Int8
+    public var stratum: UInt8
 
     public init(
         delay: Delay,
@@ -145,7 +146,8 @@ public struct InternalMeasurement<Delay> {
         rootDispersion: NTPDuration,
         leap: LeapIndicator,
         synchronised: Bool,
-        precision: Int8
+        precision: Int8,
+        stratum: UInt8
     ) {
         self.delay = delay
         self.offset = offset
@@ -155,6 +157,7 @@ public struct InternalMeasurement<Delay> {
         self.leap = leap
         self.synchronised = synchronised
         self.precision = precision
+        self.stratum = stratum
     }
 }
 

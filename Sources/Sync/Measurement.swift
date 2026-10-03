@@ -52,7 +52,8 @@ public enum OneWayMeasurement {
             rootDispersion: rootDispersion,
             leap: .unknown,
             synchronised: true,
-            precision: precision
+            precision: precision,
+            stratum: 0
         )
     }
 
@@ -82,6 +83,7 @@ public enum TwoWayMeasurement {
     ///   - rootDispersion: Server's root dispersion
     ///   - leap: Leap second indicator
     ///   - precision: Server's reported precision
+    ///   - stratum: Server's stratum
     /// - Returns: An `InternalMeasurement` wrapping the offset, delay, and other parameters
     public static func compute(
         origin: Timestamp64,
@@ -93,7 +95,8 @@ public enum TwoWayMeasurement {
         rootDispersion: NTPDuration,
         leap: LeapIndicator,
         synchronised: Bool,
-        precision: Int8
+        precision: Int8,
+        stratum: UInt8
     ) -> InternalMeasurement<NTPDuration> {
         let offset = ((receive - origin) + (transmit - destination)) / 2
         let processingTime = transmit - receive
@@ -107,7 +110,8 @@ public enum TwoWayMeasurement {
             rootDispersion: rootDispersion,
             leap: leap,
             synchronised: synchronised,
-            precision: precision
+            precision: precision,
+            stratum: stratum
         )
     }
 }
