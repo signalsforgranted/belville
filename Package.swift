@@ -67,6 +67,7 @@ let package = Package(
             name: "NTP",
             dependencies: [
                 .target(name: "Clock"),
+                .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "NIOCore", package: "swift-nio"),
             ],
             swiftSettings: swiftSettings
