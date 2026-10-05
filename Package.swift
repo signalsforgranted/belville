@@ -205,6 +205,7 @@ let package = Package(
                 .target(name: "Sync"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "Clocks", package: "swift-clocks"),
+                .product(name: "Configuration", package: "swift-configuration"),
             ],
             swiftSettings: swiftSettings
         ),

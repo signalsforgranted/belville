@@ -154,6 +154,7 @@ appropriate for deployments acquiring a PPS signal from a GNSS receiver.
 | `ntp_client.pps.arming_threshold_seconds` |    0.05     | Largest dispersion which identifies the second [2] |
 | `ntp_client.pps.fetch_interval_seconds`   |    0.5      | Interval to fetch time from the PPS source         |
 | `ntp_client.pps.pulse_timeout_seconds`    |     10      | Timeout if no PPS signal is received               |
+| `ntp_client.pps.reference_id`             |    `PPS`    | Reference ID for what drives the pulses, e.g. `GPS` |
 
 ## NTP Client Tuning Parameters
 

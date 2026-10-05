@@ -89,6 +89,9 @@ public struct PPSEndpoint: Sendable {
     /// How long without a new pulse before the source is considered unusable.
     var pulseTimeoutSeconds: Double = 10
 
+    /// Reference ID announced for this source
+    var referenceId: UInt32 = ReferenceId.encode("PPS")!
+
     var fetchInterval: Duration { .seconds(fetchIntervalSeconds) }
     var pulseTimeout: Duration { .seconds(pulseTimeoutSeconds) }
 
@@ -112,7 +115,7 @@ public struct PPSEndpoint: Sendable {
         self.device = device
     }
 
-    public init?(config: ConfigReader) {
+    public init?(config: ConfigReader) throws {
         guard let device = config.string(forKey: "device") else { return nil }
         self.device = device
         self.correction = NTPDuration(
@@ -126,6 +129,12 @@ public struct PPSEndpoint: Sendable {
         )
         self.fetchIntervalSeconds = config.double(forKey: "fetch_interval_seconds", default: fetchIntervalSeconds)
         self.pulseTimeoutSeconds = config.double(forKey: "pulse_timeout_seconds", default: pulseTimeoutSeconds)
+        if let code = config.string(forKey: "reference_id") {
+            guard let referenceId = ReferenceId.encode(code) else {
+                throw NTPClientConfigurationErrors.InvalidReferenceId()
+            }
+            self.referenceId = referenceId
+        }
     }
 
     private static let `default`: PPSEndpoint = PPSEndpoint(device: "/dev/pps0")
@@ -223,7 +232,7 @@ public struct NTPClientConfiguration: Sendable {
         try self.init(
             servers: servers,
             options: options,
-            pps: PPSEndpoint(config: config.scoped(to: "ntp_client.pps")),
+            pps: try PPSEndpoint(config: config.scoped(to: "ntp_client.pps")),
             sourceConfig: try SourceConfig(config: config),
             kalmanConfig: KalmanConfig(config: config),
             synchronisationConfig: SynchronisationConfig(config: config)
@@ -245,4 +254,7 @@ public enum NTPClientConfigurationErrors: Sendable {
 
     /// When configuration contains a version of NTP we do not currently support
     public struct UnsupportedVersion: NTPClientConfigurationError {}
+
+    /// The specified reference ID is invalid
+    public struct InvalidReferenceId: NTPClientConfigurationError {}
 }

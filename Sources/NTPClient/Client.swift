@@ -239,32 +239,40 @@ extension NTPClient {
             await controller.currentSnapshot()
         }
 
-        var synchronisers: [any Service] = connections.map {
-            NTPSynchroniser(
-                connection: $0,
+        var synchronisers: [any Service] = []
+        var referenceIds: [ClockId: UInt32] = [:]
+        for connection in connections {
+            let synchroniser = NTPSynchroniser(
+                connection: connection,
                 controller: controller,
                 options: config.options,
                 clock: ContinuousClock(),
                 logger: self.logger,
                 sourceConfig: config.sourceConfig
             )
+            referenceIds[synchroniser.sourceId] = ReferenceId.from(connection.address)
+            synchronisers.append(synchroniser)
         }
-        if let pps = config.pps {
-            synchronisers += ppsSynchronisers(pps, controller: controller)
+        if let pps = config.pps, let synchroniser = ppsSynchroniser(pps, controller: controller) {
+            referenceIds[synchroniser.sourceId] = pps.referenceId
+            synchronisers.append(synchroniser)
         }
+        let lookup = referenceIds
+
         return NTPSynchronisation(
             service: ServiceGroup(services: synchronisers, logger: self.logger),
-            currentSnapshot: currentSnapshot
+            currentSnapshot: currentSnapshot,
+            referenceId: { lookup[$0] }
         )
     }
 
-    private func ppsSynchronisers<C: NTPClock>(
+    private func ppsSynchroniser<C: NTPClock>(
         _ endpoint: PPSEndpoint,
         controller: KalmanClockController<C>
-    ) -> [any Service] {
+    ) -> PPSSynchroniser<C, ContinuousClock>? {
         #if os(Linux)
         do {
-            return [
+            return
                 PPSSynchroniser(
                     source: try PPSCharacterDevice(path: endpoint.device),
                     controller: controller,
@@ -273,16 +281,15 @@ extension NTPClient {
                     logger: self.logger,
                     sourceConfig: endpoint.sourceConfig
                 )
-            ]
         } catch {
             self.logger.warning("Skipping PPS source \(endpoint.device): \(error)")
-            return []
+            return nil
         }
         #else
         self.logger.warning(
             "PPS source \(endpoint.device) configured, but PPS is only supported on Linux, this source won't be used"
         )
-        return []
+        return nil
         #endif
     }
 
@@ -318,6 +325,9 @@ public enum NTPClientErrors: Sendable {
 public struct NTPSynchronisation: Sendable {
     public let service: any Service
     public let currentSnapshot: @Sendable () async -> TimeSnapshot
+
+    /// The reference ID of a source, or `nil` if it has none
+    public let referenceId: @Sendable (ClockId) async -> UInt32?
 }
 
 // Only to make testing easier and more accessible
@@ -342,7 +352,7 @@ public struct NTPConnection: Sendable {
     private let server: NTPServerEndpoint
 
     /// The specific IP address to connect to, as a DNS record contained in ``server`` may return multiple.
-    private let address: SocketAddress
+    let address: SocketAddress
 
     /// NTS Session state, `nil` when NTS is not in use for the connection
     private let ntsSessionStore: NTSSessionStore?

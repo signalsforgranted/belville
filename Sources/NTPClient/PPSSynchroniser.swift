@@ -25,7 +25,7 @@ public struct PPSSynchroniser<C: NTPClock, Clk: _Concurrency.Clock>: Service whe
     private let logger: Logger
 
     // TODO: To change next with multi-service support
-    private let sourceId: ClockId
+    let sourceId: ClockId
     private let sourceConfig: SourceConfig
 
     public init(
