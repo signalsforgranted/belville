@@ -42,6 +42,9 @@ public struct NTPServerProcessor: Sendable {
 
 extension NTPServerProcessor {
 
+    /// Reference ID sent while serving as a local stratum
+    static let localReferenceId: UInt32 = ReferenceId.encode("LOCL")!
+
     /// Process an incoming NTP packet based on the set configuration
     /// - Parameters:
     ///   - req: The incoming NTP packet
@@ -84,7 +87,7 @@ extension NTPServerProcessor {
                     clientCookie: request.clientCookie
                 )
             ),
-            stratum: config.stratum,
+            stratum: sync.stratum,
             poll: config.pollingInterval,
             precision: self.precision,
             receiveTimestamp: receiveTimestamp,
@@ -98,29 +101,40 @@ extension NTPServerProcessor {
         upstream: (any UpstreamSyncSource)?,
         at time: Timestamp64
     ) async -> (
-        rootDelay: NTPDuration, rootDispersion: NTPDuration, leapIndicator: LeapIndicator, synchronised: Bool,
-        referenceTimestamp: Timestamp64
+        rootDelay: NTPDuration,
+        rootDispersion: NTPDuration,
+        leapIndicator: LeapIndicator,
+        synchronised: Bool,
+        referenceTimestamp: Timestamp64,
+        stratum: UInt8,
+        referenceId: UInt32
     ) {
         if let upstream {
             let snapshot = await upstream.snapshot(at: time)
+            let stratum = snapshot.stratum ?? 16
             return (
                 snapshot.rootDelay,
                 snapshot.rootDispersion,
                 snapshot.leapIndicator,
-                snapshot.rootDispersion <= config.maximumDispersion,
-                snapshot.referenceTimestamp
+                (1...15).contains(stratum) && snapshot.rootDispersion <= config.maximumDispersion,
+                snapshot.referenceTimestamp,
+                stratum,
+                snapshot.referenceId ?? 0
             )
         }
+
         if config.localStratum {
             return (
                 .zero,
                 config.localStratumDispersion,
                 .unknown,
                 config.localStratumDispersion <= config.maximumDispersion,
-                time
+                time,
+                config.stratum,
+                localReferenceId
             )
         }
-        return (.zero, .zero, .unknown, false, .zero)
+        return (.zero, .zero, .unknown, false, .zero, 16, 0)
     }
 
     /// Handle each of the supported extensions

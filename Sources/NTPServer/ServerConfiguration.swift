@@ -37,9 +37,7 @@ public struct NTPServerConfiguration: Sendable {
     /// The stratum transmitted to clients
     ///
     /// For servers which are synchronised from a non-NTP source (like GPS), this should be set to
-    /// 1. When using another NTP source it should be one number higher than the upstream, up to 15.
-    /// Servers reporting a stratum 15 - 255 can be configured, but clients should not synchronise
-    /// with them.
+    /// 1.
     public let stratum: UInt8
 
     /// Whether this server's clock is disciplined by a stratum 1 source (e.g. GNSS, PPS) and thus

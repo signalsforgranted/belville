@@ -53,15 +53,19 @@ struct BelvilleArguments: ParsableCommand {
 }
 
 struct ClientSyncSource: UpstreamSyncSource {
-    let currentSnapshot: @Sendable () async -> TimeSnapshot
+    let synchronisation: NTPSynchronisation
 
     func snapshot(at time: Timestamp64) async -> UpstreamSnapshot {
-        let snapshot = await currentSnapshot()
+        let snapshot = await synchronisation.currentSnapshot()
+        let referenceId: UInt32? =
+            if let peer = snapshot.systemPeer { await synchronisation.referenceId(peer) } else { nil }
         return (
             rootDelay: snapshot.rootDelay,
             rootDispersion: snapshot.rootDispersion(at: time),
             leapIndicator: snapshot.leapIndicator,
-            referenceTimestamp: snapshot.rootVarianceBaseTime
+            referenceTimestamp: snapshot.rootVarianceBaseTime,
+            stratum: snapshot.stratum,
+            referenceId: referenceId
         )
     }
 }
@@ -112,7 +116,7 @@ struct Belville {
                 // TODO: allow config to disable this, even if it feels backwards
                 let synchronisation = try await ntpClient.synchroniser(setClock: true)
                 services.append(synchronisation.service)
-                upstreamSource = ClientSyncSource(currentSnapshot: synchronisation.currentSnapshot)
+                upstreamSource = ClientSyncSource(synchronisation: synchronisation)
             } catch {
                 logger.critical("Unable to initialise upstream synchronisation - \(error)")
                 exit(1)

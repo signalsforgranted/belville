@@ -39,8 +39,17 @@ struct NTPServerProcessorTests {
         let leap: LeapIndicator
         var dispersion: NTPDuration = .zero
         var referenceTimestamp: Timestamp64 = .zero
+        var stratum: UInt8? = nil
+        var referenceId: UInt32? = nil
         func snapshot(at time: Timestamp64) async -> UpstreamSnapshot {
-            (rootDelay: .zero, rootDispersion: dispersion, leapIndicator: leap, referenceTimestamp: referenceTimestamp)
+            (
+                rootDelay: .zero,
+                rootDispersion: dispersion,
+                leapIndicator: leap,
+                referenceTimestamp: referenceTimestamp,
+                stratum: stratum,
+                referenceId: referenceId
+            )
         }
     }
 
@@ -97,7 +106,7 @@ struct NTPServerProcessorTests {
 
         let synced = NTPServerProcessor(
             config: config,
-            upstreamSource: UpstreamStub(leap: .normal),
+            upstreamSource: UpstreamStub(leap: .normal, stratum: 2),
             bloomFilter: BloomFilter()
         )
         let syncRes = await synced.handleRequest(req)
@@ -108,7 +117,7 @@ struct NTPServerProcessorTests {
         // timestamps, so it is synchronised with an unknown leap status.
         let leapUnaware = NTPServerProcessor(
             config: config,
-            upstreamSource: UpstreamStub(leap: .unknown),
+            upstreamSource: UpstreamStub(leap: .unknown, stratum: 2),
             bloomFilter: BloomFilter()
         )
         let leapUnawareRes = await leapUnaware.handleRequest(req)
