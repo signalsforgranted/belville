@@ -21,11 +21,11 @@ struct NTPServerProcessorTests {
         0x33, 0x9c, 0xf8, 0x31, 0x7f, 0x36, 0x24,
     ]
 
-    func boilerPlateConfiguration(localStratum: Bool = false) throws -> NTPServerConfiguration {
+    func boilerPlateConfiguration(localStratum: Bool = false, stratum: Int = 1) throws -> NTPServerConfiguration {
         let provider = MutableInMemoryProvider(initialValues: [
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
-            "ntp_server.stratum": 1,
+            "ntp_server.stratum": ConfigValue(.int(stratum), isSecret: false),
             "ntp_server.supported_version": 5,
             "ntp_server.supported_timescale": "UTC",
             "ntp_server.local_stratum": ConfigValue(.bool(localStratum), isSecret: false),
@@ -188,10 +188,17 @@ struct NTPServerProcessorTests {
         let reference = Timestamp64(UInt64(3_975_083_317) << 32)
         let sync = await NTPServerProcessor.synchronisation(
             config: try boilerPlateConfiguration(),
-            upstream: UpstreamStub(leap: .normal, referenceTimestamp: reference),
+            upstream: UpstreamStub(
+                leap: .normal,
+                referenceTimestamp: reference,
+                stratum: 2,
+                referenceId: ReferenceId.encode("XBEL")
+            ),
             at: reference + NTPDuration(seconds: 10)
         )
         #expect(sync.referenceTimestamp == reference)
+        #expect(sync.stratum == 2)
+        #expect(sync.referenceId == ReferenceId.encode("XBEL"))
     }
 
     @Test("Local stratum reports the request's receive time as the reference timestamp")
@@ -203,6 +210,8 @@ struct NTPServerProcessorTests {
             at: at
         )
         #expect(sync.referenceTimestamp == at)
+        #expect(sync.stratum == 1)
+        #expect(sync.referenceId == ReferenceId.encode("LOCL"))
     }
 
     @Test("Without upstream or local stratum, the reference timestamp is zero")
@@ -213,6 +222,32 @@ struct NTPServerProcessorTests {
             at: Timestamp64(UInt64(3_975_083_317) << 32)
         )
         #expect(sync.referenceTimestamp == .zero)
+        #expect(sync.stratum == 0)
+        #expect(sync.referenceId == 0)
     }
 
+    @Test("A server not yet ready isn't synchronised")
+    func serverIsUnsynchronised() async throws {
+        let sync = await NTPServerProcessor.synchronisation(
+            config: try boilerPlateConfiguration(),
+            upstream: UpstreamStub(leap: .unknown, dispersion: .zero, stratum: nil),
+            at: Timestamp64(UInt64(3_975_083_317) << 32)
+        )
+        #expect(!sync.synchronised)
+        #expect(sync.stratum == 0)
+        #expect(sync.referenceId == 0)
+    }
+
+    @Test("Local stratum reports as unsynchronised when stratum is 16")
+    func unsynchronisedLocalStratum() async throws {
+        let at = Timestamp64(UInt64(3_975_083_317) << 32)
+        let sync = await NTPServerProcessor.synchronisation(
+            config: try boilerPlateConfiguration(localStratum: true, stratum: 16),
+            upstream: nil,
+            at: at
+        )
+        #expect(!sync.synchronised)
+        #expect(sync.stratum == 16)
+        #expect(sync.referenceId == ReferenceId.encode("LOCL"))
+    }
 }

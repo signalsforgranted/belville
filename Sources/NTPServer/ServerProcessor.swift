@@ -96,6 +96,8 @@ extension NTPServerProcessor {
         )
     }
 
+    /// Values shared by all responses, taken either from the upstream (if there is one), otherwise
+    /// from the local stratum if it's configured, failing that we return an unsynchronised value.
     static func synchronisation(
         config: NTPServerConfiguration,
         upstream: (any UpstreamSyncSource)?,
@@ -111,7 +113,7 @@ extension NTPServerProcessor {
     ) {
         if let upstream {
             let snapshot = await upstream.snapshot(at: time)
-            let stratum = snapshot.stratum ?? 16
+            let stratum:UInt8 = if let s = snapshot.stratum, (1...15).contains(s) { s } else  { 0 }
             return (
                 snapshot.rootDelay,
                 snapshot.rootDispersion,
@@ -128,13 +130,13 @@ extension NTPServerProcessor {
                 .zero,
                 config.localStratumDispersion,
                 .unknown,
-                config.localStratumDispersion <= config.maximumDispersion,
+                (1...15).contains(config.stratum) && config.localStratumDispersion <= config.maximumDispersion,
                 time,
                 config.stratum,
                 localReferenceId
             )
         }
-        return (.zero, .zero, .unknown, false, .zero, 16, 0)
+        return (.zero, .zero, .unknown, false, .zero, 0, 0)
     }
 
     /// Handle each of the supported extensions

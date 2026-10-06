@@ -59,7 +59,7 @@ public actor KalmanClockController<C: NTPClock> {
     /// Steers each source's own filter
     var pendingSteers: [ClockId: [KalmanControllerMessage]] = [:]
 
-    /// Sources never advertised as they system peer, doing so implies stratum 1.
+    /// Sources never advertised as the system peer, doing so implies stratum 1.
     var periodicSources: Set<ClockId> = []
     let clock: C
     private let synchronisationConfig: SynchronisationConfig

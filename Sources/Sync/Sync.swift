@@ -249,7 +249,7 @@ public struct TimeSnapshot: Sendable {
     /// Limit applied to ``accumulatedSteps``, or `nil` for no limit.
     public var accumulatedStepsThreshold: NTPDuration?
 
-    /// The source this clock is synchronised to, or `nil` if there's none.
+    /// The source advertised as this clock's upstream, or `nil` if there's none.
     public var systemPeer: ClockId?
 
     /// This clock's stratum, derived from the system peer, or `nil` if there's none.

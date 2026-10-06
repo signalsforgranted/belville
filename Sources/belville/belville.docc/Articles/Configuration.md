@@ -84,12 +84,15 @@ The service which answers queries from downstream clients.
 | `ntp_server.port`                     | 123     | UDP port to listen on                                                    |
 | `ntp_server.supported_version`        | 5       | NTP version served, only 5 is currently accepted                         |
 | `ntp_server.supported_timescale`      | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
-| `ntp_server.stratum`                  | 0       | Stratum advertised to clients, 0 - 255                                   |
-| `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream, needs a stratum of 1 - 15     |
+| `ntp_server.stratum`                  |   1     | Stratum advertised to clients when `local_stratum` is set. [1]           |
+| `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream.                               |
 | `ntp_server.local_stratum_dispersion` | 0.01    | Seconds of uncertainty claimed for the local clock under `local_stratum` |
 | `ntp_server.max_dispersion`           | 1.0     | Largest root dispersion in seconds still announced as synchronised       |
 | `ntp_server.min_poll`                 | 6       | Minimum poll interval advertised to clients, as a log2 value in seconds  |
 | `ntp_server.max_threads`              | 1       | Maximum number of threads the server may use                             |
+
+1: When `local_stratum` is set, if no `stratum` value is also set, the stratum will be set to 1. If
+`local_stratum` is _not_ set, then `stratum` is ignored.
 
 ### NTP Client
 

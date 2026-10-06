@@ -13,8 +13,8 @@ import NTP
 
 /// The state of a synchronisation happening upstream.
 ///
-/// `referenceTimestamp` is when the local check last updated, or zero if it has yet to be updated.
-/// `stratum` describes the stratum of the system peer, or `nil` if there isn't one, likewise
+/// `referenceTimestamp` is when the local controller last updated, or zero if it hasn't yet.
+/// `stratum` describes this clock's stratum, or `nil` if there isn't a peer, likewise
 /// `referenceId` describes the source.
 public typealias UpstreamSnapshot = (
     rootDelay: NTPDuration,

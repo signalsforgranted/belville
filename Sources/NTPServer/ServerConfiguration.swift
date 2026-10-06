@@ -36,12 +36,13 @@ public struct NTPServerConfiguration: Sendable {
 
     /// The stratum transmitted to clients
     ///
-    /// For servers which are synchronised from a non-NTP source (like GPS), this should be set to
-    /// 1.
+    /// This value is only used when ``localStratum`` is `true`, which will default `stratum` to 1,
+    /// but can be set to any other valid number, intended for experiments and testing. Otherwise
+    /// with an upstream, the stratum value is the system peer, plus one.
     public let stratum: UInt8
 
-    /// Whether this server's clock is disciplined by a stratum 1 source (e.g. GNSS, PPS) and thus
-    /// may be served as a reference even with no NTP source.
+    /// Whether this server's clock is disciplined from something else other than NTP, when no
+    /// NTP upstream is configured.
     public let localStratum: Bool
 
     /// The dispersion (uncertainty) the server claims for its own clock when transmitting time from
@@ -86,17 +87,14 @@ public struct NTPServerConfiguration: Sendable {
         self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
-        let stratum = config.int(forKey: "ntp_server.stratum", default: 0)
-        // TODO: Warn when value is > 15 && < 255
+
+        let localStratum = config.bool(forKey: "ntp_server.local_stratum", default: false)
+        let explicitStratum = config.int(forKey: "ntp_server.stratum")
+        let stratum = explicitStratum ?? (localStratum ? 1 : 0)
         guard (0...255).contains(stratum) else {
             throw NTPServerConfigurationErrors.InvalidStratum()
         }
         self.stratum = UInt8(stratum)
-
-        let localStratum = config.bool(forKey: "ntp_server.local_stratum", default: false)
-        if localStratum, !(1...15).contains(stratum) {
-            throw NTPServerConfigurationErrors.InvalidLocalStratum()
-        }
         self.localStratum = localStratum
 
         self.maxThreads = (config.int(forKey: "ntp_server.max_threads", default: 1))
@@ -127,9 +125,6 @@ public enum NTPServerConfigurationErrors: Sendable {
 
     /// Stratum is out of range.
     public struct InvalidStratum: NTPServerConfigurationError {}
-
-    /// Local stratum is set but the stratum number is out of range (> 15).
-    public struct InvalidLocalStratum: NTPServerConfigurationError {}
 
     /// Local dispersion value is not valid.
     public struct InvalidLocalStratumDispersion: NTPServerConfigurationError {}
