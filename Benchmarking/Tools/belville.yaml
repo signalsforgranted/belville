@@ -14,7 +14,7 @@ ntp_server:
   host: '::'
   port: 123
   
-  supported_version: 5
+  supported_versions: [4, 5]
   supported_timescale: 'UTC'
 
   local_stratum: true

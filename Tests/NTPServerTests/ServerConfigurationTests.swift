@@ -21,7 +21,6 @@ struct NTPServerConfigurationTests {
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
             "ntp_server.stratum": 1,
-            "ntp_server.supported_version": 5,
             "ntp_server.supported_timescale": "UTC",
         ])
     }
@@ -63,5 +62,33 @@ struct NTPServerConfigurationTests {
         let config = try NTPServerConfiguration(config: ConfigReader(provider: provider))
         #expect(config.localStratum)
         #expect(config.stratum == 5)
+    }
+
+    @Test("Supported versions operate correctly")
+    func supportedVersions() throws {
+        let provider = boilerPlateProvider()
+        let config = try NTPServerConfiguration(config: ConfigReader(provider: provider))
+        #expect(config.supportedVersions == [4, 5], "Default when nothing is set")
+
+        let v4onlyProvider = boilerPlateProvider()
+        v4onlyProvider.setValue(ConfigValue(.intArray([4]), isSecret: false), forKey: "ntp_server.supported_versions")
+        let v4onlyConfig = try NTPServerConfiguration(config: ConfigReader(provider: v4onlyProvider))
+        #expect(v4onlyConfig.supportedVersions == [4], "NTPv4 only")
+
+        let invalidVersionProvider = boilerPlateProvider()
+        #expect(throws: NTPServerConfigurationErrors.InvalidSupportedVersion.self) {
+            invalidVersionProvider.setValue(
+                ConfigValue(.intArray([]), isSecret: false),
+                forKey: "ntp_server.supported_versions"
+            )
+            _ = try NTPServerConfiguration(config: ConfigReader(provider: invalidVersionProvider))
+        }
+        #expect(throws: NTPServerConfigurationErrors.InvalidSupportedVersion.self) {
+            invalidVersionProvider.setValue(
+                ConfigValue(.intArray([300]), isSecret: false),
+                forKey: "ntp_server.supported_versions"
+            )
+            _ = try NTPServerConfiguration(config: ConfigReader(provider: invalidVersionProvider))
+        }
     }
 }

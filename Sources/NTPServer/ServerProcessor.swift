@@ -113,7 +113,7 @@ extension NTPServerProcessor {
     ) {
         if let upstream {
             let snapshot = await upstream.snapshot(at: time)
-            let stratum:UInt8 = if let s = snapshot.stratum, (1...15).contains(s) { s } else  { 0 }
+            let stratum: UInt8 = if let s = snapshot.stratum, (1...15).contains(s) { s } else { 0 }
             return (
                 snapshot.rootDelay,
                 snapshot.rootDispersion,

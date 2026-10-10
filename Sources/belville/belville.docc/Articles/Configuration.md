@@ -47,7 +47,7 @@ ntp_server:
   host: "::"
   port: 123
   stratum: 2
-  supported_version: 5
+  supported_versions: [4, 5]
   supported_timescale: "UTC"
   min_poll: 6
   max_threads: 4
@@ -82,7 +82,7 @@ The service which answers queries from downstream clients.
 |---------------------------------------|---------|--------------------------------------------------------------------------|
 | `ntp_server.host`                     | `"::"`  | Interface to bind for incoming queries                                   |
 | `ntp_server.port`                     | 123     | UDP port to listen on                                                    |
-| `ntp_server.supported_version`        | 5       | NTP version served, only 5 is currently accepted                         |
+| `ntp_server.supported_versions`       | [4, 5]  | NTP versions served, only versions 4 and 5 are currently accepted        |
 | `ntp_server.supported_timescale`      | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
 | `ntp_server.stratum`                  |   1     | Stratum advertised to clients when `local_stratum` is set. [1]           |
 | `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream.                               |

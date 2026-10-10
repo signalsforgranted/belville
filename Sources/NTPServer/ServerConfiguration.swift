@@ -29,7 +29,7 @@ public struct NTPServerConfiguration: Sendable {
     public let port: Int
 
     /// Supported protocol versions
-    public let supportedVersion: Int
+    public let supportedVersions: Set<UInt8>
 
     /// NTPv5: Supported timescales
     public let supportedTimescale: NTPv5Timescale
@@ -79,11 +79,11 @@ public struct NTPServerConfiguration: Sendable {
     public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
         self.host = config.string(forKey: "ntp_server.host", default: "::")
         self.port = config.int(forKey: "ntp_server.port", default: 123)
-        let supportedVersion = config.int(forKey: "ntp_server.supported_version", default: 5)
-        guard supportedVersion == 5 else {  // TODO: Change when NTPv4 support comes
-            throw NTPServerConfigurationErrors.UnsupportedVersion()
+        let configuredVersions = config.intArray(forKey: "ntp_server.supported_versions", default: [4, 5])
+        guard !configuredVersions.isEmpty, configuredVersions.allSatisfy({ $0 == 4 || $0 == 5 }) else {
+            throw NTPServerConfigurationErrors.InvalidSupportedVersion()
         }
-        self.supportedVersion = supportedVersion
+        self.supportedVersions = Set(configuredVersions.map { UInt8($0) })
         self.supportedTimescale = try NTPv5Timescale(
             timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
         )
@@ -132,7 +132,6 @@ public enum NTPServerConfigurationErrors: Sendable {
     /// Polling interval is out of range - i.e. lower than 0 or higher than 127.
     public struct InvalidPollingInterval: NTPServerConfigurationError {}
 
-    /// The configured NTP version is currently unsupported.
-    public struct UnsupportedVersion: NTPServerConfigurationError {}
-
+    /// Configuration either was an unsupported version of NTP, or none supplied
+    public struct InvalidSupportedVersion: NTPServerConfigurationError {}
 }

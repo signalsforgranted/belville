@@ -26,7 +26,6 @@ struct NTPServerProcessorTests {
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
             "ntp_server.stratum": ConfigValue(.int(stratum), isSecret: false),
-            "ntp_server.supported_version": 5,
             "ntp_server.supported_timescale": "UTC",
             "ntp_server.local_stratum": ConfigValue(.bool(localStratum), isSecret: false),
         ])
