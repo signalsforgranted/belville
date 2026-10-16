@@ -58,13 +58,10 @@ extension NTPServerProcessor {
         let receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
 
         // Drop anything that is not a request
-        guard req.isRequest else { return nil }
+        guard req.isRequest, config.supportedVersions.contains(req.version.wireValue) else { return nil }
 
-        // First match the version
-        guard case .v5(let request) = req.version else { return nil }
-
-        // Then timescale
-        guard request.timescale == self.config.supportedTimescale else { return nil }
+        if case .v5(let request) = req.version, request.timescale != config.supportedTimescale { return nil }
+        if case .v4 = req.version, config.supportedTimescale != .UTC { return nil }
 
         let sync = await Self.synchronisation(config: config, upstream: upstreamSource, at: receiveTimestamp)
 
@@ -73,27 +70,64 @@ extension NTPServerProcessor {
         var txTimestamp = Clock.TimeSpec()
         guard Clock.sys_clock_gettime(Clock.realtime, &txTimestamp) == 0 else { return nil }
 
-        return NTPPacket(
-            leapIndicator: sync.leapIndicator,
-            version: .v5(
-                NTPPacket.NTPv5Fields(
-                    mode: .response,
-                    rootDelay: sync.rootDelay.toTime32(),
-                    rootDispersion: sync.rootDispersion.toTime32(),
-                    timescale: .UTC,
-                    era: 0,  // FIXME: hard-coded era needs fixing before 2036-02-07
-                    flags: sync.synchronised ? [.synchronized] : [],
-                    serverCookie: 0,
-                    clientCookie: request.clientCookie
-                )
-            ),
-            stratum: sync.stratum,
-            poll: config.pollingInterval,
-            precision: self.precision,
-            receiveTimestamp: receiveTimestamp,
-            transmitTimestamp: Timestamp64.fromTimeSpecToTimestamp64(txTimestamp),
-            extensions: handleExtensions(req.extensions ?? [])
-        )
+        switch req.version {
+        case .v4(let request):
+            let v4leap: LeapIndicator =
+                if !sync.synchronised {
+                    .unknown
+                } else if sync.leapIndicator == .unknown {
+                    .normal
+                } else {
+                    sync.leapIndicator
+                }
+            let upgrade = NTPPacket.NTPv4Fields.v5DraftUpgrade
+            let referenceTimestamp: Timestamp64 =
+                if request.referenceTimestamp == upgrade, config.supportedVersions.contains(5) { upgrade } else {
+                    sync.referenceTimestamp
+                }
+            return NTPPacket(
+                leapIndicator: v4leap,
+                version: .v4(
+                    NTPPacket.NTPv4Fields(
+                        mode: .response,
+                        rootDelay: sync.rootDelay.toShortTime(),
+                        rootDispersion: sync.rootDispersion.toShortTime(),
+                        referenceId: sync.referenceId,
+                        referenceTimestamp: referenceTimestamp,
+                        originTimestamp: req.transmitTimestamp
+                    )
+                ),
+                stratum: sync.stratum,
+                poll: max(req.poll, config.pollingInterval),
+                precision: self.precision,
+                receiveTimestamp: receiveTimestamp,
+                transmitTimestamp: Timestamp64.fromTimeSpecToTimestamp64(txTimestamp),
+                extensions: nil
+            )
+        case .v5(let request):
+            return NTPPacket(
+                leapIndicator: sync.leapIndicator,
+                version: .v5(
+                    NTPPacket.NTPv5Fields(
+                        mode: .response,
+                        rootDelay: sync.rootDelay.toTime32(),
+                        rootDispersion: sync.rootDispersion.toTime32(),
+                        timescale: .UTC,
+                        era: 0,  // FIXME: hard-coded era needs fixing before 2036-02-07
+                        flags: sync.synchronised ? [.synchronized] : [],
+                        serverCookie: 0,
+                        clientCookie: request.clientCookie
+                    )
+                ),
+                stratum: sync.stratum,
+                poll: config.pollingInterval,
+                precision: self.precision,
+                receiveTimestamp: receiveTimestamp,
+                transmitTimestamp: Timestamp64.fromTimeSpecToTimestamp64(txTimestamp),
+                extensions: handleExtensions(req.extensions ?? [])
+            )
+        }
+
     }
 
     /// Values shared by all responses, taken either from the upstream (if there is one), otherwise

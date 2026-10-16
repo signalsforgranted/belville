@@ -76,7 +76,6 @@ struct NTPServerProcessorTests {
         let req = NTPPacket.v5Request
         let processor = try NTPServerProcessor(config: boilerPlateConfiguration(), bloomFilter: BloomFilter())
         let tests: [NTPPacket] = [
-            .v4Request,
             withV5(req) { $0.mode = .response },
             withV5(req) { $0.timescale = .TAI },
         ]
@@ -84,7 +83,6 @@ struct NTPServerProcessorTests {
         for t in tests {
             #expect(await processor.handleRequest(t) == nil)
         }
-
     }
 
     @Test("the NTP server processor does set time fields correctly")

@@ -127,6 +127,15 @@ extension NTPPacket {
         /// Time when the client transmitted the request.
         public var originTimestamp: Timestamp64
 
+        /// Clients wishing to signal an upgrade of an NTPv4 to NTPv5 connection use this value
+        /// ("NTP5DRFT") in their reference timestamp, whilst NTPv5 is not yet published as RFC.
+        public static let v5DraftUpgrade: Timestamp64 = Timestamp64(0x4E54_5035_4452_4654)
+
+        /// Clients wishing to signal an upgrade of an NTPv4 to NTPv5 connection use this value
+        /// ("NTP5NTP5") in their reference timestamp. This value should not be used until after the
+        /// NTP version 5 specification is complete.
+        static let v5Upgrade: Timestamp64 = Timestamp64(0x4E54_5035_4E54_5035)
+
         public init(
             mode: NTPv4Mode,
             rootDelay: ShortTime,
