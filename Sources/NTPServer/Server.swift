@@ -59,9 +59,6 @@ extension NTPServer {
     public func run() async throws {
         let config = self.config
         let logger = self.logger
-        // TODO: Find way to expose the the filter for use cases like:
-        //       * Monitoring presence of known keys (e.g. "GPS")
-        //       * Check usage of the filter (how "full" it is)
         var bloomFilter = BloomFilter()
         try bloomFilter.add(self.referenceId)
         let processor = NTPServerProcessor(
@@ -71,6 +68,12 @@ extension NTPServer {
         )
 
         self.logger.info("Starting server on \(self.config.host):\(self.config.port)")
+        if config.enabledVersions.contains(4), config.timescale != .UTC {
+            logger.warning(
+                "NTPv4 enabled with a \(config.timescale) timescale; NTPv4 only supports UTC so its requests will be dropped"
+            )
+        }
+
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
                 for eventLoop in self.group.makeIterator() {
@@ -100,11 +103,11 @@ extension NTPServer {
                                 // TODO: Can this process be optimised?
                                 guard let opened = NTPServer.openNTSRequest(request.data, cookieKey: config.cookieKey)
                                 else {
-                                    logger.warning("Unauthenticated or invalid NTS request, dropping...")
+                                    logger.debug("Unauthenticated or invalid NTS request, dropping...")
                                     continue
                                 }
                                 guard let response = await processor.handleRequest(opened.packet.packet) else {
-                                    logger.warning("Invalid request, ignoring...")
+                                    logger.debug("Invalid request, ignoring...")
                                     continue
                                 }
 
@@ -159,6 +162,8 @@ extension NTPServer {
             }
         }
         guard let cookiePayload else { return (request, nil, 0) }
+        // TODO: NTS over v4 needs the cookie to record its protocol
+        guard case .v5 = request.packet.version else { return nil }
         guard let cookieKey, let session = try? NTSCookie.open(key: cookieKey, cookie: cookiePayload) else {
             return nil
         }

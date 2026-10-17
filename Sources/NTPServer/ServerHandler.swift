@@ -39,7 +39,7 @@ internal final class NTPServerHandler: ChannelDuplexHandler, Sendable {
             )
         } catch let error {
             // TODO: Metrics when packets fail to parse
-            self.logger.error("Parsing of packet failed from \(request.remoteAddress) - \(error)")
+            self.logger.debug("Parsing of packet failed from \(request.remoteAddress) - \(error)")
         }
     }
 
