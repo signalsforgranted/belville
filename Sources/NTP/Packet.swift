@@ -313,9 +313,10 @@ extension NTPPacket {
 /// may be inserted at 23:59:59 at the end of any calendar month, but historically have only
 /// occurred in June and December.
 ///
-/// - Note: In 2022 the CGPM [voted](https://www.bipm.org/en/cgpm-2022/resolution-4) for new limits
-///         to be set on leap second insertion, with the new limit being introduced before 2035.
-///         This may lead to the removal of this signal in the protocol in the future.
+/// - Note: At CGPM 2026, BIPM members agreed from 20 May 2027 to cease with leap second corrections
+///         and to permit the difference between UT1 and UTC to be up to an hour, which means it
+///         will likely be several centuries before we will consider and timescale adjustments.
+/// - SeeAlso: https://doi.org/10.59161/CGPM2026RES5E
 public struct LeapIndicator: RawRepresentable, Sendable, Equatable {
 
     /// The raw wire value.
