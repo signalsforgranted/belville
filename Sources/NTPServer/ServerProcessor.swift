@@ -58,10 +58,10 @@ extension NTPServerProcessor {
         let receiveTimestamp = Timestamp64.fromTimeSpecToTimestamp64(rxTimestamp)
 
         // Drop anything that is not a request
-        guard req.isRequest, config.supportedVersions.contains(req.version.wireValue) else { return nil }
+        guard req.isRequest, config.enabledVersions.contains(req.version.wireValue) else { return nil }
 
-        if case .v5(let request) = req.version, request.timescale != config.supportedTimescale { return nil }
-        if case .v4 = req.version, config.supportedTimescale != .UTC { return nil }
+        if case .v5(let request) = req.version, request.timescale != config.timescale { return nil }
+        if case .v4 = req.version, config.timescale != .UTC { return nil }
 
         let sync = await Self.synchronisation(config: config, upstream: upstreamSource, at: receiveTimestamp)
 
@@ -82,7 +82,7 @@ extension NTPServerProcessor {
                 }
             let upgrade = NTPPacket.NTPv4Fields.v5DraftUpgrade
             let referenceTimestamp: Timestamp64 =
-                if request.referenceTimestamp == upgrade, config.supportedVersions.contains(5) { upgrade } else {
+                if request.referenceTimestamp == upgrade, config.enabledVersions.contains(5) { upgrade } else {
                     sync.referenceTimestamp
                 }
             return NTPPacket(

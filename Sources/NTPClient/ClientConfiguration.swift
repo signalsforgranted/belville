@@ -147,7 +147,7 @@ public struct NTPClientOptions: Sendable {
     public let supportedVersion: Int
 
     /// Timescale to request
-    public let supportedTimescale: NTPv5Timescale
+    public let timescale: NTPv5Timescale
 
     /// Maximum threads for the client to use
     public let maxThreads: Int
@@ -158,12 +158,12 @@ public struct NTPClientOptions: Sendable {
 
     public init(
         supportedVersion: Int = 5,
-        supportedTimescale: NTPv5Timescale = .UTC,
+        timescale: NTPv5Timescale = .UTC,
         maxThreads: Int = 1,
         queryTimeout: Duration = .seconds(5)
     ) {
         self.supportedVersion = supportedVersion
-        self.supportedTimescale = supportedTimescale
+        self.timescale = timescale
         self.maxThreads = maxThreads
         self.queryTimeout = queryTimeout
     }
@@ -224,8 +224,8 @@ public struct NTPClientConfiguration: Sendable {
         }
         let options = NTPClientOptions(
             supportedVersion: supportedVersion,
-            supportedTimescale: try NTPv5Timescale(
-                timescale: config.string(forKey: "ntp_client.supported_timescale", default: "UTC")
+            timescale: try NTPv5Timescale(
+                timescale: config.string(forKey: "ntp_client.timescale", default: "UTC")
             ),
             maxThreads: config.int(forKey: "ntp_client.max_threads", default: 1)
         )

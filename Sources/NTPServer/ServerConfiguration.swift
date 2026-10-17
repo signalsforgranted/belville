@@ -28,11 +28,11 @@ public struct NTPServerConfiguration: Sendable {
     /// UDP port to listen to queries
     public let port: Int
 
-    /// Supported protocol versions
-    public let supportedVersions: Set<UInt8>
+    /// Enabled protocol versions
+    public let enabledVersions: Set<UInt8>
 
-    /// NTPv5: Supported timescales
-    public let supportedTimescale: NTPv5Timescale
+    /// NTPv5 Timescale
+    public let timescale: NTPv5Timescale
 
     /// The stratum transmitted to clients
     ///
@@ -79,13 +79,13 @@ public struct NTPServerConfiguration: Sendable {
     public init(config: ConfigReader, cookieKey: NTSCookieKey? = nil) throws {
         self.host = config.string(forKey: "ntp_server.host", default: "::")
         self.port = config.int(forKey: "ntp_server.port", default: 123)
-        let configuredVersions = config.intArray(forKey: "ntp_server.supported_versions", default: [4, 5])
+        let configuredVersions = config.intArray(forKey: "ntp_server.enabled_versions", default: [4, 5])
         guard !configuredVersions.isEmpty, configuredVersions.allSatisfy({ $0 == 4 || $0 == 5 }) else {
-            throw NTPServerConfigurationErrors.InvalidSupportedVersion()
+            throw NTPServerConfigurationErrors.InvalidEnabledVersion()
         }
-        self.supportedVersions = Set(configuredVersions.map { UInt8($0) })
-        self.supportedTimescale = try NTPv5Timescale(
-            timescale: config.string(forKey: "ntp_server.supported_timescale", default: "UTC")
+        self.enabledVersions = Set(configuredVersions.map { UInt8($0) })
+        self.timescale = try NTPv5Timescale(
+            timescale: config.string(forKey: "ntp_server.timescale", default: "UTC")
         )
 
         let localStratum = config.bool(forKey: "ntp_server.local_stratum", default: false)
@@ -133,5 +133,5 @@ public enum NTPServerConfigurationErrors: Sendable {
     public struct InvalidPollingInterval: NTPServerConfigurationError {}
 
     /// Configuration either was an unsupported version of NTP, or none supplied
-    public struct InvalidSupportedVersion: NTPServerConfigurationError {}
+    public struct InvalidEnabledVersion: NTPServerConfigurationError {}
 }

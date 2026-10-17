@@ -31,8 +31,8 @@ struct NTPServerProcessorTests {
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
             "ntp_server.stratum": ConfigValue(.int(stratum), isSecret: false),
-            "ntp_server.supported_versions": ConfigValue(.intArray(versions), isSecret: false),
-            "ntp_server.supported_timescale": ConfigValue(.string(timescale), isSecret: false),
+            "ntp_server.enabled_versions": ConfigValue(.intArray(versions), isSecret: false),
+            "ntp_server.timescale": ConfigValue(.string(timescale), isSecret: false),
             "ntp_server.local_stratum": ConfigValue(.bool(localStratum), isSecret: false),
         ])
         let config = ConfigReader(provider: provider)

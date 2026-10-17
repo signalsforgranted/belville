@@ -47,8 +47,8 @@ ntp_server:
   host: "::"
   port: 123
   stratum: 2
-  supported_versions: [4, 5]
-  supported_timescale: "UTC"
+  enabled_versions: [4, 5]
+  timescale: "UTC"
   min_poll: 6
   max_threads: 4
   max_dispersion: 1.0
@@ -82,8 +82,8 @@ The service which answers queries from downstream clients.
 |---------------------------------------|---------|--------------------------------------------------------------------------|
 | `ntp_server.host`                     | `"::"`  | Interface to bind for incoming queries                                   |
 | `ntp_server.port`                     | 123     | UDP port to listen on                                                    |
-| `ntp_server.supported_versions`       | [4, 5]  | NTP versions served, only versions 4 and 5 are currently accepted        |
-| `ntp_server.supported_timescale`      | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
+| `ntp_server.enabled_versions`         | [4, 5]  | NTP versions served, only versions 4 and 5 are currently accepted        |
+| `ntp_server.timescale`                | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
 | `ntp_server.stratum`                  |   1     | Stratum advertised to clients when `local_stratum` is set. [1]           |
 | `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream.                               |
 | `ntp_server.local_stratum_dispersion` | 0.01    | Seconds of uncertainty claimed for the local clock under `local_stratum` |
@@ -103,7 +103,7 @@ with it absent the clock will not be updated.
 |----------------------------------|----------|----------------------------------------------------------------|
 | `ntp_client.servers`             | required | Nested YAML comprising of the list of upstream endpoints below |
 | `ntp_client.supported_version`   | 5        | NTP version offered upstream, only 5 is currently accepted     |
-| `ntp_client.supported_timescale` | `"UTC"`  | Timescale requested from upstream                              |
+| `ntp_client.timescale`           | `"UTC"`  | Timescale requested from upstream                              |
 | `ntp_client.max_threads`         | 1        | Threads the client may use                                     |
 
 #### Upstream Endpoints

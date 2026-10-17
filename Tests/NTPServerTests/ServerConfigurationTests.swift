@@ -21,7 +21,7 @@ struct NTPServerConfigurationTests {
             "ntp_server.host": "localhost",
             "ntp_server.port": 123,
             "ntp_server.stratum": 1,
-            "ntp_server.supported_timescale": "UTC",
+            "ntp_server.timescale": "UTC",
         ])
     }
 
@@ -65,28 +65,28 @@ struct NTPServerConfigurationTests {
     }
 
     @Test("Supported versions operate correctly")
-    func supportedVersions() throws {
+    func enabledVersions() throws {
         let provider = boilerPlateProvider()
         let config = try NTPServerConfiguration(config: ConfigReader(provider: provider))
-        #expect(config.supportedVersions == [4, 5], "Default when nothing is set")
+        #expect(config.enabledVersions == [4, 5], "Default when nothing is set")
 
         let v4onlyProvider = boilerPlateProvider()
-        v4onlyProvider.setValue(ConfigValue(.intArray([4]), isSecret: false), forKey: "ntp_server.supported_versions")
+        v4onlyProvider.setValue(ConfigValue(.intArray([4]), isSecret: false), forKey: "ntp_server.enabled_versions")
         let v4onlyConfig = try NTPServerConfiguration(config: ConfigReader(provider: v4onlyProvider))
-        #expect(v4onlyConfig.supportedVersions == [4], "NTPv4 only")
+        #expect(v4onlyConfig.enabledVersions == [4], "NTPv4 only")
 
         let invalidVersionProvider = boilerPlateProvider()
-        #expect(throws: NTPServerConfigurationErrors.InvalidSupportedVersion.self) {
+        #expect(throws: NTPServerConfigurationErrors.InvalidEnabledVersion.self) {
             invalidVersionProvider.setValue(
                 ConfigValue(.intArray([]), isSecret: false),
-                forKey: "ntp_server.supported_versions"
+                forKey: "ntp_server.enabled_versions"
             )
             _ = try NTPServerConfiguration(config: ConfigReader(provider: invalidVersionProvider))
         }
-        #expect(throws: NTPServerConfigurationErrors.InvalidSupportedVersion.self) {
+        #expect(throws: NTPServerConfigurationErrors.InvalidEnabledVersion.self) {
             invalidVersionProvider.setValue(
                 ConfigValue(.intArray([300]), isSecret: false),
-                forKey: "ntp_server.supported_versions"
+                forKey: "ntp_server.enabled_versions"
             )
             _ = try NTPServerConfiguration(config: ConfigReader(provider: invalidVersionProvider))
         }
