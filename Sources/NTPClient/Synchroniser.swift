@@ -56,6 +56,7 @@ extension NTPSynchroniser {
 
             // Initialise the random number generator for NTPv5 cookies
             var rng = RNG()
+            let version = processor.options.supportedVersion
             var sourceController = await controller.addSource(
                 self.sourceId,
                 sourceConfig: self.sourceConfig
@@ -75,7 +76,7 @@ extension NTPSynchroniser {
                     }
 
                     if now >= nextPoll {
-                        let response = try await connection.query(clientCookie: rng.next())
+                        let response = try await connection.query(clientCookie: rng.next(), version: version)
                         let measurement = processor.internalMeasurement(response)
 
                         // Steers the controller applied since our last poll moved the clock

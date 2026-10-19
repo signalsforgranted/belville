@@ -110,7 +110,10 @@ extension NTPClient {
                 group: self.group
             )
             do {
-                return try await connection.query(clientCookie: clientCookie)
+                return try await connection.query(
+                    clientCookie: clientCookie,
+                    version: config.options.supportedVersion
+                )
             } catch {
                 self.logger.debug("Query to \(address) did not succeed, trying next host - \(error)")
                 lastError = error
@@ -319,7 +322,15 @@ public enum NTPClientErrors: Sendable {
     public struct queryTimeOut: NTPClientError {}
 
     /// The client cookie in response does not match the one sent in the request
+    ///
+    /// In NTPv5 this is sent in its specific field; in NTPv4 we use the origin timestamp.
     public struct clientCookieMismatch: NTPClientError {}
+
+    /// Client received something that was not a response mode
+    public struct unexpectedMode: NTPClientError {}
+
+    /// Response from server is an NTP version doesn't match
+    public struct versionMismatch: NTPClientError {}
 }
 
 public struct NTPSynchronisation: Sendable {
@@ -332,7 +343,7 @@ public struct NTPSynchronisation: Sendable {
 
 // Only to make testing easier and more accessible
 public protocol NTPQuerier: Sendable {
-    func query(clientCookie: UInt64) async throws -> NTPClientResponse
+    func query(clientCookie: UInt64, version: Int) async throws -> NTPClientResponse
 }
 
 extension NTPConnection: NTPQuerier {}
@@ -382,9 +393,12 @@ extension NTPConnection {
 
     /// Perform a single query to the configured server(s)
     ///
+    /// - Parameters:
+    ///   - clientCookie: The client cookie. In NTPv4, this is sent as part as a timestamp.
+    ///   - version: NTP version to send as
     /// - Returns: An ``NTPClientResponse`` on receiving a successful response
     /// - Throws: if local clock can't be acquired, or there is an error writing
-    public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
+    public func query(clientCookie: UInt64, version: Int) async throws -> NTPClientResponse {
         let material = try await self.ntsSessionStore?.material()
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
@@ -408,10 +422,15 @@ extension NTPConnection {
             let uniqueIdentifier: [UInt8]?
 
             if let material {
+                // The NTS protocol negotiation sets the version, once NTS + NTPv4 is supported this
+                // will change.
                 (request, uniqueIdentifier) = try self.processor.buildNTSV5Request(
                     clientCookie: clientCookie,
                     material: material
                 )
+            } else if version == 4 {
+                request = NTPClientProcessor.buildV4Request(clientCookie: clientCookie)
+                uniqueIdentifier = nil
             } else {
                 request = self.processor.buildV5Request(clientCookie: clientCookie)
                 uniqueIdentifier = nil
@@ -452,11 +471,25 @@ extension NTPConnection {
                 packet = response.data.packet
             }
 
-            if case .v5(let fields) = packet.version {
-                guard fields.clientCookie == clientCookie else {
-                    self.logger.warning("Client cookie in response does not match the request, discarding")
+            guard packet.isResponse else {
+                self.logger.warning("Response is not in server mode, discarding")
+                throw NTPClientErrors.unexpectedMode()
+            }
+
+            switch (request.version, packet.version) {
+            case (.v4, .v4(let fields)):
+                guard fields.originTimestamp == Timestamp64(clientCookie) else {
+                    self.logger.warning("Client cookie in an NTPv4 response does not match the request, discarding")
                     throw NTPClientErrors.clientCookieMismatch()
                 }
+            case (.v5, .v5(let fields)):
+                guard fields.clientCookie == clientCookie else {
+                    self.logger.warning("Client cookie in an NTPv5 response does not match the request, discarding")
+                    throw NTPClientErrors.clientCookieMismatch()
+                }
+            default:
+                self.logger.warning("Mismatch version from server")
+                throw NTPClientErrors.versionMismatch()
             }
 
             return NTPClientResponse(
