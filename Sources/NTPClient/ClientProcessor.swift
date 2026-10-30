@@ -59,15 +59,17 @@ extension NTPClientProcessor {
         )
     }
 
-    /// Construct a version 4 request, with upgrade to NTPv5 draft.
+    /// Construct a version 4 request, with optional upgrade to NTPv5 draft.
     ///
     /// Like chronyd, we carry the client cookie in the transmit timestamp so that we can later
     /// verify a given response is from our original request. This is safe because we don't use the
     /// value in calculating measurement.
     ///
-    /// - Parameter clientCookie: A random value for the client cookie
+    /// - Parameters:
+    ///   - clientCookie: A random value for the client cookie
+    ///   - upgrade: Whether or not to use the upgrade signal to NTPv5
     /// - Returns: An unauthenticated NTPv4 request packet.
-    static func buildV4Request(clientCookie: UInt64) -> NTPPacket {
+    static func buildV4Request(clientCookie: UInt64, upgrade: Bool) -> NTPPacket {
         var request = NTPPacket.v4Request
         request.version = .v4(
             NTPPacket.NTPv4Fields(
@@ -75,7 +77,7 @@ extension NTPClientProcessor {
                 rootDelay: ShortTime(0),
                 rootDispersion: ShortTime(0),
                 referenceId: 0,
-                referenceTimestamp: NTPPacket.NTPv4Fields.v5DraftUpgrade,
+                referenceTimestamp: upgrade ? NTPPacket.NTPv4Fields.v5DraftUpgrade : .zero,
                 originTimestamp: .zero
             )
         )

@@ -146,6 +146,9 @@ public struct NTPClientOptions: Sendable {
     /// Supported NTP version
     public let supportedVersion: Int
 
+    /// Upgrade an NTP connection from 4 → 5
+    public let versionUpgrade: Bool
+
     /// Timescale to request
     public let timescale: NTPv5Timescale
 
@@ -158,11 +161,13 @@ public struct NTPClientOptions: Sendable {
 
     public init(
         supportedVersion: Int = 5,
+        versionUpgrade: Bool = true,
         timescale: NTPv5Timescale = .UTC,
         maxThreads: Int = 1,
         queryTimeout: Duration = .seconds(5)
     ) {
         self.supportedVersion = supportedVersion
+        self.versionUpgrade = versionUpgrade
         self.timescale = timescale
         self.maxThreads = maxThreads
         self.queryTimeout = queryTimeout
@@ -219,14 +224,21 @@ public struct NTPClientConfiguration: Sendable {
         let serversYAML: String = try config.requiredString(forKey: "ntp_client.servers")
         let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
         let supportedVersion = config.int(forKey: "ntp_client.supported_version", default: 5)
-        guard supportedVersion == 5 else {  // TODO: Remove when supporting v4
+        guard [4, 5].contains(supportedVersion) else {
             throw NTPClientConfigurationErrors.UnsupportedVersion()
         }
+        let versionUpgrade = config.bool(forKey: "ntp_client.version_upgrade", default: true)
+        let timescale = try NTPv5Timescale(
+            timescale: config.string(forKey: "ntp_client.timescale", default: "UTC")
+        )
+        if supportedVersion == 4, timescale != .UTC {
+            throw NTPClientConfigurationErrors.UnsupportedTimescale()
+        }
+
         let options = NTPClientOptions(
             supportedVersion: supportedVersion,
-            timescale: try NTPv5Timescale(
-                timescale: config.string(forKey: "ntp_client.timescale", default: "UTC")
-            ),
+            versionUpgrade: versionUpgrade,
+            timescale: timescale,
             maxThreads: config.int(forKey: "ntp_client.max_threads", default: 1)
         )
         try self.init(
@@ -254,6 +266,9 @@ public enum NTPClientConfigurationErrors: Sendable {
 
     /// When configuration contains a version of NTP we do not currently support
     public struct UnsupportedVersion: NTPClientConfigurationError {}
+
+    /// When configuration attempts non-UTC timescale with NTP version 4
+    public struct UnsupportedTimescale: NTPClientConfigurationError {}
 
     /// The specified reference ID is invalid
     public struct InvalidReferenceId: NTPClientConfigurationError {}

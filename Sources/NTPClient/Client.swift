@@ -429,7 +429,10 @@ extension NTPConnection {
                     material: material
                 )
             } else if version == 4 {
-                request = NTPClientProcessor.buildV4Request(clientCookie: clientCookie)
+                request = NTPClientProcessor.buildV4Request(
+                    clientCookie: clientCookie,
+                    upgrade: self.options.versionUpgrade
+                )
                 uniqueIdentifier = nil
             } else {
                 request = self.processor.buildV5Request(clientCookie: clientCookie)
