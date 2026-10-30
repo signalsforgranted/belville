@@ -44,6 +44,12 @@ struct SynchroniserTests {
         )
     }
 
+    /// Wait until the synchroniser is asleep, otherwise test assertions may be too quick.
+    // TODO: Find a better approach that doesn't require spraying calls to this everywhere.
+    func untilSleeping() async {
+        while (try? await testClock.checkSuspension()) != nil {}
+    }
+
     var logger = Logger(label: "SynchroniserTests")
     let queryier = TestQuerier()
     let testClock = TestClock()
@@ -77,7 +83,9 @@ struct SynchroniserTests {
         let task = Task { try await synchroniser.run() }
         defer { task.cancel() }
 
+        await untilSleeping()
         await testClock.advance(by: .zero)
+        await untilSleeping()
         #expect(queryier.callCount == 1)
 
         let expectInterval = sourceConfig.pollIntervalLimits.min.asDuration().toSeconds()
@@ -85,6 +93,7 @@ struct SynchroniserTests {
         #expect(queryier.callCount == 1)
 
         await testClock.advance(by: .seconds(2))
+        await untilSleeping()
         #expect(queryier.callCount == 2)
     }
 
@@ -96,7 +105,9 @@ struct SynchroniserTests {
         defer { task.cancel() }
 
         // First attempt fails immediately
+        await untilSleeping()
         await testClock.advance(by: .zero)
+        await untilSleeping()
         #expect(queryier.callCount == 1)
 
         // Fail as it's just short of interval
@@ -105,6 +116,7 @@ struct SynchroniserTests {
 
         // Retry
         await testClock.advance(by: .seconds(2))
+        await untilSleeping()
         #expect(queryier.callCount == 2)
     }
 
@@ -114,7 +126,10 @@ struct SynchroniserTests {
 
         let task: Task<(), any Error> = Task { try await synchroniser.run() }
 
+        await untilSleeping()
         await testClock.advance(by: .zero)
+        await untilSleeping()
+
         #expect(queryier.callCount == 1)
 
         task.cancel()
