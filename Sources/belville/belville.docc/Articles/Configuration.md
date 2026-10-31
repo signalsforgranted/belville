@@ -4,14 +4,15 @@ All configuration definitions and values.
 
 ## Overview
 
-Belville's configuration file is YAML, given as the only command line argument. However high-level
-keys can also be provided as environment variables - the naming convention is uppercase the key and
-replace periods with underscores. For example, `NTSKE_CERT_FILE` matches the configuration key
-`ntske.cert_file`. The environment variable will take precedence over the configuration file.
+Belville's configuration file is YAML supplied as the only command line argument, but some
+high-level keys can also be provided as environment variables - the naming convention is uppercase
+the key and replace periods with underscores. For example, `NTSKE_CERT_FILE` matches the
+configuration key `ntske.cert_file`. The environment variable will take precedence over the
+configuration file.
 
-A missing configuration file is not an error, and belville will start with defaults, serving plain
-NTP on all interfaces on UDP 123, with no NTS or upstream synchronisation. Startup will fail if the
-process lacks privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
+If there's no configuration file, beville will start with defaults serving plain NTP on all
+interfaces on UDP 123, with no NTS or upstream synchronisation. Startup will fail if the process
+lacks privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
 
 > Note: Whilst this project uses [swift-configuration](https://github.com/apple/swift-configuration)
 > for configuration data models which can support other formats (such as JSON), at time of writing
@@ -34,7 +35,7 @@ ntp_server:
 ```
 
 This would fall back to using defaults, thus the service would start listening to UDP 123, serving
-NTP version 5 with UTC timescale.
+NTP versions 4 and 5 with UTC timescale.
 
 #### NTP, NTS with upstream synchronisation
 
@@ -81,17 +82,18 @@ The service which answers queries from downstream clients.
 |                  Key                  | Default |                               Description                                |
 |---------------------------------------|---------|--------------------------------------------------------------------------|
 | `ntp_server.host`                     | `"::"`  | Interface to bind for incoming queries                                   |
-| `ntp_server.port`                     | 123     | UDP port to listen on                                                    |
-| `ntp_server.enabled_versions`         | [4, 5]  | NTP versions served, only versions 4 and 5 are currently accepted        |
+| `ntp_server.port`                     |  123    | UDP port to listen on                                                    |
+| `ntp_server.enabled_versions`         | [4, 5]  | NTP versions served, only versions 4 and 5 are currently accepted [1]    |
 | `ntp_server.timescale`                | `"UTC"` | Timescale served: `UTC`, `TAI`, `UT1` or `leapSmearedUTC`                |
-| `ntp_server.stratum`                  |   1     | Stratum advertised to clients when `local_stratum` is set. [1]           |
+| `ntp_server.stratum`                  |   1     | Stratum advertised to clients when `local_stratum` is set. [2]           |
 | `ntp_server.local_stratum`            | `false` | Serve as a reference with no NTP upstream.                               |
-| `ntp_server.local_stratum_dispersion` | 0.01    | Seconds of uncertainty claimed for the local clock under `local_stratum` |
-| `ntp_server.max_dispersion`           | 1.0     | Largest root dispersion in seconds still announced as synchronised       |
-| `ntp_server.min_poll`                 | 6       | Minimum poll interval advertised to clients, as a log2 value in seconds  |
-| `ntp_server.max_threads`              | 1       | Maximum number of threads the server may use                             |
+| `ntp_server.local_stratum_dispersion` |  0.01   | Seconds of uncertainty claimed for the local clock under `local_stratum` |
+| `ntp_server.max_dispersion`           |  1.0    | Largest root dispersion in seconds still announced as synchronised       |
+| `ntp_server.min_poll`                 |   6     | Minimum poll interval advertised to clients, as a log2 value in seconds  |
+| `ntp_server.max_threads`              |   1     | Maximum number of threads the server may use                             |
 
-1: When `local_stratum` is set, if no `stratum` value is also set, the stratum will be set to 1. If
+1: When version 4 is included, the timescale **must** be set to `UTC`.
+2: When `local_stratum` is set, if no `stratum` value is also set, the stratum will be set to 1. If
 `local_stratum` is _not_ set, then `stratum` is ignored.
 
 ### NTP Client
@@ -102,10 +104,10 @@ with it absent the clock will not be updated.
 |               Key                | Default  |                          Description                           |
 |----------------------------------|----------|----------------------------------------------------------------|
 | `ntp_client.servers`             | required | Nested YAML comprising of the list of upstream endpoints below |
-| `ntp_client.supported_version`   | 5        | NTP version offered upstream, either 4 and/or 5.               |
+| `ntp_client.supported_version`   |    5     | NTP version offered upstream, either 4 or 5.                   |
 | `ntp_client.version_upgrade`     |   true   | With supported_version 4, ask servers to upgrade to version 5  |
 | `ntp_client.timescale`           | `"UTC"`  | Timescale requested from upstream, must be UTC if version 4.   |
-| `ntp_client.max_threads`         | 1        | Threads the client may use                                     |
+| `ntp_client.max_threads`         |    1     | Threads the client may use                                     |
 
 #### Upstream Endpoints
 
@@ -196,8 +198,8 @@ Poll intervals are log2 values in seconds, so 4 is 16 seconds and 10 is 1 024 se
 
 ### Synchronisation Safety
 
-The panic thresholds bound how far the clock may be adjusted. When a proposed correction exceeds
-one, we refuse the adjustment and report a fault rather than applying it, because a wildly wrong
+The panic thresholds set how far the clock may be adjusted. When a proposed correction exceeds one,
+we refuse the adjustment and report a fault rather than applying it, because a wildly wrong
 correction is worse than a clock that is merely late. Start-up is separated out because the very
 first correction after boot is legitimately large (the machine may have been powered off for months)
 while the same movement later almost certainly means a source has gone wrong. An unset bound means
