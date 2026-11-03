@@ -10,7 +10,7 @@ the key and replace periods with underscores. For example, `NTSKE_CERT_FILE` mat
 configuration key `ntske.cert_file`. The environment variable will take precedence over the
 configuration file.
 
-If there's no configuration file, beville will start with defaults serving plain NTP on all
+If there's no configuration file, belville will start with defaults serving plain NTP on all
 interfaces on UDP 123, with no NTS or upstream synchronisation. Startup will fail if the process
 lacks privilege to bind to port 123, which requires either root or `CAP_NET_BIND_SERVICE`.
 
@@ -92,7 +92,7 @@ The service which answers queries from downstream clients.
 | `ntp_server.min_poll`                 |   6     | Minimum poll interval advertised to clients, as a log2 value in seconds  |
 | `ntp_server.max_threads`              |   1     | Maximum number of threads the server may use                             |
 
-1: When version 4 is included, the timescale **must** be set to `UTC`.
+1: When version 4 is included, the timescale **must** be set to `UTC`, or version 4 requests will be dropped.
 2: When `local_stratum` is set, if no `stratum` value is also set, the stratum will be set to 1. If
 `local_stratum` is _not_ set, then `stratum` is ignored.
 
