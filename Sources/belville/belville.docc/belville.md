@@ -9,8 +9,8 @@ Belville comprises of three services, all configured from a single YAML configur
 ### NTP Server
 
 Answers NTP queries on UDP port 123 (by default). This is always started, and will transmit system
-time to clients with valid requests. NTPv5 is supported as the primary focus, NTPv4 will eventually
-be supported.
+time to clients with valid requests. NTPv5 is supported as the primary focus, NTPv4 is included to
+aid in adoption and migration.
 
 ### NTS-KE Server
 
@@ -39,3 +39,7 @@ that clients should not attempt to synchronise to them unless explicitly configu
 ### Synchronisation Concepts
 
 - <doc:Synchronisation>
+
+### NTP Versions
+
+- <doc:Versions>
