@@ -41,3 +41,23 @@ known to mishandle the marker. Set `ntp_client.supported_version` to 5 to send o
 > including belville's own client with default settings: their first requests are dropped, so they
 > never see the marker returned and never switch to NTPv5. A server with version 5 disabled still
 > answers these requests, but without returning the marker, so its clients stay on NTPv4.
+
+### What an NTPv4 Response Contains
+
+NTPv4 responses carry some fields NTPv5 doesn't, and represent others differently.
+
+- **Reference ID:** Identifies what the server is synchronised to. When synchronised from an
+  upstream NTP server, this is that server's IPv4 address, or for an IPv6 server the first four
+  octets of the MD5 hash of its address. Under `ntp_server.local_stratum` it is `LOCL`. When
+  unsynchronised it is zero.
+- **Reference timestamp**: When the server's clock was last corrected. Belville uses the time
+  of the last update made by its clock controller. Under `ntp_server.local_stratum` it is the time
+  the request was received, and when unsynchronised it is zero.
+- **Leap indicator**: In NTPv4, a value of 3 means the server is unsynchronised. A synchronised
+  belville that has no information about upcoming leap seconds therefore sends 0, meaning no leap
+  second is scheduled.
+- **Stratum**: Zero when unsynchronised, in both versions.
+- **Poll**: The larger of the client's own poll interval and `ntp_server.min_poll`.
+- **Root delay** and **root dispersion**: NTPv4 carries these with a resolution of about 15
+  microseconds and a range of about 18 hours, where NTPv5 uses about 3.7 nanoseconds and 16
+  seconds. Belville rounds both up so that the advertised error is never understated.
