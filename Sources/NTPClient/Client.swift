@@ -112,7 +112,8 @@ extension NTPClient {
             do {
                 return try await connection.query(
                     clientCookie: clientCookie,
-                    version: config.options.supportedVersion
+                    version: config.options.supportedVersion,
+                    upgrade: config.options.versionUpgrade
                 )
             } catch {
                 self.logger.debug("Query to \(address) did not succeed, trying next host - \(error)")
@@ -343,7 +344,7 @@ public struct NTPSynchronisation: Sendable {
 
 // Only to make testing easier and more accessible
 public protocol NTPQuerier: Sendable {
-    func query(clientCookie: UInt64, version: Int) async throws -> NTPClientResponse
+    func query(clientCookie: UInt64, version: Int, upgrade: Bool) async throws -> NTPClientResponse
 }
 
 extension NTPConnection: NTPQuerier {}
@@ -396,9 +397,10 @@ extension NTPConnection {
     /// - Parameters:
     ///   - clientCookie: The client cookie. In NTPv4, this is sent as part as a timestamp.
     ///   - version: NTP version to send as
+    ///   - upgrade: If the connection should upgrade version
     /// - Returns: An ``NTPClientResponse`` on receiving a successful response
     /// - Throws: if local clock can't be acquired, or there is an error writing
-    public func query(clientCookie: UInt64, version: Int) async throws -> NTPClientResponse {
+    public func query(clientCookie: UInt64, version: Int, upgrade: Bool) async throws -> NTPClientResponse {
         let material = try await self.ntsSessionStore?.material()
         // TODO: Timeout support
         let bootstrap = DatagramBootstrap(group: self.group)
@@ -431,7 +433,7 @@ extension NTPConnection {
             } else if version == 4 {
                 request = NTPClientProcessor.buildV4Request(
                     clientCookie: clientCookie,
-                    upgrade: self.options.versionUpgrade
+                    upgrade: upgrade
                 )
                 uniqueIdentifier = nil
             } else {

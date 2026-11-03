@@ -26,7 +26,7 @@ struct SynchroniserTests {
         var responses: [Result<NTPClientResponse, any Error>] = []
         private(set) var callCount = 0
 
-        func query(clientCookie: UInt64, version: Int) async throws -> NTPClientResponse {
+        func query(clientCookie: UInt64, version: Int, upgrade: Bool) async throws -> NTPClientResponse {
             defer { callCount += 1 }
             guard !responses.isEmpty else {
                 fatalError("TestQuerier called with no configured response(s)!")

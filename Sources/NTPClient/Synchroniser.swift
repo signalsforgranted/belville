@@ -76,7 +76,11 @@ extension NTPSynchroniser {
                     }
 
                     if now >= nextPoll {
-                        let response = try await connection.query(clientCookie: rng.next(), version: version)
+                        let response = try await connection.query(
+                            clientCookie: rng.next(),
+                            version: version,
+                            upgrade: processor.options.versionUpgrade
+                        )
                         let measurement = processor.internalMeasurement(response)
 
                         // Steers the controller applied since our last poll moved the clock
