@@ -160,7 +160,7 @@ public struct NTPClientOptions: Sendable {
     public let queryTimeout: Duration
 
     public init(
-        supportedVersion: Int = 5,
+        supportedVersion: Int = 4,
         versionUpgrade: Bool = true,
         timescale: NTPv5Timescale = .UTC,
         maxThreads: Int = 1,
@@ -223,7 +223,7 @@ public struct NTPClientConfiguration: Sendable {
     public init(config: ConfigReader) throws {
         let serversYAML: String = try config.requiredString(forKey: "ntp_client.servers")
         let servers: [NTPServerEndpoint] = try YAMLDecoder().decode([NTPServerEndpoint].self, from: serversYAML)
-        let supportedVersion = config.int(forKey: "ntp_client.supported_version", default: 5)
+        let supportedVersion = config.int(forKey: "ntp_client.supported_version", default: 4)
         guard [4, 5].contains(supportedVersion) else {
             throw NTPClientConfigurationErrors.UnsupportedVersion()
         }

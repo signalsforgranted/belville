@@ -104,7 +104,7 @@ with it absent the clock will not be updated.
 |               Key                | Default  |                          Description                           |
 |----------------------------------|----------|----------------------------------------------------------------|
 | `ntp_client.servers`             | required | Nested YAML comprising of the list of upstream endpoints below |
-| `ntp_client.supported_version`   |    5     | NTP version offered upstream, either 4 or 5.                   |
+| `ntp_client.supported_version`   |    4     | NTP version offered upstream, either 4 or 5.                   |
 | `ntp_client.version_upgrade`     |   true   | With supported_version 4, ask servers to upgrade to version 5  |
 | `ntp_client.timescale`           | `"UTC"`  | Timescale requested from upstream, must be UTC if version 4.   |
 | `ntp_client.max_threads`         |    1     | Threads the client may use                                     |
