@@ -230,6 +230,12 @@ extension NTPPacket {
         }
     }
 
+    /// The NTPv4 Kiss-o'-Death code if set, otherwise `nil`.
+    public var kissCode: UInt32? {
+        guard case .v4(let fields) = version, fields.mode == .response, stratum == 0 else { return nil }
+        return fields.referenceId
+    }
+
     /// Whether the server claims its clock is synchronised.
     public var isSynchronised: Bool {
         switch version {

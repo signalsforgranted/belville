@@ -56,6 +56,7 @@ extension NTPSynchroniser {
 
             // Initialise the random number generator for NTPv5 cookies
             var rng = RNG()
+            var pollFloor = self.sourceConfig.pollIntervalLimits.min
             var negotiation = VersionNegotiation(options: processor.options)
             var sourceController = await controller.addSource(
                 self.sourceId,
@@ -88,25 +89,44 @@ extension NTPSynchroniser {
                             throw error
                         }
                         negotiation = .next(negotiation, reply: response.data)
-                        let measurement = processor.internalMeasurement(response)
 
-                        // Steers the controller applied since our last poll moved the clock
-                        // underneath this filter, so they must be performed before the new
-                        // measurement is included, otherwise this source makes an estimation
-                        // against a non-existent clock position.
-                        for steer in await controller.takePendingSteers(self.sourceId) {
-                            sourceController.handle(message: steer)
-                        }
+                        switch KissOfDeath.classify(response.data) {
+                        case .stop:
+                            let reason =
+                                response.data.kissCode.map { ReferenceId.describe($0, stratum: 0) } ?? "poll 127"
+                            logger.error("Server requested us to stop polling (\(reason)), removing it as a source")
+                            await controller.removeSource(self.sourceId)
+                            try await gracefulShutdown()
+                            return
+                        case .backoff:
+                            logger.warning("Server sent RATE, reducing poll rate")
+                            pollFloor = KissOfDeath.backoff(
+                                pollFloor,
+                                poll: response.data.poll,
+                                limits: self.sourceConfig.pollIntervalLimits
+                            )
+                        case .discard:
+                            logger.debug("Server is not providing time, discarding response")
+                        case .none:
+                            let measurement = processor.internalMeasurement(response)
 
-                        if let message = sourceController.handle(measurement: measurement) {
-                            await controller.sourceUpdate(self.sourceId, usable: true)
-                            let update = try await controller.sourceMessage(self.sourceId, message: message)
-                            if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
-                                nextTimeUpdate = deadline
+                            // Steers the controller applied since our last poll moved the clock
+                            // underneath this filter, so they must be performed before the new
+                            // measurement is included, otherwise this source makes an estimation
+                            // against a non-existent clock position.
+                            for steer in await controller.takePendingSteers(self.sourceId) {
+                                sourceController.handle(message: steer)
+                            }
+                            if let message = sourceController.handle(measurement: measurement) {
+                                await controller.sourceUpdate(self.sourceId, usable: true)
+                                let update = try await controller.sourceMessage(self.sourceId, message: message)
+                                if let deadline = Self.deadline(from: update.nextUpdate, clock: self.clock) {
+                                    nextTimeUpdate = deadline
+                                }
                             }
                         }
-                        let pollSeconds = sourceController.desiredPollInterval().asDuration().toSeconds()
-                        nextPoll = self.clock.now.advanced(by: .seconds(pollSeconds))
+                        let interval = max(sourceController.desiredPollInterval(), pollFloor)
+                        nextPoll = self.clock.now.advanced(by: .seconds(interval.asDuration().toSeconds()))
                     }
                 } catch is CancellationError {
                     break

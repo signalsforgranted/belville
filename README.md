@@ -21,14 +21,14 @@ performant and accurate. Currently only Linux and macOS are supported.
 ## Testing and Development
 
 Unit tests are present and coverage is monitored but not strongly enforced. These tests must not
-require network connectivity, or attempt to modify the local system clock. You can run the tests with
-`swift test`.
+require network connectivity, or attempt to modify the local system clock. You can run the tests
+with `swift test`.
 
 ### Benchmarking
 
 The `Benchmarking` directory contains tooling for performing measurements of both client and server
-to validate the precision, jitter, and accuracy. This is not a measurement of throughput or capacity.
-Please see the [README](Benchmarking/README.md) for more details.
+to validate the precision, jitter, and accuracy. This is not a measurement of throughput or
+capacity. Please see the [README](Benchmarking/README.md) for more details.
 
 ### Fuzzing
 
