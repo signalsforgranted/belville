@@ -78,3 +78,16 @@ server_info="\xf5\x05"
 "\x01\x00\x00K"
 "\x00\x08\x00\x00"
 "\x0e\x00\x00h"
+# NTPv4 upgrade marker (draft-ietf-ntp-ntpv5 §12)
+upgrade_marker="NTP5DRFT"
+# Kiss codes and reference IDs (RFC 5905 §7.4)
+kod_deny="DENY"
+kod_rstr="RSTR"
+kod_rate="RATE"
+kod_init="INIT"
+refid_locl="LOCL"
+# Extension field types missing above (draft-ietf-ntp-ntpv5)
+padding="\xf5\x01"
+secondary_timestamp="\xf5\x09"
+draft_id="\xf5\xff"
+draft_name="draft-ietf-ntp-ntpv5-09"
