@@ -74,7 +74,8 @@ extension NTPClient {
     /// Perform a single NTP query
     ///
     /// - Parameter clientCookie: Random bytes included to match response with request
-    /// - Throws: If resolving host fails or the connection fails
+    /// - Throws: If resolving host fails or the connection fails, or when a server returns a KoD or
+    ///           the NTPv5 equivalent
     /// - Returns: Time information returned by the server
     public func query(clientCookie: UInt64) async throws -> NTPClientResponse {
         guard config.servers.count == 1, let server = config.servers.first else {
@@ -110,11 +111,18 @@ extension NTPClient {
                 group: self.group
             )
             do {
-                return try await connection.query(
+                let response = try await connection.query(
                     clientCookie: clientCookie,
                     version: config.options.supportedVersion,
                     upgrade: config.options.versionUpgrade
                 )
+                guard KissOfDeath.classify(response.data) == .none else {
+                    self.logger.error("Server \(address) sent a Kiss-o'-Death, not using the response")
+                    throw NTPClientErrors.kissOfDeath(packet: response.data)
+                }
+                return response
+            } catch let error as NTPClientErrors.kissOfDeath {
+                throw error
             } catch {
                 self.logger.debug("Query to \(address) did not succeed, trying next host - \(error)")
                 lastError = error
@@ -332,6 +340,14 @@ public enum NTPClientErrors: Sendable {
 
     /// Response from server is an NTP version doesn't match
     public struct versionMismatch: NTPClientError {}
+
+    /// Every configured server has told the client to stop polling
+    public struct allServersDenied: NTPClientError {}
+
+    /// The server sent a Kiss-o'-Death, or its NTPv5 equivalent
+    public struct kissOfDeath: NTPClientError {
+        public let packet: NTPPacket
+    }
 }
 
 public struct NTPSynchronisation: Sendable {

@@ -149,7 +149,7 @@ public actor KalmanClockController<C: NTPClock> {
     /// Remove a source.
     ///
     /// - Parameter id: The clock identifier
-    public func removeSource(_ id: ClockId) {
+    public func removeSource(_ id: ClockId) -> Int {
         periodicSources.remove(id)
         sources.removeValue(forKey: id)
         pendingSteers.removeValue(forKey: id)
@@ -157,6 +157,7 @@ public actor KalmanClockController<C: NTPClock> {
             timedata.systemPeer = nil
             timedata.stratum = nil
         }
+        return sources.keys.filter { !periodicSources.contains($0) }.count
     }
 
     /// Record a steer that every source's filter must account for

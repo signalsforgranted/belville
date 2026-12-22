@@ -421,7 +421,7 @@ struct KalmanClockControllerTests {
         #expect(await algo.currentSnapshot().systemPeer == ClockId(0))
         #expect(await algo.currentSnapshot().stratum == 4)
 
-        await algo.removeSource(ClockId(0))
+        #expect(await algo.removeSource(ClockId(0)) == 0)
         #expect(await algo.currentSnapshot().systemPeer == nil)
         #expect(await algo.currentSnapshot().stratum == nil)
     }

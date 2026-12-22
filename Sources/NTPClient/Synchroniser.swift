@@ -52,7 +52,7 @@ public struct NTPSynchroniser<C: NTPClock, Clk: _Concurrency.Clock>: Service whe
 
 extension NTPSynchroniser {
     public func run() async throws {
-        await cancelWhenGracefulShutdown {
+        try await cancelWhenGracefulShutdown {
 
             // Initialise the random number generator for NTPv5 cookies
             var rng = RNG()
@@ -95,7 +95,9 @@ extension NTPSynchroniser {
                             let reason =
                                 response.data.kissCode.map { ReferenceId.describe($0, stratum: 0) } ?? "poll 127"
                             logger.error("Server requested us to stop polling (\(reason)), removing it as a source")
-                            await controller.removeSource(self.sourceId)
+                            if await controller.removeSource(self.sourceId) == 0 {
+                                throw NTPClientErrors.allServersDenied()
+                            }
                             try await gracefulShutdown()
                             return
                         case .backoff:
@@ -130,6 +132,8 @@ extension NTPSynchroniser {
                     }
                 } catch is CancellationError {
                     break
+                } catch let error as NTPClientErrors.allServersDenied {
+                    throw error
                 } catch {
                     logger.error("Poll failed: \(error)")
                     await controller.sourceUpdate(self.sourceId, usable: false)

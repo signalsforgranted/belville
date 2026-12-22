@@ -73,6 +73,9 @@ struct ClientSyncSource: UpstreamSyncSource {
 @main
 struct Belville {
 
+    /// Exit status when every NTP server has denied us (EX_NOPERM in sysexits.h)
+    static let allServersDeniedExitCode: Int32 = 77
+
     static func main() async throws {
         var logger = Logger(label: "belville")
         let options = BelvilleArguments.parseOrExit()
@@ -142,6 +145,9 @@ struct Belville {
         )
         do {
             try await serviceGroup.run()
+        } catch is NTPClientErrors.allServersDenied {
+            logger.critical("Every NTP server has told us to stop polling, shutting down")
+            exit(Self.allServersDeniedExitCode)
         } catch {
             logger.critical("Service failure - \(error)")
             exit(1)
