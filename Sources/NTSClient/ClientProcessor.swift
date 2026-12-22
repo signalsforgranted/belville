@@ -63,11 +63,14 @@ extension NTSClientProcessor {
 
     /// - Returns: An NTS request payload based on configured parameters.
     public func buildRequest() -> [NTSRecord] {
-        [
+        var records: [NTSRecord] = [
             .ntsNPN(true, self.config.offeredProtocols),
             .aeadAlgorithmNegotiation(false, self.config.offeredAlgorithms),
-            .endOfMessage,
         ]
+        if self.config.offeredProtocols.contains(.NTPv5Draft) {
+            records.append(.ntpv5DraftVersion(false, NTSNPN.v5DraftIdentity))
+        }
+        return records + [.endOfMessage]
     }
 
     /// Process a response from a server.

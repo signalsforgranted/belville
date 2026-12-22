@@ -11,6 +11,7 @@
 
 import Clock
 import NTP
+import NTS
 
 /// Do all the protocol logic in handling a request
 ///
@@ -35,7 +36,7 @@ public struct NTPServerProcessor: Sendable {
         // Extension values
         // TODO: set these based on configuration
         self.serverInformationExt = .ntpV5
-        self.draftVersionExt = "draft-ietf-ntp-ntpv5-09"
+        self.draftVersionExt = NTSNPN.v5DraftIdentity
         self.bloomFilter = bloomFilter
     }
 }
@@ -72,6 +73,9 @@ extension NTPServerProcessor {
 
         switch req.version {
         case .v4(let request):
+            let uniqueIdentifier = req.extensions?.first {
+                if case .uniqueIdentifier = $0 { true } else { false }
+            }
             let v4leap: LeapIndicator =
                 if !sync.synchronised {
                     .unknown
@@ -102,7 +106,7 @@ extension NTPServerProcessor {
                 precision: self.precision,
                 receiveTimestamp: receiveTimestamp,
                 transmitTimestamp: Timestamp64.fromTimeSpecToTimestamp64(txTimestamp),
-                extensions: nil
+                extensions: uniqueIdentifier.map { [$0] }
             )
         case .v5(let request):
             return NTPPacket(

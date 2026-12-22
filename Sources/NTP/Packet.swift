@@ -121,7 +121,9 @@ extension NTPPacket {
         ///   - [IANA NTP Parameters Registry](https://www.iana.org/assignments/ntp-parameters/ntp-parameters.xhtml)
         public var referenceId: UInt32
 
-        /// Time when the system clock was last set or correct.
+        /// Time when the system clock was last set or corrected.
+        ///
+        /// This field is also used by clients and servers signaling to upgrade the connection to NTPv5.
         public var referenceTimestamp: Timestamp64
 
         /// Time when the client transmitted the request.

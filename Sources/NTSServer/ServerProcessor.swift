@@ -44,6 +44,7 @@ extension NTSServerProcessor {
     /// - Returns: The negotiated request parameters
     public func handleRequest(_ req: [NTSRecord]) -> NTSNegotiation {
         var offeredProtocols: [NTSNPN]?
+        var offeredDraft: String?
         var offeredAlgorithms: [AEADNegotiationAlgorithm]?
 
         for record in req {
@@ -53,10 +54,10 @@ extension NTSServerProcessor {
                 guard offeredProtocols == nil else { return .badRequest }
                 offeredProtocols = protocols
             case .aeadAlgorithmNegotiation(_, let algorithms):
-                // TODO: Check the protocol, MUST only for NTPv4
                 guard offeredAlgorithms == nil else { return .badRequest }
                 offeredAlgorithms = algorithms
-            // TODO: fill in all other types
+            case .ntpv5DraftVersion(_, let draft):
+                offeredDraft = draft
             default: break
             }
         }
@@ -64,8 +65,13 @@ extension NTSServerProcessor {
         // If the NPN has not be set, error as it MUST be present
         guard let offeredProtocols else { return .badRequest }
 
+        // If NTPv4 is offered, AEAD is mandatory
+        guard !offeredProtocols.contains(.NTPv4) || offeredAlgorithms != nil else { return .badRequest }
+
+        let candidates = offeredProtocols.filter { $0 != .NTPv5Draft || offeredDraft == NTSNPN.v5DraftIdentity }
+
         return .success(
-            protocol: offeredProtocols.first(where: self.config.supportedProtocols.contains),
+            protocol: candidates.first(where: self.config.supportedProtocols.contains),
             algorithm: (offeredAlgorithms ?? []).first(where: self.config.supportedAlgorithms.contains)
         )
     }

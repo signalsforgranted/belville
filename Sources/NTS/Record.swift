@@ -72,6 +72,11 @@ public enum NTSNPN: UInt16, Sendable, Hashable {
     case NTPv5Draft = 0x8001
 }
 
+extension NTSNPN {
+    /// The NTPv5 draft implemented, sent in NTS-KE record 0x4001
+    public static let v5DraftIdentity = "draft-ietf-ntp-ntpv5-09"
+}
+
 /// Error codes
 public enum NTSError: UInt16, Sendable, Hashable {
     case unrecognizedCriticalRecord = 0

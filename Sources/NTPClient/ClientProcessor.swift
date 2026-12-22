@@ -12,6 +12,7 @@
 import Clock
 import NIOCore
 import NTP
+import NTS
 import NTSClient
 import NTSCrypto
 import Sync
@@ -30,8 +31,7 @@ public struct NTPClientProcessor: Sendable {
     public let defaultPadding: Int = 160
 
     /// The specific draft version of NTP version 5 we support
-    // TODO: Conform to draft -09
-    public let supportedV5Draft: String = "draft-ietf-ntp-ntpv5-09"
+    public let supportedV5Draft: String = NTSNPN.v5DraftIdentity
 
     public init(_ options: NTPClientOptions) {
         self.options = options
@@ -96,31 +96,38 @@ extension NTPClientProcessor {
         return request
     }
 
-    /// Construct an NTS protected NTPv5 request
+    /// Construct an NTS protected NTP request
     ///
     /// - Parameters:
     ///   - clientCookie: A random value for the NTP client cookie
     ///   - material: NTS cookie, placeholder count and NTS keys for this request
     /// - Throws: If the NTS authenticator cannot be sealed
     /// - Returns: Request and unique identifier
-    public func buildNTSV5Request(
+    public func buildNTSRequest(
         clientCookie: UInt64,
         material: NTSRequestMaterial
     ) throws -> (packet: NTPPacket, uniqueIdentifier: [UInt8]) {
         var rng = RNG()
         // Generate at least 32 bytes randomly
         let uniqueIdentifier = (0..<32).map { _ in UInt8.random(in: UInt8.min...UInt8.max, using: &rng) }
-        var request = NTPPacket.v5Request(clientCookie: clientCookie)
-        request.extensions =
-            [
-                .uniqueIdentifier(uniqueIdentifier),
-                .ntsCookie(material.cookie),
-            ] + (0..<material.placeholders).map { _ in .ntsCookiePlaceholder(material.cookie.count) }
-            + [
-                // TODO: During interop testing, check if there are any other required extensions/values
+        var request: NTPPacket
+        let versionExtensions: [NTPExtension]
+        switch material.session.parameters.selectedProtocol {
+        case .NTPv4:
+            // NTS decides the version, so there is no upgrade probe
+            request = Self.buildV4Request(clientCookie: clientCookie, upgrade: false)
+            versionExtensions = []
+        case .NTPv5Draft:
+            request = NTPPacket.v5Request(clientCookie: clientCookie)
+            versionExtensions = [
                 .serverInformation(NTPv5ServerInformation(rawValue: 0)),
                 .draftIdentification(self.supportedV5Draft),
             ]
+        }
+        request.extensions =
+            [.uniqueIdentifier(uniqueIdentifier), .ntsCookie(material.cookie)]
+            + (0..<material.placeholders).map { _ in .ntsCookiePlaceholder(material.cookie.count) }
+            + versionExtensions
 
         // TODO: Rethink this pattern Instead of this "make temp buffer, read/write, return
         // upstream, write to new buffer" it is probably a better idea to be given one buffer and
@@ -139,15 +146,15 @@ extension NTPClientProcessor {
         return (request, uniqueIdentifier)
     }
 
-    /// Open and verify an NTS protected NTPv5 response.
+    /// Open and verify an NTS protected NTP response.
     ///
     /// - Parameters:
     ///   - response: The parsed NTP response
     ///   - material: NTS material used in the request
     ///   - uniqueIdentifier: Identifier sent with the request
-    /// - Returns: NTPv5 packet with protected fields and cookies on success, `nil` when decryption
+    /// - Returns: NTP packet with protected fields and cookies on success, `nil` when decryption
     ///            or authentication failed.
-    public func openNTSV5Response(
+    public func openNTSResponse(
         _ response: NTPResultPacket,
         material: NTSRequestMaterial,
         uniqueIdentifier: [UInt8]

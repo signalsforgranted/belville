@@ -90,21 +90,39 @@ struct Belville {
 
         var services: [any Service] = []
         var upstreamSource: (any UpstreamSyncSource)?
-        let cookieKey: NTSCookieKey?
+        let cookieKey: NTSCookieKey? = configReader.string(forKey: "ntske.cert_file") != nil ? .generate() : nil
+
+        // NTP server configuration, read early because NTS-KE offers only the versions it answers
+        let ntpServerConfig: NTPServerConfiguration
+        do {
+            ntpServerConfig = try NTPServerConfiguration(config: configReader, cookieKey: cookieKey)
+        } catch {
+            logger.critical("Invalid NTP server configuration - \(error)")
+            exit(1)
+        }
 
         // NTS Server
-        if configReader.string(forKey: "ntske.cert_file") != nil {
-            let generatedKey = NTSCookieKey.generate()
-            cookieKey = generatedKey
+        if let cookieKey {
+            let ntsProtocols = NTPServerConfiguration.ntsProtocols(
+                enabledVersions: ntpServerConfig.enabledVersions,
+                timescale: ntpServerConfig.timescale
+            )
+            guard !ntsProtocols.isEmpty else {
+                logger.critical("NTS-KE has no NTP version to offer: NTPv4 requires the UTC timescale")
+                exit(1)
+            }
             do {
-                let ntsServerConfig = try NTSServerConfiguration(config: configReader, cookieKey: generatedKey)
+                let ntsServerConfig = try NTSServerConfiguration(
+                    config: configReader,
+                    cookieKey: cookieKey,
+                    supportedProtocols: ntsProtocols
+                )
                 services.append(NTSServer(config: ntsServerConfig, logger: logger))
             } catch {
                 logger.critical("Invalid NTS-KE configuration - \(error)")
                 exit(1)
             }
         } else {
-            cookieKey = nil
             logger.warning("No NTS-KE configuration found, NTS-KE server will not start!")
         }
 
@@ -129,14 +147,7 @@ struct Belville {
         }
 
         // NTP Server
-        do {
-            let ntpServerConfig = try NTPServerConfiguration(config: configReader, cookieKey: cookieKey)
-            let ntpServer = NTPServer(config: ntpServerConfig, logger: logger, upstreamSource: upstreamSource)
-            services.append(ntpServer)
-        } catch {
-            logger.critical("Invalid NTP server configuration - \(error)")
-            exit(1)
-        }
+        services.append(NTPServer(config: ntpServerConfig, logger: logger, upstreamSource: upstreamSource))
 
         let serviceGroup = ServiceGroup(
             services: services,

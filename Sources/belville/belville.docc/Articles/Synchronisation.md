@@ -47,6 +47,21 @@ server. *Consensus* is the combined estimate from that selected set, and
 `synchronisation.minimum_agreeing_sources` is how many must overlap before the clock is touched
 at all.
 
+### Kiss-o'-Death
+
+A server can tell a client to slow down or go away. In NTPv4 this is a *Kiss-o'-Death* (KoD): a
+response with stratum 0 and a four-character code in the reference ID. NTPv5 has no codes, but
+instead uses a poll value of 127 to mean "stop" and stratum 0 to mean the server has no valid time.
+
+- `DENY`, `RSTR`, or an NTPv5 poll of 127: the server is dropped and not polled again until
+  belville restarts.
+- `RATE`: the poll interval is raised one step, or to the server's advertised poll if that is
+  longer, up to the maximum poll interval. That higher interval is a new minimum for the server
+  and is never lowered again.
+- Any other code, or an NTPv5 stratum of 0: the response is discarded and polling carries on.
+
+If every configured NTP server has been dropped, belville exits with status 77.
+
 ### Hysteresis
 
 Several parameters describe a decision that may be taken repeatedly, such as lengthening the poll

@@ -115,7 +115,16 @@ public struct NTPServerConfiguration: Sendable {
         self.pollingInterval = Int8(pollingInterval)
         self.cookieKey = cookieKey
     }
+}
 
+extension NTPServerConfiguration {
+    /// NTS-KE protocols to support, matching the NTP versions this server answers
+    public static func ntsProtocols(enabledVersions: Set<UInt8>, timescale: NTPv5Timescale) -> [NTSNPN] {
+        var protocols: [NTSNPN] = []
+        if enabledVersions.contains(5) { protocols.append(.NTPv5Draft) }
+        if enabledVersions.contains(4), timescale == .UTC { protocols.append(.NTPv4) }
+        return protocols
+    }
 }
 
 public protocol NTPServerConfigurationError: Error, Equatable {}

@@ -35,13 +35,20 @@ struct NTSServerProcessorTests {
 
     @Test("Negotiate supported protocol and algorithm")
     func successfulNegotiation() {
-        let expectation: [NTSRecord] = [
+
+        let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
+            .ntpv5DraftVersion(false, NTSNPN.v5DraftIdentity),
             .endOfMessage,
-        ]
-        let outcome = processor.handleRequest(expectation)
-        #expect(processor.buildResponse(outcome, cookies: []) == expectation)
+        ])
+        #expect(
+            processor.buildResponse(outcome, cookies: []) == [
+                .ntsNPN(true, [.NTPv5Draft]),
+                .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_256]),
+                .endOfMessage,
+            ]
+        )
     }
 
     @Test("Empty NPN when no supported protocols match")
@@ -65,6 +72,7 @@ struct NTSServerProcessorTests {
         let outcome = processor.handleRequest([
             .ntsNPN(true, [.NTPv5Draft]),
             .aeadAlgorithmNegotiation(true, [.AEAD_AES_SIV_CMAC_512]),
+            .ntpv5DraftVersion(false, NTSNPN.v5DraftIdentity),
             .endOfMessage,
         ])
         #expect(

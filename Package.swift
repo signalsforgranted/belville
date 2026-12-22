@@ -77,6 +77,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Clock"),
                 .target(name: "NTP"),
+                .target(name: "NTS"),
                 .target(name: "Sync"),
                 .target(name: "NTSClient"),
                 .product(name: "NIOPosix", package: "swift-nio"),

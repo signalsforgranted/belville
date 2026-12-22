@@ -44,13 +44,12 @@ public struct NTSServerConfiguration: Sendable {
     public let supportedAlgorithms: [AEADNegotiationAlgorithm]
 
     /// - Throws: If the TLS certificate configuration is not set or invalid
-    public init(config: ConfigReader, cookieKey: NTSCookieKey) throws {
+    public init(config: ConfigReader, cookieKey: NTSCookieKey, supportedProtocols: [NTSNPN] = [.NTPv5Draft]) throws {
         self.host = config.string(forKey: "ntske.host", default: "::")
         self.port = config.int(forKey: "ntske.port", default: 4460)
         self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
 
-        // TODO: Make these configurable from ConfigReader()
-        self.supportedProtocols = [.NTPv5Draft]
+        self.supportedProtocols = supportedProtocols
         self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
 
         let certChain = try config.requiredString(forKey: "ntske.cert_file")
@@ -76,12 +75,17 @@ public struct NTSServerConfiguration: Sendable {
     /// Helper initialiser when TLS configuration needs to be changed from default
     ///
     /// This is useful for testing and non-standard setups.
-    public init(config: ConfigReader, cookieKey: NTSCookieKey, tlsConfig: TLSConfiguration) {
+    public init(
+        config: ConfigReader,
+        cookieKey: NTSCookieKey,
+        tlsConfig: TLSConfiguration,
+        supportedProtocols: [NTSNPN] = [.NTPv5Draft]
+    ) {
         self.host = config.string(forKey: "ntske.host", default: "::")
         self.port = config.int(forKey: "ntske.port", default: 4460)
         self.alpn = config.string(forKey: "ntske.alpn", default: "ntske/1")
         self.tlsConfig = tlsConfig
-        self.supportedProtocols = [.NTPv5Draft]
+        self.supportedProtocols = supportedProtocols
         self.supportedAlgorithms = [.AEAD_AES_SIV_CMAC_256]
         self.cookieKey = cookieKey
     }

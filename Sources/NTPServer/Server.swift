@@ -162,11 +162,15 @@ extension NTPServer {
             }
         }
         guard let cookiePayload else { return (request, nil, 0) }
-        // TODO: NTS over v4 needs the cookie to record its protocol
-        guard case .v5 = request.packet.version else { return nil }
         guard let cookieKey, let session = try? NTSCookie.open(key: cookieKey, cookie: cookiePayload) else {
             return nil
         }
+        let expected: NTSNPN =
+            switch request.packet.version {
+            case .v4: .NTPv4
+            case .v5: .NTPv5Draft
+            }
+        guard session.nextProtocol == expected else { return nil }
         guard
             let decrypted = NTSExtensions.openAuthenticator(
                 extensions: request.packet.extensions,

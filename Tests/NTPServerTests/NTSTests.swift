@@ -27,7 +27,12 @@ struct NTPServerNTSTests {
     let s2cKey = Array(repeating: UInt8(0x33), count: 32)
 
     var session: NTSCookiePlaintext {
-        NTSCookiePlaintext(algorithm: .AEAD_AES_SIV_CMAC_256, serverToClientKey: s2cKey, clientToServerKey: c2sKey)
+        NTSCookiePlaintext(
+            npn: .NTPv5Draft,
+            algorithm: .AEAD_AES_SIV_CMAC_256,
+            serverToClientKey: s2cKey,
+            clientToServerKey: c2sKey
+        )
     }
 
     func boilerplateRequest(placeholders: Int = 0) throws -> NTPResultPacket {
@@ -132,7 +137,7 @@ struct NTPServerNTSTests {
             ),
         )
         let processor = NTPClientProcessor(NTPClientOptions())
-        let (request, _) = try processor.buildNTSV5Request(clientCookie: 0x1234, material: material)
+        let (request, _) = try processor.buildNTSRequest(clientCookie: 0x1234, material: material)
 
         var buffer = ByteBufferAllocator().buffer(capacity: 1024)
         try NTPEncoder.writePacket(request, to: &buffer)

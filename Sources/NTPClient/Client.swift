@@ -16,6 +16,7 @@ import NIOCore
 import NIOPosix
 import NIOSSL
 import NTP
+import NTS
 import NTSClient
 import ServiceLifecycle
 import Sync
@@ -174,7 +175,8 @@ extension NTPClient {
             config: NTSClientConfiguration(
                 host: nts.host ?? server.host,
                 port: nts.port,
-                additionalTrustRoots: trustRoots
+                additionalTrustRoots: trustRoots,
+                offeredProtocols: Self.ntsProtocols(self.config.options)
             ),
             logger: self.logger,
             group: self.group
@@ -183,6 +185,15 @@ extension NTPClient {
         let store = NTSSessionStore(client: client)
         await store.refill(with: session)
         return (store, session)
+    }
+
+    /// NTS-KE protocols to offer, mirroring the version negotiation in plain NTP
+    static func ntsProtocols(_ options: NTPClientOptions) -> [NTSNPN] {
+        switch (options.supportedVersion, options.versionUpgrade) {
+        case (4, true): [.NTPv5Draft, .NTPv4]
+        case (4, false): [.NTPv4]
+        default: [.NTPv5Draft]
+        }
     }
 
     /// Bootstrap the clients to query and synchronise the clock.
@@ -440,9 +451,7 @@ extension NTPConnection {
             let uniqueIdentifier: [UInt8]?
 
             if let material {
-                // The NTS protocol negotiation sets the version, once NTS + NTPv4 is supported this
-                // will change.
-                (request, uniqueIdentifier) = try self.processor.buildNTSV5Request(
+                (request, uniqueIdentifier) = try self.processor.buildNTSRequest(
                     clientCookie: clientCookie,
                     material: material
                 )
@@ -477,7 +486,7 @@ extension NTPConnection {
             let packet: NTPPacket
             if let material, let uniqueIdentifier {
                 guard
-                    let opened = self.processor.openNTSV5Response(
+                    let opened = self.processor.openNTSResponse(
                         response.data,
                         material: material,
                         uniqueIdentifier: uniqueIdentifier

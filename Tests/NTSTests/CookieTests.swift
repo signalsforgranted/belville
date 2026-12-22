@@ -21,6 +21,7 @@ struct NTSCookieTests {
     @Test("seal then open recovers the original plaintext")
     func roundTrip() throws {
         let plaintext = NTSCookiePlaintext(
+            npn: .NTPv5Draft,
             algorithm: .AEAD_AES_SIV_CMAC_256,
             serverToClientKey: Array(repeating: 0xAA, count: 32),
             clientToServerKey: Array(repeating: 0xBB, count: 32)
@@ -36,6 +37,7 @@ struct NTSCookieTests {
     @Test("open throws UnknownKeyIdentifier when the identifier doesn't match")
     func mismatchedIdentifier() throws {
         let plaintext = NTSCookiePlaintext(
+            npn: .NTPv5Draft,
             algorithm: .AEAD_AES_SIV_CMAC_256,
             serverToClientKey: Array(repeating: 0xAA, count: 32),
             clientToServerKey: Array(repeating: 0xBB, count: 32)
@@ -51,6 +53,7 @@ struct NTSCookieTests {
     @Test("open surfaces the AEAD layer's authentication failure on a tampered cookie")
     func tamperedCookie() throws {
         let plaintext = NTSCookiePlaintext(
+            npn: .NTPv5Draft,
             algorithm: .AEAD_AES_SIV_CMAC_256,
             serverToClientKey: Array(repeating: 0xAA, count: 32),
             clientToServerKey: Array(repeating: 0xBB, count: 32)
@@ -73,6 +76,7 @@ struct NTSCookieTests {
     @Test("NTSCookiePlaintext encodes and decodes without going through the AEAD layer")
     func plaintextRoundTrip() throws {
         let plaintext = NTSCookiePlaintext(
+            npn: .NTPv5Draft,
             algorithm: .AEAD_AES_SIV_CMAC_256,
             serverToClientKey: Array(repeating: 0x11, count: 32),
             clientToServerKey: Array(repeating: 0x22, count: 32)
@@ -95,6 +99,7 @@ struct NTSCookieTests {
     @Test("Sealed cookies are a multiple of four bytes in length")
     func cookieLengthIsFourByteAligned() throws {
         let plaintext = NTSCookiePlaintext(
+            npn: .NTPv5Draft,
             algorithm: .AEAD_AES_SIV_CMAC_256,
             serverToClientKey: Array(repeating: 0x11, count: 32),
             clientToServerKey: Array(repeating: 0x22, count: 32)

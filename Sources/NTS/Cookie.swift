@@ -34,11 +34,18 @@ public struct NTSCookieKey: Sendable {
 
 /// Represents a plain text (not encrypted) form of an NTS cookie, including keys.
 public struct NTSCookiePlaintext: Sendable {
+    public let nextProtocol: NTSNPN
     public let algorithm: AEADNegotiationAlgorithm
     public let serverToClientKey: [UInt8]
     public let clientToServerKey: [UInt8]
 
-    public init(algorithm: AEADNegotiationAlgorithm, serverToClientKey: [UInt8], clientToServerKey: [UInt8]) {
+    public init(
+        npn: NTSNPN,
+        algorithm: AEADNegotiationAlgorithm,
+        serverToClientKey: [UInt8],
+        clientToServerKey: [UInt8]
+    ) {
+        self.nextProtocol = npn
         self.algorithm = algorithm
         self.serverToClientKey = serverToClientKey
         self.clientToServerKey = clientToServerKey
@@ -47,10 +54,13 @@ public struct NTSCookiePlaintext: Sendable {
 
 extension NTSCookiePlaintext {
     public var encoded: [UInt8] {
-        let rawValue = algorithm.rawValue
-        // Two reserved bytes align the plaintext and sealed cookie to be divisible by four,
+        let proto = nextProtocol.rawValue
+        let alg = algorithm.rawValue
+        // The protocol ID keeps the plaintext and sealed cookie divisible by four,
         // which prevents misalignment when encoded into an NTPv4 extension field.
-        return [0, 0, UInt8(rawValue >> 8), UInt8(rawValue & 0xff)] + serverToClientKey + clientToServerKey
+        return [UInt8(proto >> 8), UInt8(proto & 0xff), UInt8(alg >> 8), UInt8(alg & 0xff)]
+            + serverToClientKey
+            + clientToServerKey
     }
 
     public init(encoded: [UInt8]) throws {
@@ -58,6 +68,9 @@ extension NTSCookiePlaintext {
             throw NTSCookieErrors.InvalidPlaintext()
         }
         let rawValue = UInt16(encoded[2]) << 8 | UInt16(encoded[3])
+        guard let nextProtocol = NTSNPN(rawValue: UInt16(encoded[0]) << 8 | UInt16(encoded[1])) else {
+            throw NTSCookieErrors.UnsupportedProtocol()
+        }
         guard let algorithm = AEADNegotiationAlgorithm(rawValue: rawValue) else {
             throw NTSCookieErrors.UnsupportedAlgorithm()
         }
@@ -71,6 +84,7 @@ extension NTSCookiePlaintext {
         guard encoded.count == 4 + keyLength * 2 else {
             throw NTSCookieErrors.InvalidPlaintext()
         }
+        self.nextProtocol = nextProtocol
         self.algorithm = algorithm
         self.serverToClientKey = Array(encoded[4..<(4 + keyLength)])
         self.clientToServerKey = Array(encoded[(4 + keyLength)...])
@@ -82,6 +96,9 @@ public protocol NTSCookieError: Error {}
 public enum NTSCookieErrors: Sendable {
     /// Plaintext data is incorrect
     public struct InvalidPlaintext: NTSCookieError {}
+
+    /// Unsupported NPN
+    public struct UnsupportedProtocol: NTSCookieError {}
 
     /// Algorithm selected is not presently supported
     public struct UnsupportedAlgorithm: NTSCookieError {}

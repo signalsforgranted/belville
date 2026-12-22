@@ -60,6 +60,7 @@ internal final class NTSServerHandler: ChannelDuplexHandler, Sendable {
                     keyType: .clientToServer
                 ).exportKey(context: context)
                 let plaintext = NTSCookiePlaintext(
+                    npn: selectedProtocol,
                     algorithm: algorithm,
                     serverToClientKey: s2cKey,
                     clientToServerKey: c2sKey

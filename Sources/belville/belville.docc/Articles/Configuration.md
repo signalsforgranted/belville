@@ -127,8 +127,7 @@ rather than a log2 value, unlike the poll intervals elsewhere.
 
 ### NTS Key Establishment Server
 
-The presence of `ntske.cert_file` is what starts the NTS-KE service. TLS is pinned to a minimum of
-1.3, and the AEAD algorithm and next protocol lists are not yet configurable.
+The presence of `ntske.cert_file` is what starts the NTS-KE service. TLS is pinned to version 1.3.
 
 |        Key        |   Default   |                      Description                      |
 |-------------------|-------------|-------------------------------------------------------|
