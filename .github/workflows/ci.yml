@@ -1,0 +1,71 @@
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
+#   ┌────────────────┐
+#   │   11  12  1    │  This source file is part of the Belville Project.
+#   │  10    |    2  │  Copyright 2025- the Belville authors.
+#   │  9     @ -- 3  │
+#   │   8        4   │  Licensed under Apache License v2.0.
+#   │    7  6  5     │
+#   └────────────────┘
+#  SPDX-License-Identifier: Apache-2.0
+# ──────────────────────────────────────────────────────────────────────────────────────────────── #
+
+name: Unit Tests and Publish Documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    container: swift:6.4.0
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: swift test
+
+  docs:
+    name: Build Documentation
+    needs: test
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result == 'success' }}
+    runs-on: ubuntu-latest
+    container: swift:6.4.0
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Generate static documentation
+        run: ./Tools/documentation.sh site -b belville
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .build/documentation
+
+  deploy:
+    name: Publish Documentation
+    needs: docs
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.docs.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
